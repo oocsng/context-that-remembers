@@ -1,61 +1,61 @@
 # Realtime Manga Translator
 
-Hệ thống hỗ trợ dịch thuật manga Nhật - Việt tương tác trực tiếp trên trình duyệt qua Chrome Extension và mô hình AI xử lý thị giác/ngôn ngữ.
+A real-time in-browser Japanese-to-Vietnamese manga translation system powered by a Chrome Extension and vision/language AI models.
 
-Dự án thuộc học phần **Tư duy tính toán** (Generation of Miracles - Nhóm 5).
+Course project for **Computational Thinking** (Generation of Miracles - Team 2).
 
 ---
 
-## 1. Kiến trúc hệ thống
+## 1. System Architecture
 
-Quy trình xử lý tuần tự theo thời gian thực (Real-time Pipeline):
+Real-time processing pipeline:
 
 ```
-Trang Manga (DOM/Canvas)
+Manga Page (DOM / Canvas)
        │
        ▼ (Chrome Extension)
-  Cắt ảnh Bounding Box
+  Bounding Box Image Crop
        │
        ▼ (OpenCV / ComicTextDetector)
-  Phát hiện bóng thoại (BBox)
+  Speech Bubble Detection (BBox)
        │
        ▼ (manga-ocr)
-  Nhận dạng ký tự tiếng Nhật (OCR)
+  Japanese Optical Character Recognition (OCR)
        │
        ▼ (LLM / Qwen2.5 / Gemini)
-  Dịch máy Nhật - Việt
+  Japanese-to-Vietnamese Machine Translation
        │
        ▼ (Shadow DOM Injection)
-  Hiển thị Popover / Side-by-Side
+  Contextual Popover / Side-by-Side Display
 ```
 
-- **Frontend**: Chrome Extension (Manifest V3), đóng gói giao diện trong Shadow DOM để tránh xung đột CSS với trang web gốc.
-- **Backend / AI**:
-  - Tách bóng thoại: OpenCV / ComicTextDetector.
-  - OCR tiếng Nhật: `manga-ocr`.
-  - Dịch thuật: Qwen2.5 (cục bộ) hoặc Gemini 1.5 Flash (hybrid cloud API).
+- **Frontend**: Chrome Extension (Manifest V3), encapsulated in Shadow DOM to eliminate CSS leakage and conflicts with host manga readers.
+- **Backend / AI Pipeline**:
+  - Speech bubble isolation: OpenCV / ComicTextDetector.
+  - Japanese OCR: `manga-ocr`.
+  - Translation: Qwen2.5 (local inference) or Gemini 1.5 Flash (hybrid cloud API).
 
 ---
 
-## 2. Tiêu chí nghiệm thu định lượng (UAT Metrics)
+## 2. Quantitative Acceptance Criteria (UAT Metrics)
 
-Chất lượng hệ thống được đo lường tự động dựa trên 4 chỉ số:
+System performance and accuracy are evaluated automatically across 4 quantitative metrics:
 
-| Chỉ số | Ngưỡng đạt | Công thức | Mục đích đo lường |
+| Metric | Target Threshold | Mathematical Formula | Evaluation Objective |
 | :--- | :---: | :--- | :--- |
-| **IoU** | $\ge 0.70$ | $\frac{\text{Area}(B_{\text{pred}} \cap B_{\text{gt}})}{\text{Area}(B_{\text{pred}} \cup B_{\text{gt}})}$ | Độ chính xác bao trọn vùng chữ của OpenCV |
-| **CER** | $\le 5\%$ | $\frac{S + D + I}{N}$ | Tỷ lệ lỗi nhận dạng ký tự của `manga-ocr` |
-| **SacreBLEU** | $\ge 35.0$ | $p_n = \frac{\text{Match}(n\text{-gram})}{\text{Total}(n\text{-gram})} \times \text{BP}$ | Độ chuẩn xác và tự nhiên của câu dịch LLM |
-| **Latency** | $\le 1.8\text{s}$ | $t_{\text{crop}} + t_{\text{ocr}} + t_{\text{llm}} + t_{\text{inject}}$ | Tổng thời gian xử lý toàn trình trên mỗi trang |
+| **IoU** | $\ge 0.70$ | $\frac{\text{Area}(B_{\text{pred}} \cap B_{\text{gt}})}{\text{Area}(B_{\text{pred}} \cup B_{\text{gt}})}$ | Bubble contour bounding accuracy (OpenCV) |
+| **CER** | $\le 5\%$ | $\frac{S + D + I}{N}$ | Character error rate on Japanese text (`manga-ocr`) |
+| **SacreBLEU** | $\ge 35.0$ | $p_n = \frac{\text{Match}(n\text{-gram})}{\text{Total}(n\text{-gram})} \times \text{BP}$ | Translation fluency and accuracy against golden truth (LLM) |
+| **Latency** | $\le 1.8\text{s}$ | $t_{\text{crop}} + t_{\text{ocr}} + t_{\text{llm}} + t_{\text{inject}}$ | End-to-end processing time per manga page |
 
 ---
 
-## 3. Bộ dữ liệu đối chuẩn (Benchmark Dataset)
+## 3. Benchmark Dataset
 
-Thư mục `dataset/` lưu trữ 10 trang manga mẫu tuyển chọn từ tập ngữ liệu học thuật **Manga109** (Đại học Tokyo), phục vụ kiểm thử hồi quy và đo đạc chỉ số:
+The `dataset/` directory contains 10 standardized benchmark manga pages curated from the academic **Manga109** dataset (The University of Tokyo), designed for automated regression testing and metric evaluation:
 
-- **10 file ảnh**: `manga109_page_01.jpg` đến `manga109_page_10_test.jpg` (kèm trang đối chuẩn `SL-01: Aisazu ni wa Irarenai`).
-- **File nhãn chuẩn**: `dataset/ground_truth_benchmark.json` chứa 81 bóng thoại có cấu trúc:
+- **10 Page Images**: `manga109_page_01.jpg` to `manga109_page_10_test.jpg` (including benchmark spread `SL-01: Aisazu ni wa Irarenai`).
+- **Ground Truth Annotations**: `dataset/ground_truth_benchmark.json` containing 81 validated speech bubbles with the following schema:
 
 ```json
 {
@@ -76,8 +76,8 @@ Thư mục `dataset/` lưu trữ 10 trang manga mẫu tuyển chọn từ tập 
 
 ---
 
-## 4. Đặc tả trải nghiệm người dùng (Bilingual UX)
+## 4. Bilingual User Experience (UX Specification)
 
-- **Contextual Popover Cues**: Giữ nguyên vẹn tranh gốc; rê chuột kích hoạt popup bản dịch kèm phân tích từ vựng (debounce 150ms lọc rung, tự động lật hướng chống che mặt nhân vật).
-- **Side-by-Side Dual-Layer**: Khung chia đôi màn hình (70% tranh gốc, 30% danh sách dịch), hỗ trợ đồng bộ cuộn và phát sáng hai chiều (two-way highlighting).
-- **Phím tắt chuyển đổi**: Phím `T` để chuyển nhanh giữa chế độ tranh gốc, đè chữ tiếng Việt hoặc xem song ngữ.
+- **Contextual Popover Cues**: Preserves 100% of original manga artwork; hover triggers an overlay card with Vietnamese translation, Furigana analysis, and TTS audio (150ms debounce to prevent jitter, collision avoidance to protect character faces).
+- **Side-by-Side Dual-Layer**: Split-screen mode (70% original manga, 30% Vietnamese dialogue column) with two-way synchronized hover highlighting.
+- **Instant Mode Switch**: Press `T` to toggle seamlessly between raw manga, direct text overlay, and side-by-side view.
