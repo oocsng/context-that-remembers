@@ -1,1 +1,4 @@
 graphify-out/
+*.typ
+input-output/*.md
+problem/*.md
