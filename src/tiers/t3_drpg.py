@@ -8,15 +8,12 @@ Theo đặc tả proposal mục 4.3:
   - Chính sách cập nhật: cặp xưng hô cố định chỉ đổi khi có "Sự kiện Biến thiên
     Trạng thái Quan hệ" đủ tin cậy (MVP: chưa có — cần bằng chứng nhiều trang);
     cảm xúc thoáng qua chỉ ghi transient_mood.
-  - Ngăn xếp ngữ cảnh: PUSH khi vào trang có cờ (gutter đen hoặc cue thời gian),
-    POP khi thoát (theo hằng số làm mượt exit_grace — mặc định 2 trang);
-    trong hồi tưởng, đòn cập nhật KHÔNG được ghi đè trạng thái "present" của cạnh
-    đã có (chính sách "đóng băng" — bảo vệ bộ nhớ truyện).
+  - Cổng thời gian: PUSH giữ nguyên sổ hiện tại và mở sổ hồi tưởng tạm;
+    POP bỏ toàn bộ sổ tạm và phục hồi sổ đã giữ. Có thể tắt cổng để đối chứng.
   - Nhân vật lạ: tạo hồ sơ provisional, KHÔNG đoán giới tính nếu thiếu bằng chứng.
 """
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass, field
 
 from ..data_model import Bubble, GutterResult, PageInput, SpeakerAssignment
@@ -64,6 +61,11 @@ class RelationEdge:
     weight: float = 0.0
     evidence: list[str] = field(default_factory=list)
 
+    time_scope: str = "present"
+    source: str = "seed"
+    confidence: float = 1.0
+    ja_terms: list[str] = field(default_factory=list)
+
     def render(self) -> str:
         pair = " - ".join(p for p in (self.self_pronoun, self.target_pronoun) if p)
         head = f"{self.speaker} -> {self.addressee}"
@@ -74,15 +76,21 @@ class RelationEdge:
             parts.append(f"[mood: {self.transient_mood}]")
         if self.state_version != "present":
             parts.append(f"[{self.state_version}]")
+        parts.append(f"({self.source})")
+        if self.evidence:
+            parts.append(f"[{self.evidence[-1]}]")
         return " ".join(parts)
 
 
 class DRPG:
-    def __init__(self) -> None:
+    def __init__(self, timeline_gate: bool = True) -> None:
         self.nodes: dict[str, EntityProfile] = {}
         self.edges: dict[tuple[str, str], RelationEdge] = {}
         self.context_stack: list[dict[tuple[str, str], RelationEdge]] = []
         self.events: list[str] = []
+        self.timeline_gate = timeline_gate
+        self.seed_relations: list[dict] = []
+        self.locks: dict[tuple[str, str, str], tuple[str, str]] = {}
 
     # ----- nút -------------------------------------------------------------
     def ensure_node(self, entity_id: str, page_id: str, evidence: str) -> tuple[EntityProfile, bool]:
@@ -111,21 +119,35 @@ class DRPG:
             evidence=["seed: annotation nhóm"])
 
     # ----- cạnh ------------------------------------------------------------
-    def seed_edge(self, rel: dict) -> None:
-        key = (rel["speaker"], rel["addressee"])
-        self.edges[key] = RelationEdge(
+    @staticmethod
+    def _seed_relation(rel: dict, state_version: str = "present") -> RelationEdge:
+        """Tạo cạnh mới, không chia sẻ danh sách tín hiệu với dữ liệu gốc."""
+        return RelationEdge(
             speaker=rel["speaker"], addressee=rel["addressee"],
             self_pronoun=rel.get("self"), target_pronoun=rel.get("target"),
             third_person_ref=rel.get("third_person_ref"),
-            politeness=rel.get("politeness"), weight=0.0,
+            politeness=rel.get("politeness"), state_version=state_version,
+            time_scope=rel.get("time", "present"), ja_terms=list(rel.get("ja_terms", [])),
             evidence=["seed: annotation nhóm"])
 
+    def seed_edge(self, rel: dict) -> None:
+        self.seed_relations.append(rel)
+        key = (rel["speaker"], rel["addressee"])
+        if self.timeline_gate:
+            if rel.get("time", "present") in {"present", "any"}:
+                self.edges[key] = self._seed_relation(rel)
+        elif key not in self.edges:
+            self.edges[key] = self._seed_relation(rel)
+
     def update_edge(self, speaker: str, addressee: str, page_id: str, bubble_id: str,
-                    flashback_active: bool, confidence: float = 1.0) -> RelationEdge:
+                    flashback_active: bool, confidence: float = 1.0,
+                    ja_terms: list[str] | None = None) -> RelationEdge:
         key = (speaker, addressee)
         edge = self.edges.get(key)
         if edge is None:
             edge = RelationEdge(speaker=speaker, addressee=addressee,
+                                source="observed", confidence=confidence,
+                                time_scope="flashback" if flashback_active else "present",
                                 state_version=f"flashback:{page_id}" if flashback_active else "present",
                                 evidence=[f"{page_id}/{bubble_id}"])
             self.edges[key] = edge
@@ -135,12 +157,11 @@ class DRPG:
         else:
             edge.weight += confidence
             edge.evidence.append(f"{page_id}/{bubble_id}")
-            if flashback_active:
-                # Chính sách đóng băng: KHÔNG ghi đè thuộc tính hiện tại của cạnh
-                # "present" bằng dữ liệu trong trang hồi tưởng.
-                edge.state_version = edge.state_version if edge.state_version != "present" else "present"
-            else:
+            if not flashback_active:
                 edge.state_version = "present"
+        for term in ja_terms or []:
+            if term not in edge.ja_terms:
+                edge.ja_terms.append(term)
         return edge
 
     def get_edge(self, speaker: str | None, addressee: str | None) -> RelationEdge | None:
@@ -148,29 +169,63 @@ class DRPG:
             return None
         return self.edges.get((speaker, addressee))
 
+    def set_pair(self, speaker: str, addressee: str, pair: tuple[str, str],
+                 source: str, confidence: float, evidence: str, time_label: str) -> None:
+        """Chỉ ghi cặp xưng hô vào sổ đang hoạt động."""
+        key = (speaker, addressee)
+        if key not in self.edges:
+            self.edges[key] = RelationEdge(speaker, addressee)
+        edge = self.edges[key]
+        edge.self_pronoun, edge.target_pronoun = pair
+        edge.source = source
+        edge.confidence = confidence
+        edge.evidence.append(evidence)
+        edge.time_scope = "flashback" if time_label == "flashback" else "present"
+
+    def lock_pair(self, speaker: str, addressee: str, self_p: str, target_p: str,
+                  time_scope: str = "present") -> None:
+        self.locks[(speaker, addressee, time_scope)] = (self_p, target_p)
+
+    def unlock_pair(self, speaker: str, addressee: str, time_scope: str = "present") -> None:
+        self.locks.pop((speaker, addressee, time_scope), None)
+
+    def get_lock(self, speaker: str, addressee: str, time_label: str) -> tuple[str, str] | None:
+        scope = "flashback" if time_label == "flashback" else "present"
+        return self.locks.get((speaker, addressee, scope))
+
     # ----- ngăn xếp ngữ cảnh ----------------------------------------------
     def push_snapshot(self, page_id: str) -> None:
-        snapshot = copy.deepcopy(self.edges)
-        self.context_stack.append(snapshot)
+        if self.timeline_gate:
+            self.context_stack.append(self.edges)
+            self.edges = {
+                (rel["speaker"], rel["addressee"]): self._seed_relation(rel, f"flashback:{page_id}")
+                for rel in self.seed_relations if rel.get("time", "present") in {"flashback", "any"}
+            }
+        else:
+            self.context_stack.append({})
         self.events.append(f"T3 PUSH ngữ cảnh (vào flashback, {page_id}) — depth={len(self.context_stack)}")
 
     def pop_snapshot(self, page_id: str) -> None:
         if not self.context_stack:
             return
         snapshot = self.context_stack.pop()
-        # Rollback các cạnh tồn tại trước flashback; cạnh mới sinh trong flashback
-        # được giữ nhưng vẫn mang state_version flashback (kiến thức quá khứ).
-        for key, snap_edge in snapshot.items():
-            current = self.edges.get(key)
-            if current is not None:
-                self.edges[key] = copy.deepcopy(snap_edge)
-                self.edges[key].evidence.append(f"pop-restore:{page_id}")
-        self.events.append(f"T3 POP ngữ cảnh (ra flashback, {page_id}) — depth={len(self.context_stack)}")
+        dropped = 0
+        if self.timeline_gate:
+            dropped = len(self.edges)
+            self.edges = snapshot
+        self.events.append(
+            f"T3 POP ngữ cảnh (ra flashback, {page_id}) — depth={len(self.context_stack)}, bỏ {dropped} cạnh tạm")
+
+    def present_ledger(self) -> dict[tuple[str, str], RelationEdge]:
+        if self.timeline_gate and self.context_stack:
+            return self.context_stack[0]
+        return self.edges
 
     # ----- nạp trang ---------------------------------------------------------
     def ingest_page(self, page: PageInput, order: list[str],
                     assignments: list[SpeakerAssignment], gutter: GutterResult,
-                    flashback_active: bool) -> dict:
+                    flashback_active: bool,
+                    observed_terms: dict[str, list[str]] | None = None) -> dict:
         """Cập nhật DRPG sau Tier 1-2. Trả về thông tin phục vụ Tier 4."""
         assign = {a.bubble_id: a for a in assignments}
         bubbles = {b.bubble_id: b for b in page.bubbles}
@@ -196,7 +251,8 @@ class DRPG:
             if a.addressee:
                 self.ensure_node(a.addressee, page.page_id, f"được nói chuyện trong {bid}")
                 self.update_edge(a.speaker, a.addressee, page.page_id, bid,
-                                 flashback_active, a.confidence)
+                                 flashback_active, a.confidence,
+                                 (observed_terms or {}).get(bid))
 
             # Nhắc tên nhân vật khác trong thoại -> mention (không tạo cạnh).
             for other_id, other in self.nodes.items():
@@ -223,12 +279,21 @@ class DRPG:
                 lines.append(e.render())
         return lines
 
-    def snapshot_edges_view(self) -> list[dict]:
+    @staticmethod
+    def _edges_view(edges: dict[tuple[str, str], RelationEdge]) -> list[dict]:
         return [
             {"speaker": e.speaker, "addressee": e.addressee,
              "self": e.self_pronoun, "target": e.target_pronoun,
              "politeness": e.politeness, "state_version": e.state_version,
              "weight": round(e.weight, 2),
-             "evidence": e.evidence[-3:]}
-            for e in self.edges.values()
+             "evidence": e.evidence[-3:], "time_scope": e.time_scope,
+             "source": e.source, "confidence": e.confidence, "ja_terms": list(e.ja_terms)}
+            for e in edges.values()
         ]
+
+    def snapshot_edges_view(self) -> list[dict]:
+        return self._edges_view(self.edges)
+
+    def ledger_view(self) -> dict:
+        frozen = self.present_ledger() if self.timeline_gate and self.context_stack else {}
+        return {"active": self.snapshot_edges_view(), "frozen_present": self._edges_view(frozen)}

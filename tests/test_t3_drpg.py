@@ -43,15 +43,14 @@ def test_flashback_freeze_and_pop_restores_edge():
     g = DRPG()
     g.seed_edge({"speaker": "sen", "addressee": "nana", "self": "tao", "target": "mày"})
     edge_before = g.get_edge("sen", "nana")
-    politeness_before = edge_before.politeness
-
-    # Vào hồi tưởng: push snapshot rồi "biến thiên" trong hồi tưởng.
+    # Sổ hiện tại bị ẩn; mọi cạnh tạm bị bỏ khi thoát hồi tưởng.
     g.push_snapshot("p5")
-    edge = g.get_edge("sen", "nana")
-    edge.politeness = "kính trọng (đổi trong hồi tưởng)"  # đột biến không đáng tin
+    assert g.get_edge("sen", "nana") is None
+    g.set_pair("sen", "nana", ("em", "chị"), "inferred", 0.9, "p5/b1", "flashback")
     g.pop_snapshot("p7")
-
-    assert g.get_edge("sen", "nana").politeness == politeness_before
+    assert g.get_edge("sen", "nana") is edge_before
+    assert (edge_before.self_pronoun, edge_before.target_pronoun) == ("tao", "mày")
+    assert edge_before.evidence == ["seed: annotation nhóm"]
 
 
 def test_new_edge_in_flashback_kept_but_tagged():
@@ -73,3 +72,28 @@ def test_mention_updates_last_seen():
     g.ingest_page(page, ["b1"], assigns, gutter(False), False)
     assert g.nodes["nana"].last_seen == "p2"
     assert g.nodes["nana"].mention_count == 1  # 0 (seed) + 1 lần nhắc tên
+
+
+def test_observed_terms_and_ledger_views_are_isolated():
+    g = DRPG()
+    g.seed_edge({"speaker": "sen", "addressee": "nana", "time": "any", "ja_terms": ["先生"]})
+    original = g.get_edge("sen", "nana")
+    g.push_snapshot("p2")
+    page, assigns = make_page("p2", pairs=[("sen", "nana"), ("new", "nana")])
+    g.ingest_page(page, ["b1", "b2"], assigns, gutter(True), True,
+                  observed_terms={"b1": ["先生", "君"], "b2": ["あなた"]})
+    assert original.ja_terms == ["先生"]
+    assert g.get_edge("sen", "nana").ja_terms == ["先生", "君"]
+    e = g.get_edge("new", "nana")
+    assert (e.source, e.time_scope, e.confidence) == ("observed", "flashback", 0.9)
+    view = g.ledger_view()
+    assert view["active"] == g.snapshot_edges_view()
+    assert view["active"][1]["ja_terms"] == ["あなた"]
+    assert view["frozen_present"][0]["ja_terms"] == ["先生"]
+    assert "(observed)" in e.render() and "[p2/b2]" in e.render()
+    g.push_snapshot("p3")
+    assert g.present_ledger()[("sen", "nana")] is original
+    g.pop_snapshot("p4")
+    assert g.get_edge("new", "nana") is e
+    g.pop_snapshot("p5")
+    assert g.get_edge("new", "nana") is None
