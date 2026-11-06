@@ -190,7 +190,8 @@ class ChapterRunner:
         address_lines = [
             f"{d.bubble_id} {d.speaker} -> {d.addressee}: {d.pair_text()} ({d.source}, {d.confidence:.2f})"
             + (" [Needs Review]" if d.needs_review else "")
-            for d in decisions_by_bid.values()]
+            for d in decisions_by_bid.values()
+            if d.pair is not None]
 
         # Tier 4 — FIFO + đồ thị con + tóm tắt -> gói ngữ cảnh.
         t0 = time.perf_counter()

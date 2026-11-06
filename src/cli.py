@@ -17,6 +17,7 @@ from pathlib import Path
 
 from .chapter import ChapterRunner
 from .metrics import summarize_run
+from .tiers.address_mapper import THETA_DEFAULT
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ANN = ROOT / "dataset" / "annotations_mvp.json"
@@ -46,7 +47,7 @@ def build_translator(mode: str):
 def run(mode: str = "offline", k: int = 12, exit_grace: int = 2,
         annotations: Path = DEFAULT_ANN, image_dir: Path = DEFAULT_IMG,
         out_path: Path | None = None, verbose: bool = True,
-        timeline_gate: bool = True, address_mode: str = "ledger", theta: float = 0.7) -> dict:
+        timeline_gate: bool = True, address_mode: str = "ledger", theta: float = THETA_DEFAULT) -> dict:
     runner = ChapterRunner(annotations, image_dir, k=k, exit_grace=exit_grace,
                            translator=build_translator(mode), timeline_gate=timeline_gate,
                            address_mode=address_mode, theta=theta)
@@ -119,7 +120,7 @@ def main() -> None:
     ap.add_argument("--annotations", type=Path, default=DEFAULT_ANN)
     ap.add_argument("--no-timeline-gate", action="store_true")
     ap.add_argument("--address-mode", choices=["ledger", "none"], default="ledger")
-    ap.add_argument("--theta", type=float, default=0.7)
+    ap.add_argument("--theta", type=float, default=THETA_DEFAULT)
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
     out_path = args.out or DEFAULT_OUT / f"mvp_{args.mode}_run.json"

@@ -95,3 +95,20 @@ scripts/train_lora.sh         # LoRA mlx-lm + fuse (Apple Silicon)
   trọng tâm AI nằm ở Tier 3–4 + prompt dịch.
 - Không fine-tune trọng số mô hình nào trong MVP — chi tiết đầy đủ trong
   `docs/mvp_finetune_log.md` (kể cả mọi tham số đã tinh chỉnh và số đo trước/sau).
+
+---
+
+## Quản lý xưng hô & Hồi tưởng (Address Terms & Flashbacks MVP)
+
+Tài liệu chi tiết về thuật toán điểm hồi tưởng, cổng thời gian cô lập quá khứ và bộ ánh xạ xưng hô (Algorithm 2B):
+👉 **[`docs/address_flashback_mvp.md`](docs/address_flashback_mvp.md)**
+
+Hai lệnh chính:
+
+```bash
+# 1) Đánh giá đa trục 3 cấu hình trên 2 chương (demo & nyan)
+.venv/bin/python scripts/address_flashback_eval.py
+
+# 2) Chạy pipeline CLI trên chương demo (Kenta)
+.venv/bin/python -m src.cli --annotations dataset/demo_flashback/annotations.json --out results/demo_run.json
+```

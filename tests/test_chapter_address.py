@@ -53,7 +53,9 @@ def test_single_ledger_leaks():
 
 def test_c0_is_context_free():
     runner = run_demo(address_mode="none")
-    assert address_metrics(runner)["accuracy"] == 0.0
+    m = address_metrics(runner)
+    assert m["accuracy"] == 0.0
+    assert m["leakage"] == 0
     for result in runner.results.values():
         pack = result.context_pack
         assert pack.relation_lines == pack.address_lines == pack.buffer_recent == pack.character_cards == []

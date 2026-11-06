@@ -152,14 +152,15 @@ def address_metrics(runner) -> dict:
                     if not decision.needs_review:
                         scope = "flashback" if result.scene_label == "flashback" else "present"
                         groups.setdefault((*key, scope), set()).add(decision.pair)
-                    if result.scene_label == "flashback":
+                    if result.scene_label == "flashback" and decision.source not in ("c0", "neutral"):
                         flashback_pairs.setdefault(key, set()).add(decision.pair)
             if bubble.address_gold is not None:
                 gold_count += 1
                 review_count += bool(decision and decision.needs_review)
                 correct += bool(decision and not decision.needs_review
                                 and decision.pair == bubble.address_gold)
-                if (decision and result.scene_label != "flashback"
+                if (decision and decision.source not in ("c0", "neutral")
+                        and result.scene_label != "flashback"
                         and decision.pair != bubble.address_gold
                         and decision.pair in earlier_flashback.get(key, set())):
                     leakage += 1
