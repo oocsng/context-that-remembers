@@ -1,0 +1,600 @@
+{
+  "_ghi_chu": "Chương DỰNG TAY minh họa proposal Address Terms & Flashbacks — Kenta/Haru/Ryo là ví dụ tự dựng, không phải dữ liệu tác phẩm đã xuất bản; ảnh trang tổng hợp bằng scripts/make_demo_pages.py.",
+  "chapter_id": "demo_flashback_kenta",
+  "sequence": [
+    "D-01",
+    "D-02",
+    "D-03",
+    "D-04",
+    "D-05",
+    "D-06",
+    "D-07",
+    "D-08"
+  ],
+  "entities": [
+    {
+      "id": "narrator",
+      "name_ja": null,
+      "name_vi": "Dẫn chuyện",
+      "gender": null,
+      "age_group": null,
+      "self_ref_ja": null,
+      "self_ref_vi": null,
+      "voice": "dẫn chuyện trung tính",
+      "provisional": false
+    },
+    {
+      "id": "kenta",
+      "name_ja": "健太",
+      "name_vi": "Kenta",
+      "gender": "M",
+      "age_group": "người lớn",
+      "self_ref_ja": "俺",
+      "self_ref_vi": null,
+      "voice": "thầy giáo trẻ, nhiệt huyết",
+      "provisional": false
+    },
+    {
+      "id": "haru",
+      "name_ja": "春",
+      "name_vi": "Haru",
+      "gender": "F",
+      "age_group": "học sinh",
+      "self_ref_ja": null,
+      "self_ref_vi": null,
+      "voice": "học sinh lễ phép, hoạt bát",
+      "provisional": false
+    },
+    {
+      "id": "ryo",
+      "name_ja": "涼",
+      "name_vi": "Ryo",
+      "gender": "M",
+      "age_group": "người lớn",
+      "self_ref_ja": null,
+      "self_ref_vi": null,
+      "voice": "bạn thân thuở nhỏ của Kenta",
+      "provisional": false
+    },
+    {
+      "id": "aki",
+      "name_ja": "亜希",
+      "name_vi": "Aki",
+      "gender": "F",
+      "age_group": "người lớn",
+      "self_ref_ja": null,
+      "self_ref_vi": null,
+      "voice": "chị gái nghiêm khắc nhưng quan tâm Kenta",
+      "provisional": false
+    },
+    {
+      "id": "sato",
+      "name_ja": "佐藤",
+      "name_vi": "thầy Sato",
+      "gender": "M",
+      "age_group": "cao tuổi",
+      "self_ref_ja": null,
+      "self_ref_vi": null,
+      "voice": "thầy giáo kỳ cựu nghiêm nghị",
+      "provisional": false
+    }
+  ],
+  "relations": [
+    {
+      "speaker": "kenta",
+      "addressee": "haru",
+      "self": "thầy",
+      "target": "em",
+      "third_person_ref": "Haru",
+      "politeness": "thầy - trò",
+      "time": "present",
+      "ja_terms": [
+        "春"
+      ],
+      "note": null
+    },
+    {
+      "speaker": "haru",
+      "addressee": "kenta",
+      "self": "em",
+      "target": "thầy",
+      "third_person_ref": "thầy Kenta",
+      "politeness": "trò - thầy, kính trọng",
+      "time": "present",
+      "ja_terms": [
+        "先生"
+      ],
+      "note": null
+    }
+  ],
+  "glossary": {
+    "健太": "Kenta",
+    "春": "Haru",
+    "涼": "Ryo",
+    "亜希": "Aki",
+    "佐藤": "Sato"
+  },
+  "pages": [
+    {
+      "page_id": "D-01",
+      "source_title": "Kenta demo (constructed)",
+      "image_file": "demo_flashback/page_white.png",
+      "image_size": {
+        "w": 827,
+        "h": 1170
+      },
+      "reading_direction": "RTL",
+      "is_flashback_truth": false,
+      "bubbles": [
+        {
+          "bubble_id": "b01",
+          "reading_order_truth": 1,
+          "bbox": {
+            "x": 500,
+            "y": 80,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "先生、おはようございます！",
+          "vi_gold": "Em chào thầy ạ!",
+          "speaker": "haru",
+          "addressee": "kenta",
+          "speaker_confidence": 0.95,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "em",
+            "target": "thầy"
+          }
+        },
+        {
+          "bubble_id": "b02",
+          "reading_order_truth": 2,
+          "bbox": {
+            "x": 500,
+            "y": 280,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "おはよう、春。今日も元気だな。",
+          "vi_gold": "Chào em, Haru. Hôm nay em vẫn khỏe nhỉ.",
+          "speaker": "kenta",
+          "addressee": "haru",
+          "speaker_confidence": 0.95,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "thầy",
+            "target": "em"
+          }
+        }
+      ]
+    },
+    {
+      "page_id": "D-02",
+      "source_title": "Kenta demo (constructed)",
+      "image_file": "demo_flashback/page_white.png",
+      "image_size": {
+        "w": 827,
+        "h": 1170
+      },
+      "reading_direction": "RTL",
+      "is_flashback_truth": false,
+      "bubbles": [
+        {
+          "bubble_id": "b01",
+          "reading_order_truth": 1,
+          "bbox": {
+            "x": 500,
+            "y": 80,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "子供の頃、俺もこの川でよく遊んだよ。",
+          "vi_gold": "Hồi nhỏ, thầy cũng hay chơi ở con sông này đấy.",
+          "speaker": "kenta",
+          "addressee": "haru",
+          "speaker_confidence": 0.95,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "thầy",
+            "target": "em"
+          }
+        },
+        {
+          "bubble_id": "b02",
+          "reading_order_truth": 2,
+          "bbox": {
+            "x": 500,
+            "y": 280,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "先生の子供の頃ですか？",
+          "vi_gold": "Hồi nhỏ của thầy ạ?",
+          "speaker": "haru",
+          "addressee": "kenta",
+          "speaker_confidence": 0.95,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "em",
+            "target": "thầy"
+          }
+        }
+      ]
+    },
+    {
+      "page_id": "D-03",
+      "source_title": "Kenta demo (constructed)",
+      "image_file": "demo_flashback/page_black.png",
+      "image_size": {
+        "w": 827,
+        "h": 1170
+      },
+      "reading_direction": "RTL",
+      "is_flashback_truth": true,
+      "bubbles": [
+        {
+          "bubble_id": "b01",
+          "reading_order_truth": 1,
+          "bbox": {
+            "x": 500,
+            "y": 80,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "十年前",
+          "vi_gold": "Mười năm trước",
+          "speaker": "narrator",
+          "addressee": null,
+          "speaker_confidence": 0.99,
+          "bubble_type": "narration",
+          "address_gold": null
+        },
+        {
+          "bubble_id": "b02",
+          "reading_order_truth": 2,
+          "bbox": {
+            "x": 500,
+            "y": 280,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "健太、早く来いよ！",
+          "vi_gold": "Kenta, nhanh lên cậu ơi!",
+          "speaker": "ryo",
+          "addressee": "kenta",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "tớ",
+            "target": "cậu"
+          }
+        },
+        {
+          "bubble_id": "b03",
+          "reading_order_truth": 3,
+          "bbox": {
+            "x": 500,
+            "y": 480,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "待ってよ、涼！",
+          "vi_gold": "Đợi tớ với, Ryo!",
+          "speaker": "kenta",
+          "addressee": "ryo",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "tớ",
+            "target": "cậu"
+          }
+        }
+      ]
+    },
+    {
+      "page_id": "D-04",
+      "source_title": "Kenta demo (constructed)",
+      "image_file": "demo_flashback/page_black.png",
+      "image_size": {
+        "w": 827,
+        "h": 1170
+      },
+      "reading_direction": "RTL",
+      "is_flashback_truth": true,
+      "bubbles": [
+        {
+          "bubble_id": "b01",
+          "reading_order_truth": 1,
+          "bbox": {
+            "x": 500,
+            "y": 80,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "佐藤先生、すみません！",
+          "vi_gold": "Em xin lỗi thầy Sato!",
+          "speaker": "kenta",
+          "addressee": "sato",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "em",
+            "target": "thầy"
+          }
+        },
+        {
+          "bubble_id": "b02",
+          "reading_order_truth": 2,
+          "bbox": {
+            "x": 500,
+            "y": 280,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "健太くん、廊下は走るな。",
+          "vi_gold": "Kenta, thầy đã bảo đừng chạy ngoài hành lang.",
+          "speaker": "sato",
+          "addressee": "kenta",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "thầy",
+            "target": "em"
+          }
+        },
+        {
+          "bubble_id": "b03",
+          "reading_order_truth": 3,
+          "bbox": {
+            "x": 500,
+            "y": 480,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "健太、先生に怒られたな。",
+          "vi_gold": "Kenta, cậu bị thầy mắng rồi nhé.",
+          "speaker": "ryo",
+          "addressee": "kenta",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "tớ",
+            "target": "cậu"
+          }
+        }
+      ]
+    },
+    {
+      "page_id": "D-05",
+      "source_title": "Kenta demo (constructed)",
+      "image_file": "demo_flashback/page_white.png",
+      "image_size": {
+        "w": 827,
+        "h": 1170
+      },
+      "reading_direction": "RTL",
+      "is_flashback_truth": false,
+      "bubbles": [
+        {
+          "bubble_id": "b01",
+          "reading_order_truth": 1,
+          "bbox": {
+            "x": 500,
+            "y": 80,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "先生、どうしたんですか？",
+          "vi_gold": "Thầy ơi, thầy sao vậy ạ?",
+          "speaker": "haru",
+          "addressee": "kenta",
+          "speaker_confidence": 0.95,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "em",
+            "target": "thầy"
+          }
+        },
+        {
+          "bubble_id": "b02",
+          "reading_order_truth": 2,
+          "bbox": {
+            "x": 500,
+            "y": 280,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "いや、昔のことを思い出していただけだ。",
+          "vi_gold": "Không, thầy chỉ đang nhớ lại chuyện ngày xưa thôi.",
+          "speaker": "kenta",
+          "addressee": "haru",
+          "speaker_confidence": 0.95,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "thầy",
+            "target": "em"
+          }
+        }
+      ]
+    },
+    {
+      "page_id": "D-06",
+      "source_title": "Kenta demo (constructed)",
+      "image_file": "demo_flashback/page_white.png",
+      "image_size": {
+        "w": 827,
+        "h": 1170
+      },
+      "reading_direction": "RTL",
+      "is_flashback_truth": false,
+      "bubbles": [
+        {
+          "bubble_id": "b01",
+          "reading_order_truth": 1,
+          "bbox": {
+            "x": 500,
+            "y": 80,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "涼さん、お久しぶりです。",
+          "vi_gold": "Anh Ryo, lâu rồi không gặp.",
+          "speaker": "kenta",
+          "addressee": "ryo",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "tôi",
+            "target": "anh"
+          }
+        },
+        {
+          "bubble_id": "b02",
+          "reading_order_truth": 2,
+          "bbox": {
+            "x": 500,
+            "y": 280,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "健太さん、元気でしたか。",
+          "vi_gold": "Anh Kenta, dạo này anh khỏe không?",
+          "speaker": "ryo",
+          "addressee": "kenta",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "tôi",
+            "target": "anh"
+          }
+        }
+      ]
+    },
+    {
+      "page_id": "D-07",
+      "source_title": "Kenta demo (constructed)",
+      "image_file": "demo_flashback/page_white.png",
+      "image_size": {
+        "w": 827,
+        "h": 1170
+      },
+      "reading_direction": "RTL",
+      "is_flashback_truth": false,
+      "bubbles": [
+        {
+          "bubble_id": "b01",
+          "reading_order_truth": 1,
+          "bbox": {
+            "x": 500,
+            "y": 80,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "姉ちゃん、ありがとう。",
+          "vi_gold": "Em cảm ơn chị.",
+          "speaker": "kenta",
+          "addressee": "aki",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "em",
+            "target": "chị"
+          }
+        },
+        {
+          "bubble_id": "b02",
+          "reading_order_truth": 2,
+          "bbox": {
+            "x": 500,
+            "y": 280,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "健太、しっかりしなさい。",
+          "vi_gold": "Kenta, em phải cứng rắn lên chứ.",
+          "speaker": "aki",
+          "addressee": "kenta",
+          "speaker_confidence": 0.9,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "chị",
+            "target": "em"
+          }
+        },
+        {
+          "bubble_id": "b03",
+          "reading_order_truth": 3,
+          "bbox": {
+            "x": 500,
+            "y": 480,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "あの、これ落としましたよ。",
+          "vi_gold": "Anh ơi, anh đánh rơi cái này ạ.",
+          "speaker": "clerk",
+          "addressee": "kenta",
+          "speaker_confidence": 0.5,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "tôi",
+            "target": "anh"
+          }
+        }
+      ]
+    },
+    {
+      "page_id": "D-08",
+      "source_title": "Kenta demo (constructed)",
+      "image_file": "demo_flashback/page_black.png",
+      "image_size": {
+        "w": 827,
+        "h": 1170
+      },
+      "reading_direction": "RTL",
+      "is_flashback_truth": false,
+      "bubbles": [
+        {
+          "bubble_id": "b01",
+          "reading_order_truth": 1,
+          "bbox": {
+            "x": 500,
+            "y": 80,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "先生、また明日！",
+          "vi_gold": "Mai gặp lại thầy nhé!",
+          "speaker": "haru",
+          "addressee": "kenta",
+          "speaker_confidence": 0.95,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "em",
+            "target": "thầy"
+          }
+        },
+        {
+          "bubble_id": "b02",
+          "reading_order_truth": 2,
+          "bbox": {
+            "x": 500,
+            "y": 280,
+            "w": 200,
+            "h": 120
+          },
+          "ja": "ああ、気をつけて帰れよ、春。",
+          "vi_gold": "Ừ, về cẩn thận nhé Haru.",
+          "speaker": "kenta",
+          "addressee": "haru",
+          "speaker_confidence": 0.95,
+          "bubble_type": "speech",
+          "address_gold": {
+            "self": "thầy",
+            "target": "em"
+          }
+        }
+      ]
+    }
+  ]
+}
