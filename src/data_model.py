@@ -18,6 +18,13 @@ class Bubble:
     speaker: Optional[str] = None              # nhãn annotation (đầu vào Tier 2)
     addressee: Optional[str] = None
     speaker_confidence: float = 1.0
+    bubble_type: Optional[str] = None                  # "speech" | "narration" | None
+    address_gold: Optional[tuple[str, str]] = None     # (tự xưng, gọi người nghe) — chỉ để đánh giá
+
+
+def is_narration(b: Bubble) -> bool:
+    """Xác định bóng thoại có phải dẫn chuyện (narration) hay không."""
+    return b.bubble_type == "narration" or (b.bubble_type is None and b.speaker == "narrator")
 
 
 @dataclass
