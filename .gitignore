@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Cấu hình bí mật — KHÔNG commit key
+.env
+
+# Sản phẩm chạy thử
+results/
+
+# macOS
+.DS_Store
+
+# Trạng thái công cụ quét cục bộ
+.mimosa/

@@ -1,0 +1,132 @@
+"""Số liệu đánh giá MVP: Kendall τ, pronoun accuracy C0/C1, guardrail,
+phát hiện flashback (P/R/F1), thỏa thuận speaker, độ trễ p50/p95."""
+from __future__ import annotations
+
+import statistics
+
+from .data_model import PageResult, TranslationResult
+from .guardrails import contains_token, uses_any_pronoun
+from .tiers import t1_layout
+
+
+def pronoun_accuracy(translations: list[TranslationResult],
+                     pronoun_tokens: dict[str, list[str]],
+                     which: str = "c1") -> tuple[float, int]:
+    """Tỉ lệ dùng ĐÚNG cặp xưng hô chốt từ DRPG.
+
+    Mẫu số: bóng thoại có cạnh DRPG (có token xưng hô) VÀ bản dịch có dùng
+    đại từ ngôi 1/2 — câu tỉnh lược chủ ngữ hợp lệ không bị phạt.
+    which: "c1" (có ngữ cảnh) hoặc "c0" (giả lập không ngữ cảnh).
+    """
+    hit, total = 0, 0
+    for t in translations:
+        tokens = pronoun_tokens.get(t.bubble_id) or []
+        if not tokens:
+            continue
+        text = t.vi_c1 if which == "c1" else t.vi_c0
+        if any(contains_token(text, tok) for tok in tokens):
+            hit += 1
+            total += 1
+        elif uses_any_pronoun(text):
+            total += 1  # có dùng đại từ mà lệch cặp chốt -> tính sai
+    return (hit / total if total else 0.0), total
+
+
+def guardrail_rates(reports) -> dict[str, float]:
+    n = len(reports)
+    if n == 0:
+        return {"pass_all": 0.0, "length": 0.0, "glossary": 0.0, "pronoun": 0.0}
+    return {
+        "pass_all": sum(r.ok for r in reports) / n,
+        "length": sum(r.length_ok for r in reports) / n,
+        "glossary": sum(r.glossary_ok for r in reports) / n,
+        "pronoun": sum(r.pronoun_ok for r in reports) / n,
+    }
+
+
+def flashback_prf(runner, runner_results: dict[str, PageResult]) -> dict[str, float]:
+    tp = fp = fn = 0
+    for r in runner_results.values():
+        truth = runner.page_by_id[r.page_id].is_flashback_truth
+        pred = r.flashback_active
+        if truth and pred:
+            tp += 1
+        elif (not truth) and pred:
+            fp += 1
+        elif truth and (not pred):
+            fn += 1
+    prec = tp / (tp + fp) if tp + fp else 0.0
+    rec = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+    return {"precision": prec, "recall": rec, "f1": f1, "tp": tp, "fp": fp, "fn": fn}
+
+
+def percentile(values: list[float], p: float) -> float:
+    if not values:
+        return 0.0
+    s = sorted(values)
+    idx = min(len(s) - 1, int(p * len(s)))
+    return s[idx]
+
+
+def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
+    """Tổng hợp toàn bộ kết quả sau khi chạy hết chapter."""
+    results = runner.results
+    taus = [r.tau for r in results.values()]
+    naive_taus = []
+    for pid, r in results.items():
+        page = runner.page_by_id[pid]
+        truth = [b.bubble_id for b in sorted(page.bubbles,
+                                             key=lambda b: b.reading_order_truth or 0)]
+        naive = t1_layout.naive_order(page.bubbles)
+        naive_taus.append(t1_layout.kendall_tau(truth, naive))
+
+    pron_c1_hits, pron_c0_hits, pron_total = 0, 0, 0
+    gr_all, length_all, gloss_all, pron_all = [], [], [], []
+    timings: dict[str, list[float]] = {}
+    for pid, r in results.items():
+        c1, n1 = pronoun_accuracy(r.translations, r.pronoun_tokens, "c1")
+        c0, n0 = pronoun_accuracy(r.translations, r.pronoun_tokens, "c0")
+        pron_c1_hits += c1 * n1
+        pron_c0_hits += c0 * n0
+        pron_total += n1
+        rates = guardrail_rates(r.guardrails)
+        gr_all.append(rates["pass_all"]); length_all.append(rates["length"])
+        gloss_all.append(rates["glossary"]); pron_all.append(rates["pronoun"])
+        for k, v in r.timings_ms.items():
+            timings.setdefault(k, []).append(v)
+
+    total_units = runner._unit_counter
+    return {
+        "pages": len(results),
+        "kendall_tau": {
+            "mean_ours": round(statistics.mean(taus), 4) if taus else None,
+            "per_page": {r.page_id: r.tau for r in results.values()},
+            "mean_naive_baseline": round(statistics.mean(naive_taus), 4) if naive_taus else None,
+        },
+        "pronoun": {
+            "c1_with_context": round(pron_c1_hits / pron_total, 4) if pron_total else None,
+            "c0_no_context_simulated": round(pron_c0_hits / pron_total, 4) if pron_total else None,
+            "bubbles_with_drpg_edge": pron_total,
+            "note": "c0 là giả lập trung hòa đại từ trong bản gold — chỉ demo cơ chế, không phải số mô hình thật",
+        },
+        "guardrails": {
+            "pass_all": round(statistics.mean(gr_all), 4) if gr_all else None,
+            "length": round(statistics.mean(length_all), 4) if length_all else None,
+            "glossary": round(statistics.mean(gloss_all), 4) if gloss_all else None,
+            "pronoun": round(statistics.mean(pron_all), 4) if pron_all else None,
+        },
+        "flashback_detection": flashback_prf(runner, results),
+        "yakuwarigo_hint_coverage": round(
+            statistics.mean([
+                sum(1 for a in r.speakers if a.yakuwarigo_hints) / len(r.speakers)
+                for r in results.values() if r.speakers
+            ]) if results else 0.0, 4),
+        "content_units_total": total_units,
+        "fifo_k": runner.k,
+        "summary_file_chars": len(runner.tier4.summary),
+        "latency_ms": {
+            k: {"p50": round(percentile(v, 0.5), 2), "p95": round(percentile(v, 0.95), 2)}
+            for k, v in timings.items()
+        },
+    }

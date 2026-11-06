@@ -1,0 +1,152 @@
+"""Bước dịch — chế độ live qua API tương thích OpenAI (DeepSeek/Qwen/Gemini proxy...).
+
+Key đọc từ biến môi trường (.env), KHÔNG nhúng trong code:
+  MVP_API_BASE  (vd: https://api.deepseek.com/v1)
+  MVP_API_KEY
+  MVP_API_MODEL (vd: deepseek-chat)
+
+System prompt kế thừa đặc tả docs/context_translator_spec.md (mục 3), bổ sung
+khối ngữ cảnh 4 tầng: mốc thời gian, tóm tắt, hồ sơ nhân vật, quan hệ xưng hô
+(DRPG), thoại gần đây (FIFO) — đây là phần "tinh chỉnh prompt" được ghi trong
+docs/mvp_finetune_log.md.
+"""
+from __future__ import annotations
+
+import json
+import os
+
+import requests
+
+from ..data_model import ContextPack, PageInput, SpeakerAssignment, TranslationResult
+from ..tiers.t3_drpg import DRPG
+
+SYSTEM_PROMPT = """Bạn là chuyên gia biên dịch manga Nhật sang tiếng Việt (Manga Localization Specialist).
+Nhiệm vụ: dịch các câu thoại tiếng Nhật sang tiếng Việt tự nhiên, giữ cảm xúc và nhịp tranh,
+đặc biệt CHUẨN XÁC đại từ xưng hô tiếng Việt.
+
+QUY TẮC BẮT BUỘC:
+1. KHÔNG dịch máy móc "Tôi - Bạn" nếu không phải người lạ xã giao. Dùng cặp xưng hô
+   cho trong khối [QUAN_HE_XUNG_HO] (ví dụ cậu-tớ, anh-em, mày-tao, ta-loài người).
+2. Tiếng Nhật thường ẩn chủ ngữ: dựa vào người nói / người nghe / ngữ cảnh cảnh
+   trong khối ngữ cảnh để khôi phục chủ ngữ tiếng Việt mượt mà.
+3. TUÂN THỦ 100% bảng thuật ngữ (tên nhân vật, chiêu thức, địa danh) nếu được cung cấp.
+4. Giữ câu NGẮN để không tràn bong bóng thoại (tiếng Việt thường dài hơn Nhật 20-30%).
+5. Nếu khối [TIME] là "flashback": dùng thì quá khứ / giọng kể chuyện hồi tưởng,
+   KHÔNG đổi cách xưng hô hiện tại của nhân vật.
+6. Nếu quan hệ chưa chốt (chưa đủ bằng chứng): KHÔNG tự bịa cặp xưng hô thân mật,
+   dùng cách gọi trung tính và ghi chú ở "notes".
+
+ĐẦU RA BẮT BUỘC: JSON hợp lệ, dạng danh sách:
+[
+  {"bubble_id": "...", "translation_vi": "...", "chosen_pronouns": "...",
+   "confidence_score": 0.0, "notes": "..."}
+]"""
+
+
+def build_dialogues(page: PageInput, order: list[str],
+                    assignments: list[SpeakerAssignment],
+                    drpg: DRPG) -> list[dict]:
+    """Dựng danh sách dialogues (phần lõi của payload JSON gửi LLM)."""
+    bubbles = {b.bubble_id: b for b in page.bubbles}
+    assign = {a.bubble_id: a for a in assignments}
+    dialogues = []
+    for bid in order:
+        b = bubbles[bid]
+        a = assign.get(bid)
+        edge = drpg.get_edge(a.speaker if a else None, a.addressee if a else None)
+        dialogues.append({
+            "bubble_id": bid,
+            "text_ja": b.text_ja,
+            "speaker": a.speaker if a else None,
+            "listener": a.addressee if a else None,
+            "relation": ({
+                "pronoun_speaker": edge.self_pronoun,
+                "pronoun_listener": edge.target_pronoun,
+                "politeness": edge.politeness,
+            } if edge else None),
+        })
+    return dialogues
+
+
+def build_request_messages(page: PageInput, order: list[str],
+                           assignments: list[SpeakerAssignment],
+                           drpg: DRPG, pack: ContextPack) -> list[dict]:
+    """Chuỗi messages (system + user) chuẩn của Bước 6 — dùng chung cho
+    ApiTranslator, Local AI Gateway và bộ sinh dữ liệu fine-tune (phải GIỐNG
+    HỆT nhau thì tri thức fine-tune mới chuyển vào được pipeline thật)."""
+    user_payload = {
+        "page_id": page.page_id,
+        "dialogues": build_dialogues(page, order, assignments, drpg),
+        "context_pack_4_tier": pack.render_prompt_block(),
+    }
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user",
+         "content": "Dịch các câu sau (JSON đầu vào):\n"
+                    + json.dumps(user_payload, ensure_ascii=False)},
+    ]
+
+
+class ApiTranslator:
+    name = "api-live"
+
+    def __init__(self, timeout_s: float = 60.0, base: str | None = None,
+                 key: str | None = None, model: str | None = None,
+                 source: str = "api") -> None:
+        self.base = (base if base is not None
+                     else os.environ.get("MVP_API_BASE", "")).rstrip("/")
+        self.key = key if key is not None else os.environ.get("MVP_API_KEY", "")
+        self.model = (model if model is not None
+                      else os.environ.get("MVP_API_MODEL", "deepseek-chat"))
+        self.timeout_s = timeout_s
+        self.source = source
+        if not (self.base and self.key):
+            raise RuntimeError(
+                "Chưa cấu hình MVP_API_BASE / MVP_API_KEY trong .env — "
+                "chạy chế độ offline hoặc tạo .env theo .env.example")
+
+    def translate_page(self, page: PageInput, order: list[str],
+                       assignments: list[SpeakerAssignment],
+                       drpg: DRPG, pack: ContextPack) -> list[TranslationResult]:
+        resp = requests.post(
+            f"{self.base}/chat/completions",
+            headers={"Authorization": f"Bearer {self.key}"},
+            json={
+                "model": self.model,
+                "temperature": 0.3,
+                "messages": build_request_messages(
+                    page, order, assignments, drpg, pack),
+            },
+            timeout=self.timeout_s,
+        )
+        resp.raise_for_status()
+        content = resp.json()["choices"][0]["message"]["content"]
+        parsed = json.loads(_extract_json(content))
+
+        gold = {b.bubble_id: b.text_vi_gold or "" for b in page.bubbles}
+        results = []
+        for item in parsed:
+            bid = item["bubble_id"]
+            results.append(TranslationResult(
+                bubble_id=bid,
+                vi_c1=item.get("translation_vi", "").strip(),
+                vi_c0=gold.get(bid, ""),  # gold chỉ làm mốc đối chiếu, không phải C0 thật
+                chosen_pronouns=item.get("chosen_pronouns"),
+                source=self.source, notes=item.get("notes", "")))
+        # Bong bóng nào model bỏ sót thì đánh dấu lỗi.
+        missing = [bid for bid in order if bid not in {r.bubble_id for r in results}]
+        for bid in missing:
+            results.append(TranslationResult(
+                bubble_id=bid, vi_c1="", vi_c0=gold.get(bid, ""),
+                chosen_pronouns=None, source=self.source,
+                notes="THIẾU: model không trả về"))
+        return results
+
+
+def _extract_json(text: str) -> str:
+    """Bóc khối JSON đầu tiên trong câu trả lời (chịu ```json ... ```)."""
+    start = text.find("[")
+    end = text.rfind("]")
+    if start == -1 or end == -1:
+        raise ValueError(f"API trả về không chứa JSON: {text[:200]}")
+    return text[start:end + 1]
