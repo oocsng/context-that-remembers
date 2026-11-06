@@ -35,27 +35,37 @@ class MockTranslator:
 
     def translate_page(self, page: PageInput, order: list[str],
                        assignments: list[SpeakerAssignment],
-                       drpg: DRPG, pack: ContextPack) -> list[TranslationResult]:
+                       drpg: DRPG, pack: ContextPack, decisions=None) -> list[TranslationResult]:
         bubbles = {b.bubble_id: b for b in page.bubbles}
         assign = {a.bubble_id: a for a in assignments}
         results: list[TranslationResult] = []
         for bid in order:
             b = bubbles[bid]
             a = assign.get(bid)
-            edge = drpg.get_edge(a.speaker if a else None, a.addressee if a else None)
+            edge = (drpg.get_edge(a.speaker if a else None, a.addressee if a else None)
+                    if decisions is None else None)
             vi_c1 = b.text_vi_gold or ""
             pair: tuple[str | None, str | None] | None = None
-            if edge and (edge.self_pronoun or edge.target_pronoun):
+            decision = decisions.get(bid) if decisions is not None else None
+            if decision is not None:
+                pair = decision.pair
+            elif decisions is None and edge and (edge.self_pronoun or edge.target_pronoun):
                 pair = (edge.self_pronoun, edge.target_pronoun)
             vi_c0 = neutralize_pronouns(vi_c1, pair) if pair else vi_c1
             notes = []
             if pack.time_label == "flashback":
                 notes.append("flashback: giữ giọng kể chuyện quá khứ")
-            if edge is None and a and a.speaker not in (None, "narrator") and a.addressee:
+            if decisions is None and edge is None and a and a.speaker not in (None, "narrator") and a.addressee:
                 notes.append("nhân vật lạ/quan hệ chưa chốt — không ép đại từ")
+            if decision and decision.needs_review:
+                notes.append("cần review xưng hô: " + "; ".join(decision.evidence))
             results.append(TranslationResult(
                 bubble_id=bid, vi_c1=vi_c1, vi_c0=vi_c0,
                 chosen_pronouns=(f"{pair[0]} - {pair[1]}" if pair and all(pair)
                                  else (pair[0] or pair[1] if pair else None)),
-                source="mock", notes="; ".join(notes)))
+                source="mock", notes="; ".join(notes),
+                scene_label=pack.scene_label, speaker=a.speaker if a else None,
+                addressee=a.addressee if a else None, address_pair=pair,
+                address_source=decision.source if decision else "",
+                needs_review=decision.needs_review if decision else False))
         return results

@@ -36,6 +36,9 @@ QUY TẮC BẮT BUỘC:
 6. Nếu quan hệ chưa chốt (chưa đủ bằng chứng): KHÔNG tự bịa cặp xưng hô thân mật,
    dùng cách gọi trung tính và ghi chú ở "notes".
 
+7. Dùng CHÍNH XÁC cặp xưng hô trong "address" của từng bóng, ưu tiên hơn "relation".
+   Nếu "needs_review" là true, dùng "tôi - bạn" và ghi rõ cần review trong "notes".
+
 ĐẦU RA BẮT BUỘC: JSON hợp lệ, dạng danh sách:
 [
   {"bubble_id": "...", "translation_vi": "...", "chosen_pronouns": "...",
@@ -45,7 +48,7 @@ QUY TẮC BẮT BUỘC:
 
 def build_dialogues(page: PageInput, order: list[str],
                     assignments: list[SpeakerAssignment],
-                    drpg: DRPG) -> list[dict]:
+                    drpg: DRPG, decisions=None) -> list[dict]:
     """Dựng danh sách dialogues (phần lõi của payload JSON gửi LLM)."""
     bubbles = {b.bubble_id: b for b in page.bubbles}
     assign = {a.bubble_id: a for a in assignments}
@@ -53,7 +56,9 @@ def build_dialogues(page: PageInput, order: list[str],
     for bid in order:
         b = bubbles[bid]
         a = assign.get(bid)
-        edge = drpg.get_edge(a.speaker if a else None, a.addressee if a else None)
+        decision = decisions.get(bid) if decisions is not None else None
+        edge = (None if decision and decision.source == "c0" else
+                drpg.get_edge(a.speaker if a else None, a.addressee if a else None))
         dialogues.append({
             "bubble_id": bid,
             "text_ja": b.text_ja,
@@ -65,18 +70,24 @@ def build_dialogues(page: PageInput, order: list[str],
                 "politeness": edge.politeness,
             } if edge else None),
         })
+        if decision is not None:
+            dialogues[-1]["address"] = {
+                "self": decision.pair[0] if decision.pair else None,
+                "target": decision.pair[1] if decision.pair else None,
+                "source": decision.source, "needs_review": decision.needs_review,
+            }
     return dialogues
 
 
 def build_request_messages(page: PageInput, order: list[str],
                            assignments: list[SpeakerAssignment],
-                           drpg: DRPG, pack: ContextPack) -> list[dict]:
+                           drpg: DRPG, pack: ContextPack, decisions=None) -> list[dict]:
     """Chuỗi messages (system + user) chuẩn của Bước 6 — dùng chung cho
     ApiTranslator, Local AI Gateway và bộ sinh dữ liệu fine-tune (phải GIỐNG
     HỆT nhau thì tri thức fine-tune mới chuyển vào được pipeline thật)."""
     user_payload = {
         "page_id": page.page_id,
-        "dialogues": build_dialogues(page, order, assignments, drpg),
+        "dialogues": build_dialogues(page, order, assignments, drpg, decisions=decisions),
         "context_pack_4_tier": pack.render_prompt_block(),
     }
     return [
@@ -107,7 +118,7 @@ class ApiTranslator:
 
     def translate_page(self, page: PageInput, order: list[str],
                        assignments: list[SpeakerAssignment],
-                       drpg: DRPG, pack: ContextPack) -> list[TranslationResult]:
+                       drpg: DRPG, pack: ContextPack, decisions=None) -> list[TranslationResult]:
         resp = requests.post(
             f"{self.base}/chat/completions",
             headers={"Authorization": f"Bearer {self.key}"},
@@ -115,7 +126,7 @@ class ApiTranslator:
                 "model": self.model,
                 "temperature": 0.3,
                 "messages": build_request_messages(
-                    page, order, assignments, drpg, pack),
+                    page, order, assignments, drpg, pack, decisions=decisions),
             },
             timeout=self.timeout_s,
         )

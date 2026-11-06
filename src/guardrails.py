@@ -43,7 +43,7 @@ def _expected_tokens(edge: RelationEdge | None) -> list[str]:
 
 
 def check_bubble(bubble: Bubble, translation: TranslationResult,
-                 edge: RelationEdge | None, glossary: dict[str, str]) -> GuardrailReport:
+                 edge: RelationEdge | None, glossary: dict[str, str], decision=None) -> GuardrailReport:
     warnings: list[str] = []
 
     # 1) Độ dài so với bong bóng.
@@ -62,7 +62,10 @@ def check_bubble(bubble: Bubble, translation: TranslationResult,
 
     # 3) Nhất quán đại từ với DRPG: đúng token chốt thì đạt; nếu bản dịch có
     #    DÙNG đại từ ngôi 1/2 mà lệch cặp chốt mới lỗi; câu tỉnh lược bỏ qua.
-    tokens = _expected_tokens(edge)
+    tokens = (_expected_tokens(edge) if decision is None else
+              list(decision.pair) if decision.pair and not decision.needs_review else [])
+    if decision is not None and decision.needs_review:
+        warnings.append("CẦN REVIEW XƯNG HÔ: " + "; ".join(decision.evidence))
     pronoun_ok = True
     if tokens:
         if any(contains_token(translation.vi_c1, t) for t in tokens):
@@ -79,12 +82,13 @@ def check_bubble(bubble: Bubble, translation: TranslationResult,
 
 def check_page(bubbles: list[Bubble], translations: list[TranslationResult],
                drpg: DRPG, assignments: dict[str, tuple[str | None, str | None]],
-               glossary: dict[str, str]) -> list[GuardrailReport]:
+               glossary: dict[str, str], decisions=None) -> list[GuardrailReport]:
     bmap = {b.bubble_id: b for b in bubbles}
     tmap = {t.bubble_id: t for t in translations}
     reports = []
     for bid, t in tmap.items():
         spk, adr = assignments.get(bid, (None, None))
-        edge = drpg.get_edge(spk, adr)
-        reports.append(check_bubble(bmap[bid], t, edge, glossary))
+        edge = drpg.get_edge(spk, adr) if decisions is None else None
+        reports.append(check_bubble(bmap[bid], t, edge, glossary,
+                                    decision=decisions.get(bid) if decisions is not None else None))
     return reports

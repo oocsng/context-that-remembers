@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Optional
 
 
 @dataclass
@@ -95,6 +95,16 @@ class TranslationResult:
     chosen_pronouns: Optional[str]
     source: str             # "mock" | "api"
     notes: str = ""
+    scene_label: str = "present"
+    speaker: Optional[str] = None
+    addressee: Optional[str] = None
+    address_pair: Optional[tuple[str, str]] = None
+    address_source: str = ""
+    needs_review: bool = False
+
+    @property
+    def display_line(self) -> str:
+        return "[Needs Review] " + self.vi_c1 if self.needs_review else self.vi_c1
 
 
 @dataclass
@@ -108,8 +118,13 @@ class ContextPack:
     relation_lines: list[str]
     warnings: list[str] = field(default_factory=list)
 
+    scene_label: str = "present"
+    address_lines: list[str] = field(default_factory=list)
+
     def render_prompt_block(self) -> str:
-        parts = [f"[TIME] {self.time_label}"]
+        parts = [f"[TIME] {self.time_label}", f"[SCENE] {self.scene_label}"]
+        if self.address_lines:
+            parts.append("[XUNG_HO_TUNG_BONG]\n" + "\n".join(self.address_lines))
         if self.summary:
             parts.append(f"[TOM_TAT_TRUOC_DO] {self.summary}")
         if self.character_cards:
@@ -139,3 +154,6 @@ class PageResult:
     pronoun_tokens: dict[str, list[str]] = field(default_factory=dict)
     events: list[str] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
+    scene_label: str = "present"
+    flashback_score: Optional[Any] = None
+    decisions: list = field(default_factory=list)

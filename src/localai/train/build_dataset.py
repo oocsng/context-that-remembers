@@ -42,20 +42,23 @@ class CaptureTranslator:
 
     def translate_page(self, page: PageInput, order: list[str],
                        assignments: list[SpeakerAssignment],
-                       drpg: DRPG, pack: ContextPack) -> list[TranslationResult]:
-        messages = build_request_messages(page, order, assignments, drpg, pack)
+                       drpg: DRPG, pack: ContextPack, decisions=None) -> list[TranslationResult]:
+        messages = build_request_messages(page, order, assignments, drpg, pack, decisions=decisions)
         target_items, results = [], []
         bubbles = {b.bubble_id: b for b in page.bubbles}
         assign = {a.bubble_id: a for a in assignments}
         for bid in order:
             b = bubbles[bid]
             a = assign.get(bid)
-            edge = drpg.get_edge(a.speaker if a else None,
-                                 a.addressee if a else None)
+            edge = (drpg.get_edge(a.speaker if a else None, a.addressee if a else None)
+                    if decisions is None else None)
             pair = None
             if edge and (edge.self_pronoun or edge.target_pronoun):
                 pair = " - ".join(t for t in (edge.self_pronoun,
                                               edge.target_pronoun) if t)
+            decision = decisions.get(bid) if decisions is not None else None
+            if decisions is not None:
+                pair = decision.pair_text() if decision and decision.pair else None
             vi = (b.text_vi_gold or "").strip()
             target_items.append({
                 "bubble_id": bid, "translation_vi": vi,

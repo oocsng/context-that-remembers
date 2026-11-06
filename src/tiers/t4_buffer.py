@@ -21,8 +21,9 @@ RECENT_UNITS = 6  # số đơn vị gần nhất đưa nguyên văn vào gói ng
 
 
 class Tier4Buffer:
-    def __init__(self, k: int) -> None:
+    def __init__(self, k: int, isolate_flashback: bool = True) -> None:
         self.k = k
+        self.isolate_flashback = isolate_flashback
         self.buffer: deque[DialogueUnit] = deque()
         self.summary: str = ""
         self.summary_events: list[str] = []
@@ -35,9 +36,17 @@ class Tier4Buffer:
             evicted.append(self.buffer.popleft())
         return evicted
 
+    def drop_time_label(self, label: str) -> int:
+        """Loại đơn vị thuộc mốc thời gian và trả số lượng đã bỏ."""
+        before = len(self.buffer)
+        self.buffer = deque(u for u in self.buffer if u.time_label != label)
+        return before - len(self.buffer)
+
     # ----- tóm tắt ------------------------------------------------------------
     def summarize(self, evicted: list[DialogueUnit], drpg: DRPG) -> None:
         """Nén các đơn vị bị đẩy ra thành bullet giàu thực thể (quy tắc, không LLM)."""
+        if self.isolate_flashback:
+            evicted = [u for u in evicted if u.time_label != "flashback"]
         if not evicted:
             return
         bullets: list[str] = []
@@ -65,7 +74,8 @@ class Tier4Buffer:
 
     # ----- truy xuất ------------------------------------------------------------
     def build_context_pack(self, page_id: str, time_label: str,
-                           present_entities: list[str], drpg: DRPG) -> ContextPack:
+                           present_entities: list[str], drpg: DRPG,
+                           scene_label="present", address_lines=None) -> ContextPack:
         cards = []
         for eid in present_entities:
             node = drpg.nodes.get(eid)
@@ -84,7 +94,8 @@ class Tier4Buffer:
             buffer_recent=recent,
             character_cards=cards,
             relation_lines=drpg.subgraph_lines(present_entities),
-            warnings=warnings,
+            warnings=warnings, scene_label=scene_label,
+            address_lines=list(address_lines or []),
         )
 
     def view(self) -> list[dict]:

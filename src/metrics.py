@@ -99,6 +99,8 @@ def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
     total_units = runner._unit_counter
     return {
         "pages": len(results),
+        "address": address_metrics(runner),
+        "scene_labels": {pid: r.scene_label for pid, r in results.items()},
         "kendall_tau": {
             "mean_ours": round(statistics.mean(taus), 4) if taus else None,
             "per_page": {r.page_id: r.tau for r in results.values()},
@@ -129,4 +131,54 @@ def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
             k: {"p50": round(percentile(v, 0.5), 2), "p95": round(percentile(v, 0.95), 2)}
             for k, v in timings.items()
         },
+    }
+
+
+def address_metrics(runner) -> dict:
+    """Đánh giá quyết định xưng hô, không dùng câu gold để suy luận."""
+    gold_count = correct = review_count = leakage = names_total = names_hit = 0
+    groups = {}
+    earlier_flashback = {}
+    entity_names = {e.get("name_ja") for e in runner.data["entities"]}
+    for pid, result in runner.results.items():
+        decisions = {d.bubble_id: d for d in result.decisions}
+        translations = {t.bubble_id: t for t in result.translations}
+        flashback_pairs = {}
+        for bubble in runner.page_by_id[pid].bubbles:
+            decision = decisions.get(bubble.bubble_id)
+            if decision is not None:
+                key = (decision.speaker, decision.addressee)
+                if decision.pair:
+                    if not decision.needs_review:
+                        scope = "flashback" if result.scene_label == "flashback" else "present"
+                        groups.setdefault((*key, scope), set()).add(decision.pair)
+                    if result.scene_label == "flashback":
+                        flashback_pairs.setdefault(key, set()).add(decision.pair)
+            if bubble.address_gold is not None:
+                gold_count += 1
+                review_count += bool(decision and decision.needs_review)
+                correct += bool(decision and not decision.needs_review
+                                and decision.pair == bubble.address_gold)
+                if (decision and result.scene_label != "flashback"
+                        and decision.pair != bubble.address_gold
+                        and decision.pair in earlier_flashback.get(key, set())):
+                    leakage += 1
+            names = [vi for ja, vi in runner.glossary.items()
+                     if ja in entity_names and ja in bubble.text_ja]
+            if names:
+                names_total += 1
+                translation = translations.get(bubble.bubble_id)
+                names_hit += bool(translation and all(
+                    name.casefold() in translation.vi_c1.casefold() for name in names))
+        for key, pairs in flashback_pairs.items():
+            earlier_flashback.setdefault(key, set()).update(pairs)
+    confident = gold_count - review_count
+    return {
+        "gold_bubbles": gold_count,
+        "accuracy": correct / gold_count if gold_count else None,
+        "accuracy_confident": correct / confident if confident else None,
+        "needs_review_rate": review_count / gold_count if gold_count else None,
+        "consistency": sum(len(pairs) == 1 for pairs in groups.values()) / len(groups) if groups else 1.0,
+        "leakage": leakage,
+        "names_kept": names_hit / names_total if names_total else None,
     }
