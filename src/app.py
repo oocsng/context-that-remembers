@@ -9,15 +9,23 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
+import sys
+
+# Đảm bảo import được src khi chạy từ bất kỳ thư mục nào
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import streamlit as st
 
 from src.chapter import ChapterRunner
 from src.metrics import summarize_run
 
-ROOT = Path(__file__).resolve().parent.parent
-ANN = ROOT / "dataset" / "annotations_mvp.json"
 IMG_DIR = ROOT / "dataset"
+CHAPTERS = {
+    "Manga109 — Uchi no Nyan's Diary": ROOT / "dataset" / "annotations_mvp.json",
+    "Demo dựng tay — Kenta (flashback/xưng hô)": ROOT / "dataset" / "demo_flashback" / "annotations.json",
+}
 
 st.set_page_config(page_title="MVP — Manga Ja→Vi 4 tầng", page_icon="📚",
                    layout="wide")
@@ -27,9 +35,13 @@ if "runner" not in st.session_state:
     st.session_state.runner = None
 if "history" not in st.session_state:
     st.session_state.history: list[str] = []
+if "locks" not in st.session_state:
+    st.session_state.locks: dict[tuple[str, str, str], tuple[str, str]] = {}
+if "current_chapter" not in st.session_state:
+    st.session_state.current_chapter = list(CHAPTERS.keys())[0]
 
 
-def make_runner(mode: str, k: int) -> ChapterRunner:
+def make_runner(mode: str, k: int, grace: int, timeline_gate: bool, theta: float, ann_path: Path) -> ChapterRunner:
     if mode == "live":
         try:
             from src.mt.translate_api import ApiTranslator
@@ -42,35 +54,114 @@ def make_runner(mode: str, k: int) -> ChapterRunner:
     if translator is None:
         from src.mt.translate_mock import MockTranslator
         translator = MockTranslator()
-    return ChapterRunner(ANN, IMG_DIR, k=k, translator=translator)
+    r = ChapterRunner(
+        annotations_path=ann_path,
+        image_dir=IMG_DIR,
+        k=k,
+        exit_grace=grace,
+        timeline_gate=timeline_gate,
+        theta=theta,
+        translator=translator,
+    )
+    r._ann_path = str(ann_path)
+    return r
 
 
 # ----------------------------- Thanh bên -------------------------------------
 with st.sidebar:
     st.title("📚 MVP 4 tầng")
     st.caption("Generation of Miracles — CSC10014 · demo mô phỏng Plan C")
+
+    chapter_choice = st.selectbox(
+        "Chọn chương",
+        list(CHAPTERS.keys()),
+        index=list(CHAPTERS.keys()).index(st.session_state.current_chapter)
+        if st.session_state.current_chapter in CHAPTERS else 0,
+        key="chapter_select",
+    )
+    ann_path = CHAPTERS[chapter_choice]
+
+    # Đổi chương: xóa history, page_idx, locks trước khi rebuild
+    if st.session_state.current_chapter != chapter_choice:
+        st.session_state.current_chapter = chapter_choice
+        st.session_state.history = []
+        if "page_idx" in st.session_state:
+            del st.session_state.page_idx
+        if "sel_page" in st.session_state:
+            del st.session_state.sel_page
+        st.session_state.locks = {}
+        st.session_state.runner = None
+
     mode = st.radio("Chế độ dịch", ["Offline-deterministic", "Live API (cần .env)"],
                     help="Offline dùng bản dịch gold chuẩn bị sẵn; Live gọi API tương thích OpenAI.")
+    timeline_gate = st.checkbox("Timeline gate (cô lập hồi tưởng)", value=True, key="cb_timeline_gate")
+    theta = st.slider("θ — ngưỡng tin cậy xưng hô", 0.5, 0.9, 0.7, step=0.05, key="slider_theta")
     k = st.slider("k — kích thước FIFO Tier 4 (đơn vị nội dung)", 4, 40, 12,
                   help="Chưa chốt giá trị tối ưu — tham số để quét thực nghiệm (proposal 4.4).")
     grace = st.slider("Số trang làm mượt trước khi thoát flashback", 1, 4, 2)
+
     if st.button("↺ Reset phiên đọc", width="stretch"):
         st.session_state.runner = None
         st.session_state.history = []
+        st.session_state.locks = {}
+        if "page_idx" in st.session_state:
+            del st.session_state.page_idx
+        if "sel_page" in st.session_state:
+            del st.session_state.sel_page
         st.rerun()
+
+    st.divider()
+
+
+runner = st.session_state.runner
+need_new = (
+    runner is None
+    or getattr(runner, "_ann_path", None) != str(ann_path)
+    or runner.k != k
+    or runner.exit_grace != grace
+    or runner.timeline_gate != timeline_gate
+    or runner.theta != theta
+)
+if need_new:
+    runner = make_runner("live" if mode.startswith("Live") else "offline",
+                         k, grace, timeline_gate, theta, ann_path)
+    # Re-apply reader locks
+    for (spk, adr, sc), (s_p, t_p) in st.session_state.locks.items():
+        runner.lock_pair(spk, adr, s_p, t_p, time_scope=sc)
+    # Replay history, skipping page ids not in runner.page_by_id
+    for pid in st.session_state.history:
+        if pid in runner.page_by_id:
+            runner.process_page(pid)
+    st.session_state.runner = runner
+
+# Dựng runner trước để biểu mẫu khóa có thực thể ngay lần tải đầu.
+with st.sidebar:
+    # Expander: Khóa xưng hô (reader lock)
+    with st.expander("🔒 Khoá xưng hô (reader lock)"):
+        active_runner = st.session_state.runner
+        node_ids = list(active_runner.drpg.nodes.keys()) if active_runner else []
+        if node_ids:
+            spk = st.selectbox("Người nói", node_ids, key="lock_spk")
+            adr = st.selectbox("Người nghe", node_ids, key="lock_adr")
+            self_p = st.text_input("Tự xưng (self)", value="tôi", key="lock_self")
+            target_p = st.text_input("Gọi người nghe (target)", value="bạn", key="lock_target")
+            scope = st.radio("Phạm vi", ["present", "flashback"], horizontal=True, key="lock_scope")
+            if st.button("Áp dụng khóa", width="stretch", key="btn_apply_lock"):
+                st.session_state.locks[(spk, adr, scope)] = (self_p, target_p)
+                # Dựng lại runner để áp dụng khóa trước khi phát lại lịch sử.
+                st.session_state.runner = None
+                st.rerun()
+            if st.session_state.locks:
+                st.caption("Các khóa đang áp dụng:")
+                for (s, a, sc), (sp, tp) in st.session_state.locks.items():
+                    st.caption(f"- {s} → {a}: {sp} - {tp} ({sc})")
+        else:
+            st.caption("(Chưa có thực thể trong DRPG)")
+
     st.divider()
     st.markdown(
         "**Minh bạch:** Tier 1–2 dùng annotation thay mô hình CV; trọng tâm AI "
         "nằm ở Tier 3–4 + prompt dịch. Chi tiết: `docs/mvp_finetune_log.md`.")
-
-runner = st.session_state.runner
-need_new = runner is None or runner.k != k or runner.exit_grace != grace
-if need_new:
-    runner = make_runner("live" if mode.startswith("Live") else "offline", k)
-    # Chạy lại các trang đã đọc trong phiên để giữ trạng thái nhất quán.
-    for pid in st.session_state.history:
-        runner.process_page(pid)
-    st.session_state.runner = runner
 
 st.title("Smart Manga Reading Assistant — MVP")
 st.caption("Pipeline: Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng "
@@ -83,12 +174,11 @@ if st.session_state.get("page_idx") not in seq:
 cur_idx = seq.index(st.session_state.page_idx)
 c_prev, c_sel, c_next = st.columns([1, 3, 1])
 with c_prev:
-    if st.button("⏮ Trang trước", disabled=cur_idx == 0, width="stretch"):
+    if st.button("⏮ Trang trước", disabled=cur_idx == 0, width="stretch", key="btn_prev"):
         st.session_state.page_idx = seq[cur_idx - 1]
         st.rerun()
 with c_next:
-    if st.button("Trang sau ⏭", disabled=cur_idx >= len(seq) - 1,
-                 width="stretch"):
+    if st.button("Trang sau ⏭", disabled=cur_idx >= len(seq) - 1, width="stretch", key="btn_next"):
         st.session_state.page_idx = seq[cur_idx + 1]
         st.rerun()
 with c_sel:
@@ -116,9 +206,24 @@ tabs = st.tabs(["📖 Đọc truyện", "🗂 Bốn tầng ngữ cảnh", "⚖�
 
 # ----------------------------- Tab đọc truyện ---------------------------------
 with tabs[0]:
-    if result.flashback_active:
-        st.info("🕰 **Đang trong đoạn hồi tưởng** — ngữ cảnh DRPG đã đóng băng "
-                "(không ghi đè quan hệ hiện tại); bản dịch giữ giọng kể quá khứ.")
+    badge_map = {
+        "present": "present",
+        "flashback": "🕰 flashback",
+        "return": "↩ return to present",
+    }
+    badge_text = badge_map.get(result.scene_label, result.scene_label)
+    if result.scene_label == "flashback":
+        st.info(f"Cảnh hiện tại: **{badge_text}** — Ngữ cảnh DRPG đã đóng băng (không ghi đè quan hệ hiện tại).")
+    elif result.scene_label == "return":
+        st.success(f"Cảnh hiện tại: **{badge_text}** — Thoát hồi tưởng, khôi phục sổ hiện tại và xả bộ đệm hồi tưởng.")
+    else:
+        st.caption(f"Cảnh hiện tại: `{badge_text}`")
+
+    if result.flashback_score:
+        fb_s = result.flashback_score
+        sigs = ", ".join(f"{name} ({val:+d})" for name, val in fb_s.signals) or "không có tín hiệu"
+        st.caption(f"Flashback score ({fb_s.kind}): **{fb_s.score}** (kích hoạt: {fb_s.fired}) · Tín hiệu: `{sigs}`")
+
     left, right = st.columns([1.05, 1])
     with left:
         try:
@@ -156,6 +261,7 @@ with tabs[0]:
     with right:
         st.markdown(f"**{page.source_title}** · thứ tự đọc Tier 1 (Kendall τ = "
                     f"{result.tau:+.3f} so với nhãn người gán)")
+        decisions = {d.bubble_id: d for d in result.decisions}
         assign = {a.bubble_id: a for a in result.speakers}
         guard = {g.bubble_id: g for g in result.guardrails}
         trans = {t.bubble_id: t for t in result.translations}
@@ -164,13 +270,18 @@ with tabs[0]:
             a = assign.get(bid)
             t = trans.get(bid)
             g = guard.get(bid)
+            d = decisions.get(bid)
             spk = (a.speaker or "?") if a else "?"
+            adr = (a.addressee or "?") if a else "?"
             spk_vi = runner.drpg.nodes[spk].name_vi if spk in runner.drpg.nodes else spk
+            adr_vi = runner.drpg.nodes[adr].name_vi if adr in runner.drpg.nodes else adr
             icon = "✅" if g and g.ok else "⚠️"
-            pron = f" · xưng hô: *{t.chosen_pronouns}*" if t and t.chosen_pronouns else ""
-            st.markdown(f"**{i}. [{spk_vi}]{pron}** {icon}")
+            pair_text = d.pair_text() if d and d.pair else "—"
+            src_text = f", nguồn: {d.source}" if d and d.source else ""
+            st.markdown(f"**{i}. {spk_vi} → {adr_vi} · Cặp: `{pair_text}`{src_text}** {icon}")
             st.markdown(f"🇯🇵 {b.text_ja}")
-            st.markdown(f"🇻🇳 {t.vi_c1 if t else '…'}")
+            display_line = t.display_line if t and hasattr(t, "display_line") else (t.vi_c1 if t else "…")
+            st.markdown(f"🇻🇳 {display_line}")
             if g and g.warnings:
                 st.caption(" · ".join(g.warnings))
         if prefetched:
@@ -197,6 +308,19 @@ with tabs[1]:
     st.dataframe(rows, width="stretch", hide_index=True)
 
     st.subheader("Tier 3 — DRPG & bộ lọc hồi tưởng")
+    lv = runner.drpg.ledger_view()
+    st.markdown("**Sổ xưng hô hoạt động (Active ledger):**")
+    if lv["active"]:
+        st.dataframe(lv["active"], width="stretch", hide_index=True)
+    else:
+        st.caption("(Sổ xưng hô hoạt động trống)")
+
+    st.markdown("**Sổ xưng hô đóng băng thời hiện tại (Frozen present):**")
+    if lv["frozen_present"]:
+        st.dataframe(lv["frozen_present"], width="stretch", hide_index=True)
+    else:
+        st.caption("(Không có sổ đóng băng — hiện không trong hồi tưởng)")
+
     if result.gutter:
         g = result.gutter
         st.write(f"Bộ dò gutter — A (viền tối): **{g.ring_dark_ratio}** · "
@@ -253,6 +377,22 @@ with tabs[2]:
 with tabs[3]:
     st.subheader("Số liệu lũy kế toàn phiên")
     summary = summarize_run(runner, {})
+
+    st.markdown("#### Quản lý xưng hô (Address Terms & Timeline Gate)")
+    addr = summary.get("address", {})
+    a1, a2, a3, a4 = st.columns(4)
+    acc_str = f"{addr['accuracy'] * 100:.1f}%" if addr.get("accuracy") is not None else "N/A"
+    acc_conf_str = f"{addr['accuracy_confident'] * 100:.1f}%" if addr.get("accuracy_confident") is not None else "N/A"
+    a1.metric("Độ chính xác (toàn bộ / tự tin)", f"{acc_str} / {acc_conf_str}",
+              f"gold: {addr.get('gold_bubbles', 0)} bóng")
+    rev_str = f"{addr['needs_review_rate'] * 100:.1f}%" if addr.get("needs_review_rate") is not None else "N/A"
+    a2.metric("Cần rà soát (Needs Review)", rev_str)
+    leak_str = str(addr.get("leakage", 0))
+    a3.metric("Rò rỉ thời gian (Leakage)", leak_str)
+    cons_str = f"{addr['consistency'] * 100:.1f}%" if addr.get("consistency") is not None else "N/A"
+    a4.metric("Tính nhất quán (Consistency)", cons_str)
+
+    st.divider()
     c1, c2, c3, c4 = st.columns(4)
     kt = summary["kendall_tau"]
     c1.metric("Kendall τ (Tier 1, trung bình)", f"{kt['mean_ours']:+.3f}",
