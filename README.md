@@ -59,12 +59,17 @@ This project addresses these challenges by designing a state-aware dynamic memor
 ├── dataset/                               # Baseline benchmark dataset (100 pages, 5 books x 20 pages)
 │   ├── images/                            # Raw manga page scans (20 continuous pages per book)
 │   ├── annotations/                       # XML structural ground-truth annotations
-│   └── ground_truth_benchmark.json        # 100-page baseline evaluation benchmark
+│   ├── ground_truth_benchmark.json        # 100-page baseline evaluation benchmark (human annotation schema)
+│   └── ground_truth_benchmark.csv         # Spreadsheet export for manual human annotation
 │
 ├── dataset_flashback/                     # Targeted flashback benchmark dataset (100 pages)
 │   ├── images/                            # 100 dark-surround (kuro-beta / memory scene) page scans
 │   ├── annotations/                       # XML structural annotations for flashback books
-│   └── flashback_benchmark.json           # 100-page flashback evaluation benchmark with dark scores
+│   ├── flashback_benchmark.json           # 100-page flashback evaluation benchmark with dark scores
+│   └── flashback_benchmark.csv            # Spreadsheet export for manual human annotation
+│
+├── tools/                                 # Annotation & benchmark utilities
+│   └── manage_benchmark.py                # Two-way CSV export/import & progress tracking CLI
 │
 └── archive/                               # Archived legacy documents (early Chrome Extension / UX scope)
     ├── Persona.pdf                        # Legacy user persona study
@@ -80,6 +85,16 @@ This project addresses these challenges by designing a state-aware dynamic memor
 2. Kinsui, S. (2003). *Vācharu Nihongo: Yakuwarigo no Nazo* (The Mystery of Role Language). Tokyo: Iwanami Shoten.
 3. Yoshimoto, K. (1988). *Identifying zero pronouns and analyzing summary sentences in Japanese dialogue*. Proc. of COLING 1988.
 4. Manabe, K., et al. (2025). *Context-Aware Manga Translation using Multimodal LLMs*. Proc. of COLING 2025.
+
+---
+
+### 5. Manual Ground-Truth Annotation Workflow
+
+To support rigorous human evaluation of address terms and flashbacks without circular AI dependencies:
+1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` (generates Excel-compatible spreadsheets in `dataset/` and `dataset_flashback/`).
+2. **Annotate in Spreadsheet:** Team members fill in `vi_gold_trans`, `speaker`, `listener`, and `pronoun_pair`, then toggle `human_verified` to `TRUE`.
+3. **Synchronize back to JSON:** `python tools/manage_benchmark.py --import-csv` (safely updates the underlying JSON benchmarks).
+4. **Track Progress:** `python tools/manage_benchmark.py --status` prints real-time verification coverage.
 
 ---
 
@@ -108,3 +123,17 @@ Dịch truyện tranh manga từ tiếng Nhật sang tiếng Việt gặp phải
 - **Thiết kế thuật toán (Algorithm Design):**
   - *Thuật toán 1 (Dark Gutter Detector):* Đo độ sáng rãnh tranh để phát hiện phân cảnh hồi tưởng với tốc độ ~1ms/trang trên CPU.
   - *Thuật toán 2 (Ledger Stack & Address Resolver):* Cơ chế lưu và khôi phục sổ cái qua ngăn xếp (Stack Push/Pop) khi chuyển đổi dòng thời gian, đảm bảo xưng hô chuẩn xác theo từng mốc lịch sử nhân vật.
+
+---
+
+### 3. Quy trình gán nhãn thủ công (Human Annotation Workflow)
+
+Để nhóm chủ động tạo ground-truth đánh giá xưng hô và hồi tưởng mà không phụ thuộc vào AI:
+1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv`.
+2. **Điền thông tin thẩm định:** Mở file CSV trong Microsoft Excel hoặc Google Sheets để phân chia công việc:
+   - Điền câu dịch tiếng Việt chuẩn (`vi_gold_trans`).
+   - Khai báo vai trò người nói (`speaker`), người nghe (`listener`), và cặp xưng hô tiếng Việt chuẩn (`pronoun_pair` ví dụ: `cậu - tớ`, `anh - em`).
+   - Đổi `human_verified` thành `TRUE` và ghi tên người duyệt (`annotator`).
+3. **Đồng bộ ngược lại JSON:** Chạy `python tools/manage_benchmark.py --import-csv` để cập nhật tự động vào benchmark JSON.
+4. **Theo dõi tiến độ hoàn thành:** Chạy `python tools/manage_benchmark.py --status`.
+
