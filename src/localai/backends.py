@@ -1,0 +1,55 @@
+"""Client HTTP tương thích OpenAI — dùng cho cả backend cục bộ lẫn API ngoài.
+
+Dùng chung một lớp vì Ollama / LM Studio / llama.cpp server / mlx_lm.server và
+DeepSeek… đều nói cùng giao thức POST {base}/chat/completions.
+"""
+from __future__ import annotations
+
+import requests
+
+
+class BackendError(RuntimeError):
+    """Lỗi gọi backend — kèm reason để router quyết định escalate/huỷ."""
+
+    def __init__(self, reason: str, detail: str = "") -> None:
+        super().__init__(f"{reason}: {detail}"[:300])
+        self.reason = reason
+        self.detail = detail
+
+
+class OpenAICompatBackend:
+    def __init__(self, name: str, base: str, key: str, model: str,
+                 timeout_s: float = 90.0) -> None:
+        self.name = name
+        self.base = base.rstrip("/")
+        self.key = key
+        self.model = model
+        self.timeout_s = timeout_s
+
+    def chat(self, messages: list[dict], temperature: float = 0.3,
+             model: str | None = None) -> str:
+        """Gửi messages, trả về chuỗi content của choices[0].message."""
+        try:
+            resp = requests.post(
+                f"{self.base}/chat/completions",
+                headers={"Authorization": f"Bearer {self.key}"},
+                json={"model": model or self.model,
+                      "temperature": temperature,
+                      "messages": messages},
+                timeout=self.timeout_s,
+            )
+        except requests.exceptions.Timeout as e:
+            raise BackendError("timeout", str(e)) from e
+        except requests.exceptions.ConnectionError as e:
+            raise BackendError("unreachable", str(e)) from e
+        except requests.exceptions.RequestException as e:
+            raise BackendError("request_error", str(e)) from e
+        if resp.status_code != 200:
+            raise BackendError(f"http_{resp.status_code}", resp.text[:200])
+        try:
+            return resp.json()["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, ValueError) as e:
+            raise BackendError("bad_response", str(e)) from e
+
+    def __repr__(self) -> str:  # pragma: no cover - chỉ để log dễ đọc
+        return f"<{type(self).__name__} {self.name} model={self.model} base={self.base}>"

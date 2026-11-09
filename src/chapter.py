@@ -1,0 +1,290 @@
+"""ChapterRunner — điều phối Tier 1 -> 4 -> dịch -> guardrails theo từng trang.
+
+Giữ trạng thái phiên đọc: DRPG (Tier 3), bộ đệm FIFO + tóm tắt (Tier 4),
+trạng thái flashback với hằng số làm mượt exit_grace (mặc định 2 trang,
+theo quy ước "làm mượt hai trang liền nhau" trong proposal).
+Chuyển series (source_title khác) => reset bộ nhớ — đúng hành vi đổi bộ truyện.
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+from .data_model import (Bubble, DialogueUnit, PageInput, PageResult)
+from .guardrails import check_page
+from .mt.translate_mock import MockTranslator
+from .tiers import t1_layout
+from .tiers.gutter import detect_flashback
+from .tiers.t3_drpg import DRPG
+from .tiers.t4_buffer import Tier4Buffer
+from .tiers.t2_speaker import assign_speakers
+from .tiers.address_cues import extract_cues, address_terms
+from .tiers.address_mapper import AddressDecision, decide_address, NEUTRAL_PAIR, THETA_DEFAULT
+from .tiers.flashback_score import score_entry, score_exit, has_flashback_evidence
+
+EXIT_GRACE_DEFAULT = 2
+
+
+def load_annotations(path: str | Path) -> tuple[dict, list[PageInput]]:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    pages: list[PageInput] = []
+    for p in data["pages"]:
+        bubbles = [Bubble(
+            bubble_id=b["bubble_id"], x=b["bbox"]["x"], y=b["bbox"]["y"],
+            w=b["bbox"]["w"], h=b["bbox"]["h"], text_ja=b["ja"],
+            text_vi_gold=b["vi_gold"], reading_order_truth=b["reading_order_truth"],
+            speaker=b["speaker"], addressee=b["addressee"],
+            speaker_confidence=b["speaker_confidence"],
+            bubble_type=b.get("bubble_type"),
+            address_gold=((b["address_gold"]["self"], b["address_gold"]["target"])
+                          if b.get("address_gold") else None)) for b in p["bubbles"]]
+        pages.append(PageInput(
+            page_id=p["page_id"], source_title=p["source_title"],
+            image_file=p["image_file"], image_size=p["image_size"],
+            reading_direction=p["reading_direction"],
+            bubbles=bubbles, is_flashback_truth=p["is_flashback_truth"]))
+    return data, pages
+
+
+class ChapterRunner:
+    def __init__(self, annotations_path: str | Path, image_dir: str | Path,
+                 k: int = 12, exit_grace: int = EXIT_GRACE_DEFAULT,
+                 translator=None, timeline_gate: bool = True,
+                 address_mode: str = "ledger", theta: float = THETA_DEFAULT) -> None:
+        self.data, self.pages = load_annotations(annotations_path)
+        self.page_by_id = {p.page_id: p for p in self.pages}
+        self.sequence = self.data["sequence"]
+        self.image_dir = Path(image_dir)
+        self.timeline_gate = timeline_gate
+        if address_mode not in {"ledger", "none"}:
+            raise ValueError("address_mode phải là ledger hoặc none")
+        self.address_mode = address_mode
+        self.theta = theta
+        self.k = k
+        self.exit_grace = exit_grace
+        self.translator = translator or MockTranslator()
+        self.glossary: dict[str, str] = self.data["glossary"]
+
+        self.drpg = DRPG(timeline_gate=self.timeline_gate)
+        for prof in self.data["entities"]:
+            self.drpg.add_seed(prof)
+        for rel in self.data["relations"]:
+            self.drpg.seed_edge(rel)
+        self.tier4 = Tier4Buffer(k=k, isolate_flashback=timeline_gate)
+
+        self.flashback_active = False
+        self._unflagged_streak = 0
+        self._entered_with_visual = False
+        self._current_series: str | None = None
+        self._unit_counter = 0
+        self.results: dict[str, PageResult] = {}
+        self.prefetch_cache: dict[str, dict] = {}
+
+    def lock_pair(self, speaker, addressee, self_p, target_p, time_scope="present"):
+        self.drpg.lock_pair(speaker, addressee, self_p, target_p, time_scope)
+
+    def unlock_pair(self, speaker, addressee, time_scope="present"):
+        self.drpg.unlock_pair(speaker, addressee, time_scope)
+
+    # ----- reset khi đổi series ---------------------------------------------
+    def _maybe_reset(self, page: PageInput, events: list[str]) -> None:
+        if self._current_series is not None and page.source_title != self._current_series:
+            events.append(
+                f"RESET bộ nhớ (đổi series: {self._current_series} -> {page.source_title})")
+            if self.flashback_active:
+                # Pop ngăn xếp trước khi xóa để event trace còn đủ chu trình push/pop.
+                self.drpg.pop_snapshot(page.page_id)
+                self.flashback_active = False
+            self.drpg = DRPG(timeline_gate=self.timeline_gate)
+            for prof in self.data["entities"]:
+                self.drpg.add_seed(prof)
+            for rel in self.data["relations"]:
+                self.drpg.seed_edge(rel)
+            self.tier4 = Tier4Buffer(k=self.k, isolate_flashback=self.timeline_gate)
+            self.flashback_active = False
+            self._unflagged_streak = 0
+            self._entered_with_visual = False
+        self._current_series = page.source_title
+
+    # ----- xữ lý 1 trang ------------------------------------------------------
+    def process_page(self, page_id: str) -> PageResult:
+        page = self.page_by_id[page_id]
+        events: list[str] = []
+        timings: dict[str, float] = {}
+        t_total0 = time.perf_counter()
+
+        self._maybe_reset(page, events)
+        # Event của DRPG/Tier4 ghi đè theo từng trang (không tích lũy).
+        self.drpg.events = []
+        self.tier4.summary_events = []
+
+        # Tier 1 — thứ tự đọc.
+        t0 = time.perf_counter()
+        order = t1_layout.compute_reading_order(page)
+        truth = [b.bubble_id for b in sorted(page.bubbles,
+                                             key=lambda b: b.reading_order_truth or 0)]
+        tau = t1_layout.kendall_tau(truth, order)
+        timings["t1_reading_order_ms"] = (time.perf_counter() - t0) * 1000
+
+        # Tier 2 — gán người nói.
+        t0 = time.perf_counter()
+        assignments = assign_speakers(page.bubbles)
+        timings["t2_speaker_ms"] = (time.perf_counter() - t0) * 1000
+
+        # Tier 3 (phần 1) — bộ dò gutter/cue.
+        t0 = time.perf_counter()
+        known_names = [n.name_ja for n in self.drpg.nodes.values() if n.name_ja]
+        cues = {b.bubble_id: extract_cues(b.text_ja, known_names) for b in page.bubbles}
+        observed = {bid: address_terms(c) for bid, c in cues.items()}
+        gutter = detect_flashback(page, self.image_dir)
+        timings["t3_gutter_ms"] = (time.perf_counter() - t0) * 1000
+
+        # Ngăn xếp ngữ cảnh: PUSH/POP với làm mượt exit_grace.
+        t0 = time.perf_counter()
+        scene_label = "present"
+        if not self.flashback_active:
+            score = score_entry(page, gutter, assignments, observed,
+                                {k: e.ja_terms for k, e in self.drpg.edges.items()})
+            if score.fired:
+                self.drpg.push_snapshot(page_id)
+                self.flashback_active = True
+                self._entered_with_visual = gutter.black_gutter_flag
+                self._unflagged_streak = 0
+                scene_label = "flashback"
+                events.append(f"FLASHBACK ENTER score={score.score} {score.signals}")
+        else:
+            score = score_exit(page, gutter, self._entered_with_visual, assignments,
+                               observed, {k: e.ja_terms for k, e in self.drpg.present_ledger().items()})
+            self._unflagged_streak = (0 if has_flashback_evidence(page, gutter)
+                                      else self._unflagged_streak + 1)
+            if score.fired or self._unflagged_streak > self.exit_grace:
+                self.drpg.pop_snapshot(page_id)
+                self.flashback_active = False
+                self._unflagged_streak = 0
+                dropped = self.tier4.drop_time_label("flashback") if self.timeline_gate else 0
+                scene_label = "return"
+                reason = f"score={score.score} {score.signals}" if score.fired else "(grace)"
+                events.append(f"FLASHBACK EXIT {reason}; dropped {dropped} FIFO units")
+            else:
+                scene_label = "flashback"
+        time_label = "flashback" if self.flashback_active else "present"
+
+        # Tier 3 (phần 2) — cập nhật DRPG.
+        info = self.drpg.ingest_page(page, order, assignments, gutter,
+                                     flashback_active=self.flashback_active, observed_terms=observed)
+        timings["t3_drpg_ms"] = (time.perf_counter() - t0) * 1000
+
+        decisions_by_bid = {}
+        assign_by_bid = {a.bubble_id: a for a in assignments}
+        for bid in order:
+            a = assign_by_bid[bid]
+            if self.address_mode == "none":
+                pair = NEUTRAL_PAIR if a.speaker not in (None, "narrator") and a.addressee else None
+                decision = AddressDecision(bid, a.speaker, a.addressee, time_label,
+                                           pair, "c0" if pair else "none", a.confidence, False)
+            else:
+                decision = decide_address(self.drpg, page_id, bid, a.speaker, a.addressee,
+                                          cues[bid], time_label, a.confidence, self.theta)
+            decisions_by_bid[bid] = decision
+        address_lines = [
+            f"{d.bubble_id} {d.speaker} -> {d.addressee}: {d.pair_text()} ({d.source}, {d.confidence:.2f})"
+            + (" [Needs Review]" if d.needs_review else "")
+            for d in decisions_by_bid.values()
+            if d.pair is not None]
+
+        # Tier 4 — FIFO + đồ thị con + tóm tắt -> gói ngữ cảnh.
+        t0 = time.perf_counter()
+        new_entity_ids = set(info["new_entities"])
+        evicted_count = 0
+        for bid in order:
+            a = next(x for x in assignments if x.bubble_id == bid)
+            b = next(x for x in page.bubbles if x.bubble_id == bid)
+            self._unit_counter += 1
+            decision = decisions_by_bid[bid]
+            unit = DialogueUnit(
+                unit_id=f"u{self._unit_counter:04d}", page_id=page_id, bubble_id=bid,
+                order_in_chapter=self._unit_counter, text_ja=b.text_ja,
+                text_vi="",  # điền sau khi bước dịch chạy xong
+                speaker=a.speaker, addressee=a.addressee,
+                pronoun_pair=decision.pair,
+                time_label=time_label,
+                is_new_entity=a.speaker in new_entity_ids)
+            evicted = self.tier4.push(unit)
+            evicted_count += len(evicted)
+            if evicted:
+                self.tier4.summarize(evicted, self.drpg)
+        if evicted_count:
+            self.tier4.summary_events.append(
+                f"T4 EVICT {evicted_count} đơn vị (FIFO k={self.k} đầy) -> nén tóm tắt "
+                f"(độ dài tệp tóm tắt={len(self.tier4.summary)})")
+        pack = self.tier4.build_context_pack(page_id, time_label,
+                                             info["present_entities"], self.drpg,
+                                             scene_label=scene_label, address_lines=address_lines)
+        if self.address_mode == "none":
+            pack.relation_lines = []
+            pack.address_lines = []
+            pack.summary = ""
+            pack.buffer_recent = []
+            pack.character_cards = []
+        timings["t4_buffer_ms"] = (time.perf_counter() - t0) * 1000
+
+        # Bước 6 — dịch.
+        t0 = time.perf_counter()
+        translations = self.translator.translate_page(page, order, assignments,
+                                                      self.drpg, pack, decisions=decisions_by_bid)
+        for translation in translations:
+            decision = decisions_by_bid[translation.bubble_id]
+            translation.scene_label = scene_label
+            translation.speaker = decision.speaker
+            translation.addressee = decision.addressee
+            translation.address_pair = decision.pair
+            translation.address_source = decision.source
+            translation.needs_review = decision.needs_review
+        timings["mt_ms"] = (time.perf_counter() - t0) * 1000
+
+        # Điền bản dịch vào các đơn vị FIFO vừa đẩy (để tóm tắt sau có nội dung).
+        vi_by_id = {t.bubble_id: t.vi_c1 for t in translations}
+        for u in self.tier4.buffer:
+            if u.page_id == page_id and u.bubble_id in vi_by_id:
+                u.text_vi = vi_by_id[u.bubble_id]
+
+        # Bước 7 — guardrails.
+        t0 = time.perf_counter()
+        assign_pairs = {a.bubble_id: (a.speaker, a.addressee) for a in assignments}
+        reports = check_page(page.bubbles, translations, self.drpg,
+                             assign_pairs, self.glossary, decisions=decisions_by_bid)
+        timings["guardrails_ms"] = (time.perf_counter() - t0) * 1000
+
+        # Snapshot cặp xưng hô tại thời điểm trang này (phục vụ đánh giá).
+        pronoun_tokens = {bid: list(d.pair) for bid, d in decisions_by_bid.items()
+                          if d.pair and not d.needs_review}
+
+        timings["total_ms"] = (time.perf_counter() - t_total0) * 1000
+
+        result = PageResult(
+            page_id=page_id, order=order, tau=round(tau, 4),
+            speakers=assignments, gutter=gutter,
+            flashback_active=self.flashback_active,
+            translations=translations, guardrails=reports,
+            context_pack=pack, pronoun_tokens=pronoun_tokens,
+            scene_label=scene_label, flashback_score=score,
+            decisions=list(decisions_by_bid.values()),
+            events=events + self.drpg.events + self.tier4.summary_events,
+            timings_ms={k_: round(v, 2) for k_, v in timings.items()})
+        self.results[page_id] = result
+        return result
+
+    # ----- Bước 9: prefetch trang kế (Tier 1-2 chạy trước, chưa dịch) ----------
+    def prefetch(self, page_id: str) -> str | None:
+        idx = self.sequence.index(page_id)
+        if idx + 1 >= len(self.sequence):
+            return None
+        nxt = self.sequence[idx + 1]
+        if nxt not in self.prefetch_cache:
+            page = self.page_by_id[nxt]
+            self.prefetch_cache[nxt] = {
+                "order": t1_layout.compute_reading_order(page),
+                "speakers": [a.bubble_id for a in assign_speakers(page.bubbles)],
+            }
+        return nxt

@@ -1,0 +1,154 @@
+"""Kiểm thử tích hợp xưng hô và cổng thời gian theo chương."""
+from src.chapter import ChapterRunner
+from src.metrics import address_metrics, summarize_run
+
+DEMO = "dataset/demo_flashback/annotations.json"
+
+
+def run_demo(**kwargs):
+    runner = ChapterRunner(DEMO, "dataset", **kwargs)
+    for pid in runner.sequence:
+        runner.process_page(pid)
+    return runner
+
+
+def test_nyan_flashback():
+    runner = ChapterRunner("dataset/annotations_mvp.json", "dataset")
+    for pid in runner.sequence:
+        runner.process_page(pid)
+    assert summarize_run(runner, {})["flashback_detection"]["f1"] == 1.0
+    assert all(runner.results[p].scene_label == "flashback"
+               for p in ("MN109-06", "MN109-07", "MN109-08"))
+
+
+def test_demo_gate_and_review():
+    runner = run_demo()
+    assert [r.scene_label for r in runner.results.values()] == [
+        "present", "present", "flashback", "flashback", "return", "present", "present", "present"]
+    metrics = address_metrics(runner)
+    assert metrics["accuracy_confident"] == 1.0
+    assert metrics["leakage"] == 0
+    assert metrics["needs_review_rate"] == 1 / 18
+    result = runner.results["D-07"]
+    assert next(d for d in result.decisions if d.bubble_id == "b03").needs_review
+    assert next(t for t in result.translations if t.bubble_id == "b03").display_line.startswith("[Needs Review]")
+    assert any("CẦN REVIEW XƯNG HÔ" in w for g in result.guardrails for w in g.warnings)
+
+
+def test_return_drops_temporary_ledger_and_fifo():
+    runner = ChapterRunner(DEMO, "dataset", k=3)
+    for pid in runner.sequence[:5]:
+        runner.process_page(pid)
+    assert runner.drpg.get_edge("kenta", "ryo") is None
+    assert all(u.time_label != "flashback" for u in runner.tier4.buffer)
+    assert "D-03" not in runner.tier4.summary and "D-04" not in runner.tier4.summary
+    runner.process_page("D-06")
+    edge = runner.drpg.get_edge("kenta", "ryo")
+    assert (edge.self_pronoun, edge.target_pronoun) == ("tôi", "anh")
+
+
+def test_single_ledger_leaks():
+    assert address_metrics(run_demo(timeline_gate=False))["leakage"] >= 2
+
+
+def test_c0_is_context_free():
+    runner = run_demo(address_mode="none")
+    m = address_metrics(runner)
+    assert m["accuracy"] == 0.0
+    assert m["leakage"] == 0
+    for result in runner.results.values():
+        pack = result.context_pack
+        assert pack.relation_lines == pack.address_lines == pack.buffer_recent == pack.character_cards == []
+        assert pack.summary == ""
+
+
+def test_all_review_and_no_gold_metrics():
+    runner = run_demo(theta=1.1)
+    assert address_metrics(runner)["accuracy_confident"] is None
+    for page in runner.pages:
+        for bubble in page.bubbles:
+            bubble.address_gold = None
+    metrics = address_metrics(runner)
+    assert metrics["gold_bubbles"] == 0
+    assert metrics["accuracy"] is metrics["accuracy_confident"] is metrics["needs_review_rate"] is None
+
+
+def test_reader_lock():
+    runner = ChapterRunner(DEMO, "dataset")
+    runner.lock_pair("kenta", "haru", "thầy", "Haru")
+    for pid in runner.sequence:
+        result = runner.process_page(pid)
+        for decision in result.decisions:
+            if (decision.speaker, decision.addressee) == ("kenta", "haru"):
+                assert decision.source == "locked"
+                assert decision.pair == ("thầy", "Haru")
+    runner.unlock_pair("kenta", "haru")
+    assert runner.drpg.get_lock("kenta", "haru", "present") is None
+
+
+def test_api_payload_and_pipeline_metadata(monkeypatch):
+    import json
+    from src.mt.translate_api import ApiTranslator
+
+    payloads = []
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": json.dumps([
+                {"bubble_id": "b03", "translation_vi": "Xin chào",
+                 "needs_review": False, "address_pair": ["sai", "sai"]}
+            ])}}]}
+
+    def post(*args, **kwargs):
+        text = kwargs["json"]["messages"][1]["content"]
+        payloads.append(json.loads(text[text.index("{"):]))
+        return Response()
+
+    monkeypatch.setattr("src.mt.translate_api.requests.post", post)
+    runner = ChapterRunner(DEMO, "dataset", translator=ApiTranslator(base="https://example.invalid", key="test"))
+    result = runner.process_page("D-07")
+    address = payloads[0]["dialogues"][2]["address"]
+    assert address == {"self": "tôi", "target": "bạn", "source": "neutral", "needs_review": True}
+    assert "[SCENE] present" in payloads[0]["context_pack_4_tier"]
+    assert "[XUNG_HO_TUNG_BONG]" in payloads[0]["context_pack_4_tier"]
+    assert len(result.translations) == 3
+    translation = next(t for t in result.translations if t.bubble_id == "b03")
+    assert translation.needs_review and translation.address_pair == ("tôi", "bạn")
+    assert (translation.speaker, translation.addressee) == ("clerk", "kenta")
+
+
+def test_capture_uses_locked_decisions():
+    import json
+    from src.localai.train.build_dataset import CaptureTranslator
+
+    capture = CaptureTranslator()
+    runner = ChapterRunner(DEMO, "dataset", translator=capture)
+    runner.lock_pair("kenta", "haru", "thầy", "Haru")
+    runner.process_page("D-01")
+    sample = capture.samples[0]
+    text = sample["messages"][1]["content"]
+    payload = json.loads(text[text.index("{"):])
+    assert payload["dialogues"][1]["address"]["source"] == "locked"
+    assert json.loads(sample["assistant"])[1]["chosen_pronouns"] == "thầy - Haru"
+
+
+def test_c0_does_not_read_pairs(monkeypatch):
+    from src.mt.translate_api import build_dialogues
+    from src.localai.train.build_dataset import CaptureTranslator
+
+    runner = ChapterRunner(DEMO, "dataset", address_mode="none")
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("C0 không được đọc cặp từ ledger")
+
+    monkeypatch.setattr(runner.drpg, "get_edge", forbidden)
+    result = runner.process_page("D-01")
+    decisions = {d.bubble_id: d for d in result.decisions}
+    dialogues = build_dialogues(runner.pages[0], result.order, result.speakers,
+                                runner.drpg, decisions=decisions)
+    assert all(d["relation"] is None for d in dialogues)
+    CaptureTranslator().translate_page(runner.pages[0], result.order, result.speakers,
+                                       runner.drpg, result.context_pack, decisions=decisions)
