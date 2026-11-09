@@ -3,7 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 
-# Cấu hình bí mật — KHÔNG commit key
+# Cấu hình bí mật: KHÔNG commit key
 .env
 
 # Sản phẩm chạy thử
@@ -14,3 +14,9 @@ results/
 
 # Trạng thái công cụ quét cục bộ
 .mimosa/
+
+# Graphify & Document formats
+graphify-out/
+*.typ
+input-output/*.md
+problem/*.md
