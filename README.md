@@ -56,17 +56,11 @@ This project addresses these challenges by designing a state-aware dynamic memor
 ├── deep research.pdf                      # In-depth technical report on manga grammar & Yakuwarigo
 ├── Manga_Page_Input_Specification.pdf     # Geometric specifications for Manga109 page layouts
 │
-├── dataset/                               # Baseline benchmark dataset (100 pages, 5 books x 20 pages)
-│   ├── images/                            # Raw manga page scans (20 continuous pages per book)
+├── dataset/                               # Ground-truth evaluation benchmark (50 pages: 25 normal + 25 flashback)
+│   ├── images/                            # Manga page scans (50 pages across shonen, romance, gag, historical)
 │   ├── annotations/                       # XML structural ground-truth annotations
-│   ├── ground_truth_benchmark.json        # 100-page baseline evaluation benchmark (human annotation schema)
+│   ├── ground_truth_benchmark.json        # Unified 50-page mixed benchmark (single JSON ground truth)
 │   └── ground_truth_benchmark.csv         # Spreadsheet export for manual human annotation
-│
-├── dataset_flashback/                     # Targeted flashback benchmark dataset (100 pages)
-│   ├── images/                            # 100 dark-surround (kuro-beta / memory scene) page scans
-│   ├── annotations/                       # XML structural annotations for flashback books
-│   ├── flashback_benchmark.json           # 100-page flashback evaluation benchmark with dark scores
-│   └── flashback_benchmark.csv            # Spreadsheet export for manual human annotation
 │
 ├── tools/                                 # Annotation & benchmark utilities
 │   └── manage_benchmark.py                # Two-way CSV export/import & progress tracking CLI
@@ -91,7 +85,7 @@ This project addresses these challenges by designing a state-aware dynamic memor
 ### 5. Manual Ground-Truth Annotation Workflow
 
 To support rigorous human evaluation of address terms and flashbacks without circular AI dependencies:
-1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` (generates Excel-compatible spreadsheets in `dataset/` and `dataset_flashback/`).
+1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` (generates Excel-compatible spreadsheet `dataset/ground_truth_benchmark.csv` for 50 mixed pages).
 2. **Annotate in Spreadsheet:** Team members fill in `vi_gold_trans`, `speaker`, `listener`, and `pronoun_pair`, then toggle `human_verified` to `TRUE`.
 3. **Synchronize back to JSON:** `python tools/manage_benchmark.py --import-csv` (safely updates the underlying JSON benchmarks).
 4. **Track Progress:** `python tools/manage_benchmark.py --status` prints real-time verification coverage.
@@ -129,7 +123,7 @@ Dịch truyện tranh manga từ tiếng Nhật sang tiếng Việt gặp phải
 ### 3. Quy trình gán nhãn thủ công (Human Annotation Workflow)
 
 Để nhóm chủ động tạo ground-truth đánh giá xưng hô và hồi tưởng mà không phụ thuộc vào AI:
-1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv`.
+1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv` (sinh file `dataset/ground_truth_benchmark.csv` gồm 50 trang: 25 trang bình thường xen kẽ 25 trang hồi tưởng).
 2. **Điền thông tin thẩm định:** Mở file CSV trong Microsoft Excel hoặc Google Sheets để phân chia công việc:
    - Điền câu dịch tiếng Việt chuẩn (`vi_gold_trans`).
    - Khai báo vai trò người nói (`speaker`), người nghe (`listener`), và cặp xưng hô tiếng Việt chuẩn (`pronoun_pair` ví dụ: `cậu - tớ`, `anh - em`).
