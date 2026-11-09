@@ -1,5 +1,110 @@
-# manga-context-engine
+# Context that Remembers: Address Terms and Flashbacks in Japanese - Vietnamese Manga Translation
 
-A context management and translation engine for Japanese-to-Vietnamese manga, powered by a Two-Tier Context Architecture, Dynamic Relational Pronoun Graph (DRPG), and local language models.
+**Course:** Computational Thinking (CSC10014)  
+**Team:** Generation of Miracles (Châu Tiến Phát, Ao Trường Giang, Hồ Anh Khoa, Lê Nhật Huy, Nguyễn Minh Nghĩa)  
+**Date:** November 2026  
 
-Course project for **Computational Thinking** (Generation of Miracles - Team 2).
+[English](#english) | [Tiếng Việt](#tiếng-việt)
+
+---
+
+<a name="english"></a>
+## English Version
+
+### 1. Project Overview
+
+Translating Japanese manga into Vietnamese presents two critical challenges that conventional machine translation models fail to address:
+
+1. **Radical Zero-Anaphora in Japanese (>70% of dialogue lines):** Japanese dialogue frequently omits grammatical subjects and objects. Conversely, Vietnamese strictly mandates directed kinship and social address pairs ($A \rightarrow B \neq B \rightarrow A$) reflecting age, hierarchy, and familial ties. When lacking contextual grounding, standard machine translation models either default to impersonal, robotic "tôi - bạn" pairs or guess arbitrary pronouns that distort character personalities.
+2. **Visual Narrative Shifts (Flashbacks):** Manga communicates temporal shifts via visual grammar (such as dark gutters, gradient panel borders, and wavy panel frames) rather than explicit textual indicators. Feeding sequential chapter text into LLMs leads to severe **Context Contamination**, where current relationship dynamics (such as superior - subordinate) erroneously leak into childhood flashback scenes (where characters were close friends).
+
+This project addresses these challenges by designing a state-aware dynamic memory architecture combining multimodal visual cue detection with an **Address Ledger Stack** grounded in Computational Thinking principles.
+
+---
+
+### 2. Mapping to the Four Pillars of Computational Thinking
+
+- **Decomposition:** Dividing the end-to-end pipeline into distinct, modular stages: page & text filtering (removing cover pages, non-story art, sound effects) $\rightarrow$ right-to-left (RTL) reading order reconstruction $\rightarrow$ temporal scene state check (Present vs. Flashback) $\rightarrow$ speaker-addressee attribution $\rightarrow$ constrained translation generation.
+- **Pattern Recognition:** Identifying layout patterns (dark page surrounds / *kuro-beta*, tail-less speech bubbles, temporal keyword cues) and character voice patterns (sentence-final pragmatic particles / *shūjoshi*: `~ze`, `~wa`, `~jaro`).
+- **Abstraction:** Compressing millions of raw pixels into an **Address Ledger** tracking only three essential facts:
+  1. Communicative dyad: Who speaks to whom ($u \rightarrow v$).
+  2. Temporal state: Active timeline anchor (Present or Flashback).
+  3. Resolved address term pair and supporting grounding evidence.
+- **Algorithm Design:**
+  - *Algorithm 1 (Dark Gutter Detector):* A lightweight pixel-luminance analysis algorithm detecting flashback boundaries with ~1ms per page latency on CPU.
+  - *Algorithm 2 (Ledger Stack & Address Resolver):* A stack-based mechanism (Push/Pop) saving and restoring address ledgers across temporal transitions, ensuring address terms align with each character's historical timeline.
+
+---
+
+### 3. Repository Structure
+
+```text
+├── FINAL GROUP PROPOSAL.pdf               # Official 15-page project presentation slide deck
+├── README.md                              # Project overview and repository documentation
+│
+├── problem/                               # Formal scientific problem definition (2-page PDF + Markdown)
+│   ├── problem.pdf                        # Formatted monochrome publication-ready PDF
+│   ├── problem.md                         # Synchronized Markdown documentation
+│   └── problem.typ                        # Typst layout source file
+│
+├── input-output/                          # Streamlined Input / Output specifications (1-page PDF + Markdown)
+│   ├── input_output.pdf                   # Compact I/O data flow table and concrete example
+│   ├── input_output.md                    # Synchronized Markdown documentation
+│   └── input_output.typ                   # Typst layout source file
+│
+├── JapaneseVietnameseLinguisticSpecifics.pdf # Linguistic foundation survey (Yoshimoto 1988)
+├── deep research.pdf                      # In-depth technical report on manga grammar & Yakuwarigo
+├── Manga_Page_Input_Specification.pdf     # Geometric specifications for Manga109 page layouts
+│
+├── dataset/                               # Baseline benchmark dataset (100 pages, 5 books x 20 pages)
+│   ├── images/                            # Raw manga page scans (20 continuous pages per book)
+│   ├── annotations/                       # XML structural ground-truth annotations
+│   └── ground_truth_benchmark.json        # 100-page baseline evaluation benchmark
+│
+├── dataset_flashback/                     # Targeted flashback benchmark dataset (100 pages)
+│   ├── images/                            # 100 dark-surround (kuro-beta / memory scene) page scans
+│   ├── annotations/                       # XML structural annotations for flashback books
+│   └── flashback_benchmark.json           # 100-page flashback evaluation benchmark with dark scores
+│
+└── archive/                               # Archived legacy documents (early Chrome Extension / UX scope)
+    ├── Persona.pdf                        # Legacy user persona study
+    ├── TAI_LIEU_THAM_KHAO.pdf             # Legacy hardware latency benchmark
+    └── Benchmark_Data_Set_And_UX.pdf      # Legacy bilingual reading UX specification
+```
+
+---
+
+### 4. Key References
+
+1. Aizawa, K., et al. (2020). *Building a Manga Dataset "Manga109" with Annotations for Multimedia Applications*. IEEE MultiMedia.
+2. Kinsui, S. (2003). *Vācharu Nihongo: Yakuwarigo no Nazo* (The Mystery of Role Language). Tokyo: Iwanami Shoten.
+3. Yoshimoto, K. (1988). *Identifying zero pronouns and analyzing summary sentences in Japanese dialogue*. Proc. of COLING 1988.
+4. Manabe, K., et al. (2025). *Context-Aware Manga Translation using Multimodal LLMs*. Proc. of COLING 2025.
+
+---
+
+<a name="tiếng-việt"></a>
+## Bản Tiếng Việt
+
+### 1. Tổng quan đề tài
+
+Dịch truyện tranh manga từ tiếng Nhật sang tiếng Việt gặp phải rào cản lớn khi áp dụng các mô hình dịch máy truyền thống:
+
+1. **Tiếng Nhật thường xuyên lược bỏ đại từ (>70% câu thoại):** Ngược lại, tiếng Việt bắt buộc phải sử dụng cặp xưng hô thân tộc có hướng ($A \rightarrow B \neq B \rightarrow A$) phân cấp theo vai vế, tuổi tác. Việc thiếu ngữ cảnh khiến AI thường dịch thành "tôi - bạn" vô cảm hoặc đoán bừa đại từ làm sai lệch tính cách nhân vật.
+2. **Cốt truyện manga thường xuyên đan xen hồi tưởng (Flashback):** Sự chuyển dịch thời gian được mã hóa bằng ký hiệu hình ảnh (rãnh đen, viền lượn sóng) thay vì câu chữ. AI đọc cả chương truyện thường bị lẫn lộn ngữ cảnh (Context Contamination), mang cách xưng hô hiện tại (sếp - tôi) áp đặt vào phân cảnh thời thơ ấu (cậu - tớ).
+
+Đề tài giải quyết bài toán trên bằng cách xây dựng cơ chế quản lý ngữ cảnh có nhận thức thời gian (State-Aware Memory), kết hợp thị giác máy tính và biểu diễn tri thức dạng sổ cái xưng hô (Address Ledger Stack).
+
+---
+
+### 2. Ánh xạ 4 trụ cột Tư duy tính toán (Computational Thinking)
+
+- **Phân rã (Decomposition):** Bóc tách quy trình thành các bước độc lập: lọc trang bìa/âm thanh tượng thanh $\rightarrow$ sắp xếp thứ tự đọc chuẩn Manga RTL $\rightarrow$ kiểm tra mốc thời gian (hiện tại vs hồi tưởng) $\rightarrow$ xác định người nói $\rightarrow$ dịch thuật có điều kiện ràng buộc.
+- **Nhận dạng mẫu (Pattern Recognition):** Nhận diện mẫu rãnh tranh màu đen (*kuro-beta*), ô thoại không đuôi, từ ngữ chỉ thời gian và các hạt trợ từ đuôi câu biểu thị cá tính (*shūjoshi*: `~ze`, `~wa`, `~jaro`).
+- **Trừu tượng hóa (Abstraction):** Rút gọn không gian dữ liệu hàng triệu điểm ảnh thành **Sổ cái xưng hô (Address Ledger)** chỉ lưu 3 dữ kiện cốt lõi:
+  1. Ai nói với ai ($u \rightarrow v$).
+  2. Mốc thời gian nào (Hiện tại hay Hồi tưởng).
+  3. Cặp đại từ xưng hô tương ứng và bằng chứng xác thực.
+- **Thiết kế thuật toán (Algorithm Design):**
+  - *Thuật toán 1 (Dark Gutter Detector):* Đo độ sáng rãnh tranh để phát hiện phân cảnh hồi tưởng với tốc độ ~1ms/trang trên CPU.
+  - *Thuật toán 2 (Ledger Stack & Address Resolver):* Cơ chế lưu và khôi phục sổ cái qua ngăn xếp (Stack Push/Pop) khi chuyển đổi dòng thời gian, đảm bảo xưng hô chuẩn xác theo từng mốc lịch sử nhân vật.
