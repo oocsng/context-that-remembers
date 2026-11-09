@@ -8,8 +8,6 @@ from datetime import datetime
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GT_JSON = os.path.join(REPO_ROOT, "dataset", "ground_truth_benchmark.json")
 GT_CSV = os.path.join(REPO_ROOT, "dataset", "ground_truth_benchmark.csv")
-FB_JSON = os.path.join(REPO_ROOT, "dataset_flashback", "flashback_benchmark.json")
-FB_CSV = os.path.join(REPO_ROOT, "dataset_flashback", "flashback_benchmark.csv")
 
 CSV_COLUMNS = [
     "page_id",
@@ -28,7 +26,7 @@ CSV_COLUMNS = [
     "annotator_notes"
 ]
 
-def export_json_to_csv(json_path, csv_path):
+def export_json_to_csv(json_path=GT_JSON, csv_path=GT_CSV):
     if not os.path.exists(json_path):
         print(f"[Error] File not found: {json_path}")
         return
@@ -69,9 +67,9 @@ def export_json_to_csv(json_path, csv_path):
         writer.writeheader()
         writer.writerows(rows)
         
-    print(f"[Exported] {json_path} -> {csv_path} ({len(rows)} dialogue rows)")
+    print(f"[Exported] {json_path} -> {csv_path} ({len(rows)} dialogue rows across {len(data)} pages)")
 
-def import_csv_to_json(csv_path, json_path):
+def import_csv_to_json(csv_path=GT_CSV, json_path=GT_JSON):
     if not os.path.exists(csv_path):
         print(f"[Error] File not found: {csv_path}")
         return
@@ -105,18 +103,15 @@ def import_csv_to_json(csv_path, json_path):
             key = (p_id, b_id)
             if key in lookup:
                 row = lookup[key]
-                # Update text if changed
                 if row.get('vi_gold_trans') is not None:
                     b['vi_gold_trans'] = row['vi_gold_trans'].strip()
                 
-                # Pronouns
                 b['pronoun_ground_truth'] = {
                     "speaker": row.get('speaker', '').strip(),
                     "listener": row.get('listener', '').strip(),
                     "pronoun_pair": row.get('pronoun_pair', '').strip()
                 }
                 
-                # Verified flag
                 is_v = row.get('human_verified', '').strip().upper() in ['TRUE', '1', 'YES', 'X']
                 b['human_verified'] = is_v
                 if is_v:
@@ -133,7 +128,6 @@ def import_csv_to_json(csv_path, json_path):
             else:
                 page_all_verified = False
                 
-        # Update page metadata
         meta = page.setdefault('annotation_metadata', {})
         if page_annotators:
             meta['annotator'] = ", ".join(sorted(page_annotators))
@@ -152,38 +146,43 @@ def import_csv_to_json(csv_path, json_path):
     print(f"  - Synchronized {updated_bubbles} bubbles ({verified_bubbles} verified)")
 
 def display_status():
-    for name, path in [("Baseline Dataset", GT_JSON), ("Flashback Dataset", FB_JSON)]:
-        if not os.path.exists(path):
-            continue
-        with open(path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-        total_p = len(data)
-        total_b = sum(len(p.get('bubbles', [])) for p in data)
-        verified_b = sum(1 for p in data for b in p.get('bubbles', []) if b.get('human_verified', False))
-        verified_p = sum(1 for p in data if p.get('annotation_metadata', {}).get('status') == 'verified')
-        in_prog_p = sum(1 for p in data if p.get('annotation_metadata', {}).get('status') == 'in_progress')
-        has_pronoun = sum(1 for p in data for b in p.get('bubbles', []) if b.get('pronoun_ground_truth', {}).get('pronoun_pair'))
+    if not os.path.exists(GT_JSON):
+        print(f"[Error] File not found: {GT_JSON}")
+        return
         
-        print(f"\n=== {name} Status ===")
-        print(f"Total Pages: {total_p} (Verified: {verified_p}, In Progress: {in_prog_p}, Pending: {total_p - verified_p - in_prog_p})")
-        print(f"Total Dialogue Bubbles: {total_b}")
-        print(f"Human-Verified Bubbles: {verified_b} / {total_b} ({verified_b/total_b*100:.1f}%)")
-        print(f"Annotated Pronoun Pairs: {has_pronoun} / {total_b} ({has_pronoun/total_b*100:.1f}%)")
+    with open(GT_JSON, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+        
+    total_p = len(data)
+    norm_p = sum(1 for p in data if not p.get('is_flashback', False))
+    fb_p = sum(1 for p in data if p.get('is_flashback', False))
+    total_b = sum(len(p.get('bubbles', [])) for p in data)
+    verified_b = sum(1 for p in data for b in p.get('bubbles', []) if b.get('human_verified', False))
+    verified_p = sum(1 for p in data if p.get('annotation_metadata', {}).get('status') == 'verified')
+    in_prog_p = sum(1 for p in data if p.get('annotation_metadata', {}).get('status') == 'in_progress')
+    has_pronoun = sum(1 for p in data for b in p.get('bubbles', []) if b.get('pronoun_ground_truth', {}).get('pronoun_pair'))
+    
+    print("\n=== Unified Ground Truth Benchmark Status (50 Pages Mixed) ===")
+    print(f"Total Pages: {total_p} (Normal: {norm_p}, Flashback: {fb_p})")
+    print(f"Page Verification: Verified: {verified_p}, In Progress: {in_prog_p}, Pending: {total_p - verified_p - in_prog_p}")
+    print(f"Total Dialogue Bubbles: {total_b}")
+    pct_v = (verified_b / total_b * 100) if total_b else 0
+    pct_p = (has_pronoun / total_b * 100) if total_b else 0
+    print(f"Human-Verified Bubbles: {verified_b} / {total_b} ({pct_v:.1f}%)")
+    print(f"Annotated Pronoun Pairs: {has_pronoun} / {total_b} ({pct_p:.1f}%)")
 
 def main():
     parser = argparse.ArgumentParser(description="Manga Benchmark Manual Annotation & CSV Sync Tool")
-    parser.add_argument("--export-csv", action="store_true", help="Export benchmark JSON files to CSV for manual editing in Excel/Google Sheets")
-    parser.add_argument("--import-csv", action="store_true", help="Import edited CSV files back into benchmark JSON files")
+    parser.add_argument("--export-csv", action="store_true", help="Export benchmark JSON file to CSV for manual editing in Excel/Google Sheets")
+    parser.add_argument("--import-csv", action="store_true", help="Import edited CSV file back into benchmark JSON file")
     parser.add_argument("--status", action="store_true", help="Display annotation progress status")
     
     args = parser.parse_args()
     
     if args.export_csv:
-        export_json_to_csv(GT_JSON, GT_CSV)
-        export_json_to_csv(FB_JSON, FB_CSV)
+        export_json_to_csv()
     elif args.import_csv:
-        import_csv_to_json(GT_CSV, GT_JSON)
-        import_csv_to_json(FB_CSV, FB_JSON)
+        import_csv_to_json()
     elif args.status:
         display_status()
     else:
