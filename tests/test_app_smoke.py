@@ -71,7 +71,7 @@ def test_reader_lock_rebuilds_history_and_clears_on_chapter_switch():
     at.text_input(key="lock_target").set_value("Haru")
     at.button(key="btn_apply_lock").click().run()
     assert not at.exception
-    unit_counter = at.session_state.runner._unit_counter
+    bubbles_seen = sum(len(r.order) for r in at.session_state.runner.results.values())
     assert at.session_state.runner is not previous_runner
     assert at.session_state.runner.results["D-01"].scene_label == "present"
     assert at.session_state.locks == {("kenta", "haru", "present"): ("thầy", "Haru")}
@@ -84,5 +84,30 @@ def test_reader_lock_rebuilds_history_and_clears_on_chapter_switch():
     assert not at.exception
     assert at.session_state.page_idx == "MN109-01"
     assert at.session_state.locks == {}
-    assert unit_counter == 10
+    assert bubbles_seen == 10
 
+
+
+def test_ledger_switch_shows_simulated_baseline_lines():
+    at = AppTest.from_file(APP_PATH, default_timeout=120).run()
+    demo = next(o for o in at.selectbox(key="chapter_select").options if "Demo" in o)
+    at.selectbox(key="chapter_select").select(demo).run()
+    for _ in range(5):
+        at.button(key="btn_next").click().run()
+    assert not at.exception
+    assert at.checkbox(key="cb_ledger").value is True
+
+    runner = at.session_state.runner
+    page_id = at.session_state.page_idx
+    differing = [t for t in runner.results[page_id].translations if t.vi_c0 != t.vi_c1]
+    assert differing, "trang demo phải có ít nhất một câu C0 khác C1"
+    shown_on = " ".join(m.value for m in at.markdown)
+    assert differing[0].vi_c1 in shown_on
+
+    at.checkbox(key="cb_ledger").uncheck().run()
+    assert not at.exception
+    assert at.session_state.runner is runner  # bật/tắt không dựng lại runner
+    shown_off = " ".join(m.value for m in at.markdown)
+    assert differing[0].vi_c0 in shown_off
+    assert differing[0].vi_c1 not in shown_off
+    assert "[Needs Review]" not in shown_off

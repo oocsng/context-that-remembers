@@ -20,9 +20,9 @@ import re
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 
 from ..data_model import Bubble, GutterResult, PageInput
+from ..page_image import open_page_image
 
 TAU_A = 0.30
 TAU_C = 0.50
@@ -142,7 +142,7 @@ def detect_flashback(page: PageInput, image_dir: str | Path) -> GutterResult:
     a_ratio, c_ratio = 0.0, 0.0
     img_path = Path(image_dir) / page.image_file
     if img_path.exists():
-        im = Image.open(img_path).convert("L")
+        im = open_page_image(image_dir, page).convert("L")
         im.thumbnail((500, 500))
         arr = np.asarray(im)
         a_ratio = ring_dark_ratio(arr)

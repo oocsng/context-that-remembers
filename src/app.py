@@ -18,8 +18,10 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st
 
+from src.benchmark_chapters import export_series
 from src.chapter import ChapterRunner
 from src.metrics import summarize_run
+from src.page_image import open_page_image
 
 IMG_DIR = ROOT / "dataset"
 CHAPTERS = {
@@ -29,6 +31,14 @@ CHAPTERS = {
 
 st.set_page_config(page_title="MVP — Manga Ja→Vi 4 tầng", page_icon="📚",
                    layout="wide")
+
+
+@st.cache_resource(show_spinner=False)
+def benchmark_chapters() -> dict:
+    return export_series(ROOT / "dataset" / "ground_truth_benchmark.json", ROOT / "results" / "benchmark_series")
+
+
+CHAPTERS.update({f"Benchmark — {book}": path for book, path in benchmark_chapters().items()})
 
 # ----------------------------- Trạng thái phiên -----------------------------
 if "runner" not in st.session_state:
@@ -41,7 +51,7 @@ if "current_chapter" not in st.session_state:
     st.session_state.current_chapter = list(CHAPTERS.keys())[0]
 
 
-def make_runner(mode: str, k: int, grace: int, timeline_gate: bool, theta: float, ann_path: Path) -> ChapterRunner:
+def make_runner(mode: str, grace: int, timeline_gate: bool, theta: float, ann_path: Path) -> ChapterRunner:
     if mode == "live":
         try:
             from src.mt.translate_api import ApiTranslator
@@ -57,7 +67,6 @@ def make_runner(mode: str, k: int, grace: int, timeline_gate: bool, theta: float
     r = ChapterRunner(
         annotations_path=ann_path,
         image_dir=IMG_DIR,
-        k=k,
         exit_grace=grace,
         timeline_gate=timeline_gate,
         theta=theta,
@@ -94,10 +103,11 @@ with st.sidebar:
 
     mode = st.radio("Chế độ dịch", ["Offline-deterministic", "Live API (cần .env)"],
                     help="Offline dùng bản dịch gold chuẩn bị sẵn; Live gọi API tương thích OpenAI.")
+    ledger_on = st.checkbox("Quản lý ngữ cảnh (ledger)", value=True, key="cb_ledger",
+                            help="Tắt = giả lập dịch từng câu không biết ai nói với ai, thời điểm nào "
+                                 "(baseline C0 giả lập, không phải mô hình thật). Bật/tắt không làm mất tiến trình đọc.")
     timeline_gate = st.checkbox("Timeline gate (cô lập hồi tưởng)", value=True, key="cb_timeline_gate")
     theta = st.slider("θ — ngưỡng tin cậy xưng hô", 0.5, 0.9, 0.7, step=0.05, key="slider_theta")
-    k = st.slider("k — kích thước FIFO Tier 4 (đơn vị nội dung)", 4, 40, 12,
-                  help="Chưa chốt giá trị tối ưu — tham số để quét thực nghiệm (proposal 4.4).")
     grace = st.slider("Số trang làm mượt trước khi thoát flashback", 1, 4, 2)
 
     if st.button("↺ Reset phiên đọc", width="stretch"):
@@ -117,14 +127,13 @@ runner = st.session_state.runner
 need_new = (
     runner is None
     or getattr(runner, "_ann_path", None) != str(ann_path)
-    or runner.k != k
     or runner.exit_grace != grace
     or runner.timeline_gate != timeline_gate
     or runner.theta != theta
 )
 if need_new:
     runner = make_runner("live" if mode.startswith("Live") else "offline",
-                         k, grace, timeline_gate, theta, ann_path)
+                         grace, timeline_gate, theta, ann_path)
     # Re-apply reader locks
     for (spk, adr, sc), (s_p, t_p) in st.session_state.locks.items():
         runner.lock_pair(spk, adr, s_p, t_p, time_scope=sc)
@@ -165,7 +174,7 @@ with st.sidebar:
 
 st.title("Smart Manga Reading Assistant — MVP")
 st.caption("Pipeline: Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng "
-           "→ Tier 4 FIFO/tóm tắt → dịch → guardrails")
+           "→ gói ngữ cảnh từ sổ → dịch → guardrails")
 
 # ----------------------------- Chọn trang -------------------------------------
 seq = runner.sequence
@@ -212,14 +221,17 @@ with tabs[0]:
         "return": "↩ return to present",
     }
     badge_text = badge_map.get(result.scene_label, result.scene_label)
-    if result.scene_label == "flashback":
+    if not ledger_on:
+        st.warning("Ledger **TẮT** — mô phỏng dịch từng câu: không biết ai nói với ai, không biết hiện tại hay "
+                   "hồi tưởng. (C0 giả lập, không phải mô hình dịch thật.)")
+    elif result.scene_label == "flashback":
         st.info(f"Cảnh hiện tại: **{badge_text}** — Ngữ cảnh DRPG đã đóng băng (không ghi đè quan hệ hiện tại).")
     elif result.scene_label == "return":
         st.success(f"Cảnh hiện tại: **{badge_text}** — Thoát hồi tưởng, khôi phục sổ hiện tại và xả bộ đệm hồi tưởng.")
     else:
         st.caption(f"Cảnh hiện tại: `{badge_text}`")
 
-    if result.flashback_score:
+    if ledger_on and result.flashback_score:
         fb_s = result.flashback_score
         sigs = ", ".join(f"{name} ({val:+d})" for name, val in fb_s.signals) or "không có tín hiệu"
         st.caption(f"Flashback score ({fb_s.kind}): **{fb_s.score}** (kích hoạt: {fb_s.fired}) · Tín hiệu: `{sigs}`")
@@ -228,7 +240,7 @@ with tabs[0]:
     with left:
         try:
             from PIL import Image, ImageDraw, ImageFont
-            img = Image.open(IMG_DIR / page.image_file).convert("RGB")
+            img = open_page_image(IMG_DIR, page).convert("RGB")
             draw = ImageDraw.Draw(img)
             speaker_colors = {}
             palette = ["#e63946", "#1d7a3e", "#1d5aa6", "#b8860b", "#7d3c98",
@@ -278,11 +290,17 @@ with tabs[0]:
             icon = "✅" if g and g.ok else "⚠️"
             pair_text = d.pair_text() if d and d.pair else "—"
             src_text = f", nguồn: {d.source}" if d and d.source else ""
-            st.markdown(f"**{i}. {spk_vi} → {adr_vi} · Cặp: `{pair_text}`{src_text}** {icon}")
+            if ledger_on:
+                st.markdown(f"**{i}. {spk_vi} → {adr_vi} · Cặp: `{pair_text}`{src_text}** {icon}")
+            else:
+                st.markdown(f"**{i}.**")
             st.markdown(f"🇯🇵 {b.text_ja}")
-            display_line = t.display_line if t and hasattr(t, "display_line") else (t.vi_c1 if t else "…")
+            if not ledger_on:
+                display_line = t.vi_c0 if t else "…"
+            else:
+                display_line = t.display_line if t and hasattr(t, "display_line") else (t.vi_c1 if t else "…")
             st.markdown(f"🇻🇳 {display_line}")
-            if g and g.warnings:
+            if ledger_on and g and g.warnings:
                 st.caption(" · ".join(g.warnings))
         if prefetched:
             st.success(f"⚡ Prefetch: đã nạp trước Tier 1–2 cho trang **{prefetched}** "
@@ -343,10 +361,7 @@ with tabs[1]:
         for ev in result.events:
             st.markdown(f"- {ev}")
 
-    st.subheader("Tier 4 — FIFO, tóm tắt, gói ngữ cảnh")
-    st.write(f"k = **{runner.k}** · trong bộ đệm: **{len(runner.tier4.buffer)}** đơn vị")
-    st.markdown("**Tệp tóm tắt dài hạn** (nén từ các đơn vị bị đẩy ra FIFO):")
-    st.info(runner.tier4.summary or "(chưa có — chưa từng đầy FIFO)")
+    st.subheader("Gói ngữ cảnh dựng từ sổ")
     st.markdown("**Gói ngữ cảnh đưa vào prompt dịch** (trang này):")
     st.code(pack.render_prompt_block() if pack else "", language="markdown")
 

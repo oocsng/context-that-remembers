@@ -11,7 +11,7 @@ Tài liệu này mô tả chi tiết việc hiện thực hóa giải pháp qu�
 | **Slide 5** | Định dạng đầu ra từng bóng thoại: `scene_label` (`present` \| `flashback` \| `return`), `who -> whom`, cặp xưng hô, gắn nhãn `[Needs Review]` khi không chắc chắn | [`src/data_model.py`](../src/data_model.py) (`TranslationResult.display_line`, `ContextPack`, `PageResult`)<br>[`src/chapter.py`](../src/chapter.py) (`ChapterRunner.process_page`) |
 | **Slide 8** | Trích xuất tín hiệu vai giao tiếp (từ tự xưng, từ gọi người nghe, hô ngữ thân tộc/danh xưng/tên kèm hậu tố, kính ngữ keigo, giọng điệu thô/thân mật, benefactive) | [`src/tiers/address_cues.py`](../src/tiers/address_cues.py) (`extract_cues`, `address_terms`, `RoleCues`) |
 | **Slide 10** | **Thuật toán 1 — Flashback score**: tính điểm vào/ra hồi tưởng từng trang dựa trên thị giác, dẫn chuyện, lời thoại trực tiếp và biến dịch xưng hô | [`src/tiers/flashback_score.py`](../src/tiers/flashback_score.py) (`score_entry`, `score_exit`, `FlashbackScore`, `has_flashback_evidence`)<br>[`src/tiers/gutter.py`](../src/tiers/gutter.py) |
-| **Slide 11A** | **Cổng thời gian (Timeline Memory Gate)**: đóng băng sổ hiện tại khi vào hồi tưởng, mở sổ tạm thời; hủy sổ tạm và xả FIFO Tier-4 khi thoát | [`src/tiers/t3_drpg.py`](../src/tiers/t3_drpg.py) (`DRPG.push_snapshot`, `pop_snapshot`, `present_ledger`, `set_pair`)<br>[`src/tiers/t4_buffer.py`](../src/tiers/t4_buffer.py) (`Tier4Buffer.drop_time_label`)<br>[`src/chapter.py`](../src/chapter.py) |
+| **Slide 11A** | **Cổng thời gian (Timeline Memory Gate)**: đóng băng sổ hiện tại khi vào hồi tưởng, mở sổ tạm thời; hủy sổ tạm khi thoát | [`src/tiers/t3_drpg.py`](../src/tiers/t3_drpg.py) (`DRPG.push_snapshot`, `pop_snapshot`, `present_ledger`, `set_pair`)<br>[`src/chapter.py`](../src/chapter.py) |
 | **Slide 11B** | **Thuật toán 2B — Address Mapper**: Reader lock → Tra cứu sổ (conf $\ge \theta$) → Suy luận vai/tuổi/quan hệ (conf $\ge \theta$) → Fallback cặp trung tính `tôi - bạn` + `[Needs Review]` | [`src/tiers/address_mapper.py`](../src/tiers/address_mapper.py) (`infer_pair`, `decide_address`, `AddressDecision`) |
 | **Slide 12** | Đánh giá & so sánh đa trục: Accuracy, Acc (Confident), Needs Review rate, Consistency, Leakage qua thời gian, Names Kept, Flashback F1 | [`src/metrics.py`](../src/metrics.py) (`address_metrics`, `summarize_run`)<br>[`scripts/address_flashback_eval.py`](../scripts/address_flashback_eval.py) |
 
@@ -50,7 +50,6 @@ Khi đang trong hồi tưởng, hệ thống tính điểm thoát hồi tưởng
 3. **Khi thoát hồi tưởng (Pop)**:
    - Sổ tạm thời bị **hủy bỏ hoàn toàn**.
    - Sổ xưng hô thời hiện tại được khôi phục từ ngăn xếp.
-   - Toàn bộ các đơn vị thoại thuộc hồi tưởng (`time_label == "flashback"`) được **loại bỏ (drop)** khỏi bộ đệm FIFO Tier-4 để tránh rò rỉ ngữ cảnh vào bản tóm tắt tương lai.
    - Trạng thái trang chuyển tiếp được gắn nhãn `scene_label = "return"`.
 
 ---
@@ -93,7 +92,7 @@ Chạy từ thư mục gốc của repository với Python môi trường ảo (
 # 3. Chạy pipeline CLI mô phỏng baseline không ngữ cảnh C0:
 .venv/bin/python -m src.cli --annotations dataset/demo_flashback/annotations.json --address-mode none
 
-# 4. Chạy toàn bộ bộ kiểm thử tự động (113+ tests):
+# 4. Chạy toàn bộ bộ kiểm thử tự động (115 tests):
 .venv/bin/python -m pytest -q
 ```
 

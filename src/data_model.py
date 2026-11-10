@@ -36,6 +36,7 @@ class PageInput:
     reading_direction: str  # "RTL" | "LTR"
     bubbles: list[Bubble]
     is_flashback_truth: bool = False  # chỉ dùng đánh giá, pipeline không đọc
+    image_half: Optional[str] = None  # "R"/"L" nếu trang là một nửa của ảnh trải đôi
 
 
 @dataclass
@@ -56,22 +57,6 @@ class GutterResult:
     black_gutter_flag: bool          # A > tau_a và C > tau_c
     time_cues: list[str]             # cue lời thoại kiểu "数年前…"
     flashback_flag: bool             # black_gutter_flag hoặc có time_cue
-
-
-@dataclass
-class DialogueUnit:
-    """Đơn vị nội dung k của Tier 4 — một bóng thoại đã qua Tier 1–3."""
-    unit_id: str
-    page_id: str
-    bubble_id: str
-    order_in_chapter: int
-    text_ja: str
-    text_vi: str
-    speaker: Optional[str]
-    addressee: Optional[str]
-    pronoun_pair: Optional[tuple[str, str]]
-    time_label: str  # "present" | "flashback"
-    is_new_entity: bool = False
 
 
 @dataclass
@@ -109,11 +94,9 @@ class TranslationResult:
 
 @dataclass
 class ContextPack:
-    """Gói ngữ cảnh Tier 4 ghép vào prompt dịch."""
+    """Gói ngữ cảnh dựng từ sổ xưng hô, ghép vào prompt dịch."""
     page_id: str
     time_label: str
-    summary: str
-    buffer_recent: list[str]
     character_cards: list[str]
     relation_lines: list[str]
     warnings: list[str] = field(default_factory=list)
@@ -125,14 +108,10 @@ class ContextPack:
         parts = [f"[TIME] {self.time_label}", f"[SCENE] {self.scene_label}"]
         if self.address_lines:
             parts.append("[XUNG_HO_TUNG_BONG]\n" + "\n".join(self.address_lines))
-        if self.summary:
-            parts.append(f"[TOM_TAT_TRUOC_DO] {self.summary}")
         if self.character_cards:
             parts.append("[NHAN_VAT_TREN_TRANG]\n" + "\n".join(self.character_cards))
         if self.relation_lines:
             parts.append("[QUAN_HE_XUNG_HO]\n" + "\n".join(self.relation_lines))
-        if self.buffer_recent:
-            parts.append("[THOAI_GAN_DAY]\n" + "\n".join(self.buffer_recent))
         if self.warnings:
             parts.append("[CANH_BAO] " + "; ".join(self.warnings))
         return "\n\n".join(parts)

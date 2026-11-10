@@ -1,6 +1,6 @@
 """ChapterRunner — điều phối Tier 1 -> 4 -> dịch -> guardrails theo từng trang.
 
-Giữ trạng thái phiên đọc: DRPG (Tier 3), bộ đệm FIFO + tóm tắt (Tier 4),
+Giữ trạng thái phiên đọc: DRPG (sổ xưng hô, Tier 3) và gói ngữ cảnh dựng từ sổ,
 trạng thái flashback với hằng số làm mượt exit_grace (mặc định 2 trang,
 theo quy ước "làm mượt hai trang liền nhau" trong proposal).
 Chuyển series (source_title khác) => reset bộ nhớ — đúng hành vi đổi bộ truyện.
@@ -11,13 +11,13 @@ import json
 import time
 from pathlib import Path
 
-from .data_model import (Bubble, DialogueUnit, PageInput, PageResult)
+from .data_model import (Bubble, PageInput, PageResult)
 from .guardrails import check_page
 from .mt.translate_mock import MockTranslator
 from .tiers import t1_layout
 from .tiers.gutter import detect_flashback
 from .tiers.t3_drpg import DRPG
-from .tiers.t4_buffer import Tier4Buffer
+from .tiers.context_pack import build_context_pack
 from .tiers.t2_speaker import assign_speakers
 from .tiers.address_cues import extract_cues, address_terms
 from .tiers.address_mapper import AddressDecision, decide_address, NEUTRAL_PAIR, THETA_DEFAULT
@@ -43,13 +43,14 @@ def load_annotations(path: str | Path) -> tuple[dict, list[PageInput]]:
             page_id=p["page_id"], source_title=p["source_title"],
             image_file=p["image_file"], image_size=p["image_size"],
             reading_direction=p["reading_direction"],
-            bubbles=bubbles, is_flashback_truth=p["is_flashback_truth"]))
+            bubbles=bubbles, is_flashback_truth=p["is_flashback_truth"],
+            image_half=p.get("image_half")))
     return data, pages
 
 
 class ChapterRunner:
     def __init__(self, annotations_path: str | Path, image_dir: str | Path,
-                 k: int = 12, exit_grace: int = EXIT_GRACE_DEFAULT,
+                 exit_grace: int = EXIT_GRACE_DEFAULT,
                  translator=None, timeline_gate: bool = True,
                  address_mode: str = "ledger", theta: float = THETA_DEFAULT) -> None:
         self.data, self.pages = load_annotations(annotations_path)
@@ -61,7 +62,6 @@ class ChapterRunner:
             raise ValueError("address_mode phải là ledger hoặc none")
         self.address_mode = address_mode
         self.theta = theta
-        self.k = k
         self.exit_grace = exit_grace
         self.translator = translator or MockTranslator()
         self.glossary: dict[str, str] = self.data["glossary"]
@@ -71,13 +71,11 @@ class ChapterRunner:
             self.drpg.add_seed(prof)
         for rel in self.data["relations"]:
             self.drpg.seed_edge(rel)
-        self.tier4 = Tier4Buffer(k=k, isolate_flashback=timeline_gate)
 
         self.flashback_active = False
         self._unflagged_streak = 0
         self._entered_with_visual = False
         self._current_series: str | None = None
-        self._unit_counter = 0
         self.results: dict[str, PageResult] = {}
         self.prefetch_cache: dict[str, dict] = {}
 
@@ -101,7 +99,6 @@ class ChapterRunner:
                 self.drpg.add_seed(prof)
             for rel in self.data["relations"]:
                 self.drpg.seed_edge(rel)
-            self.tier4 = Tier4Buffer(k=self.k, isolate_flashback=self.timeline_gate)
             self.flashback_active = False
             self._unflagged_streak = 0
             self._entered_with_visual = False
@@ -115,9 +112,8 @@ class ChapterRunner:
         t_total0 = time.perf_counter()
 
         self._maybe_reset(page, events)
-        # Event của DRPG/Tier4 ghi đè theo từng trang (không tích lũy).
+        # Event của DRPG ghi đè theo từng trang (không tích lũy).
         self.drpg.events = []
-        self.tier4.summary_events = []
 
         # Tier 1 — thứ tự đọc.
         t0 = time.perf_counter()
@@ -162,10 +158,9 @@ class ChapterRunner:
                 self.drpg.pop_snapshot(page_id)
                 self.flashback_active = False
                 self._unflagged_streak = 0
-                dropped = self.tier4.drop_time_label("flashback") if self.timeline_gate else 0
                 scene_label = "return"
                 reason = f"score={score.score} {score.signals}" if score.fired else "(grace)"
-                events.append(f"FLASHBACK EXIT {reason}; dropped {dropped} FIFO units")
+                events.append(f"FLASHBACK EXIT {reason}")
             else:
                 scene_label = "flashback"
         time_label = "flashback" if self.flashback_active else "present"
@@ -193,41 +188,15 @@ class ChapterRunner:
             for d in decisions_by_bid.values()
             if d.pair is not None]
 
-        # Tier 4 — FIFO + đồ thị con + tóm tắt -> gói ngữ cảnh.
+        # Gói ngữ cảnh dựng từ sổ: nhân vật có mặt trên trang + các cạnh của họ.
         t0 = time.perf_counter()
-        new_entity_ids = set(info["new_entities"])
-        evicted_count = 0
-        for bid in order:
-            a = next(x for x in assignments if x.bubble_id == bid)
-            b = next(x for x in page.bubbles if x.bubble_id == bid)
-            self._unit_counter += 1
-            decision = decisions_by_bid[bid]
-            unit = DialogueUnit(
-                unit_id=f"u{self._unit_counter:04d}", page_id=page_id, bubble_id=bid,
-                order_in_chapter=self._unit_counter, text_ja=b.text_ja,
-                text_vi="",  # điền sau khi bước dịch chạy xong
-                speaker=a.speaker, addressee=a.addressee,
-                pronoun_pair=decision.pair,
-                time_label=time_label,
-                is_new_entity=a.speaker in new_entity_ids)
-            evicted = self.tier4.push(unit)
-            evicted_count += len(evicted)
-            if evicted:
-                self.tier4.summarize(evicted, self.drpg)
-        if evicted_count:
-            self.tier4.summary_events.append(
-                f"T4 EVICT {evicted_count} đơn vị (FIFO k={self.k} đầy) -> nén tóm tắt "
-                f"(độ dài tệp tóm tắt={len(self.tier4.summary)})")
-        pack = self.tier4.build_context_pack(page_id, time_label,
-                                             info["present_entities"], self.drpg,
-                                             scene_label=scene_label, address_lines=address_lines)
+        pack = build_context_pack(self.drpg, page_id, time_label, info["present_entities"],
+                                  scene_label=scene_label, address_lines=address_lines)
         if self.address_mode == "none":
             pack.relation_lines = []
             pack.address_lines = []
-            pack.summary = ""
-            pack.buffer_recent = []
             pack.character_cards = []
-        timings["t4_buffer_ms"] = (time.perf_counter() - t0) * 1000
+        timings["context_pack_ms"] = (time.perf_counter() - t0) * 1000
 
         # Bước 6 — dịch.
         t0 = time.perf_counter()
@@ -242,12 +211,6 @@ class ChapterRunner:
             translation.address_source = decision.source
             translation.needs_review = decision.needs_review
         timings["mt_ms"] = (time.perf_counter() - t0) * 1000
-
-        # Điền bản dịch vào các đơn vị FIFO vừa đẩy (để tóm tắt sau có nội dung).
-        vi_by_id = {t.bubble_id: t.vi_c1 for t in translations}
-        for u in self.tier4.buffer:
-            if u.page_id == page_id and u.bubble_id in vi_by_id:
-                u.text_vi = vi_by_id[u.bubble_id]
 
         # Bước 7 — guardrails.
         t0 = time.perf_counter()
@@ -270,7 +233,7 @@ class ChapterRunner:
             context_pack=pack, pronoun_tokens=pronoun_tokens,
             scene_label=scene_label, flashback_score=score,
             decisions=list(decisions_by_bid.values()),
-            events=events + self.drpg.events + self.tier4.summary_events,
+            events=events + self.drpg.events,
             timings_ms={k_: round(v, 2) for k_, v in timings.items()})
         self.results[page_id] = result
         return result
