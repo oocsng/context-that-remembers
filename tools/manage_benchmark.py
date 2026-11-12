@@ -3,6 +3,7 @@ import sys
 import json
 import csv
 import argparse
+import re
 from datetime import datetime
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +21,8 @@ CSV_COLUMNS = [
     "bubble_id",
     "reading_order",
     "ja_text",
+    "ja_cues",
+    "time_words",
     "vi_gold_trans",
     "speaker",
     "listener",
@@ -33,7 +36,7 @@ CSV_COLUMNS = [
 
 ADDR_COLUMNS = [
     "page_id", "book_title", "page_index", "bubble_id", "reading_order",
-    "candidate", "candidate_reason", "text_ja", "text_en",
+    "candidate", "candidate_reason", "text_ja", "text_en", "ja_cues",
     "speaker", "listener", "self_terms", "address_terms",
     "needs_context", "evidence_bubbles", "time",
     "human_verified", "annotator", "notes", "drafted_by",
@@ -44,6 +47,59 @@ LIST_SEP = "|"  # list fields (accepted terms, evidence ids) are written as a|b|
 def _tf(value):
     """True/False/None -> TRUE/FALSE/empty cell (empty = not labelled yet)."""
     return "" if value is None else ("TRUE" if value else "FALSE")
+
+
+# ---- read-only hint columns for annotators without Japanese (computed at export, ignored on import)
+sys.path.insert(0, REPO_ROOT)
+from src.tiers.address_cues import extract_cues  # noqa: E402
+
+GLOSS = {
+    "お姉ちゃん": "elder sister", "お姉さん": "elder sister", "姉ちゃん": "elder sister", "姉さん": "elder sister",
+    "お兄ちゃん": "elder brother", "お兄さん": "elder brother", "兄ちゃん": "elder brother", "兄さん": "elder brother",
+    "兄貴": "big bro (rough)", "お母さん": "mother", "母さん": "mother", "ママ": "mom",
+    "お父さん": "father", "父さん": "father", "父ちゃん": "dad", "パパ": "dad",
+    "おばあちゃん": "grandma", "おじいちゃん": "grandpa",
+    "先生": "teacher/doctor", "先輩": "senior (school/work)", "部長": "department head",
+    "社長": "company president", "課長": "section chief", "校長": "school principal",
+    "俺": "I (rough male)", "オレ": "I (rough male)", "おれ": "I (rough male)", "僕": "I (boyish)", "ぼく": "I (boyish)",
+    "私": "I (neutral/polite)", "わたし": "I (neutral/polite)", "あたし": "I (girlish)", "アタシ": "I (girlish)",
+    "わし": "I (old man)", "拙者": "I (samurai, archaic)",
+    "お前": "you (rough)", "おまえ": "you (rough)", "あなた": "you (polite, or wife to husband)",
+    "あんた": "you (casual)", "君": "you (to a junior)", "きみ": "you (to a junior)",
+    "貴様": "you (hostile)", "てめえ": "you (very hostile)", "テメエ": "you (very hostile)",
+}
+HONORIFIC = {"さん": "polite", "くん": "boy/junior", "君": "boy/junior", "ちゃん": "cute/close",
+             "様": "very formal", "さま": "very formal", "先輩": "senior", "先生": "teacher"}
+TIME_GLOSS = [  # (regex, meaning); present-time words matter for leaving a flashback
+    (r"[0-9０-９一二三四五六七八九十百]+年前", "years ago"), (r"数年前|多年前", "a few years ago"),
+    (r"昔|むかし", "long ago"), (r"あの頃|あのころ", "back then"), (r"当時", "at that time"),
+    (r"思い出", "memory"), (r"その日|あの日", "that day"), (r"子供の頃|子どもの頃|小さい頃|幼い頃", "as a child"),
+    (r"かつて", "once, formerly"), (r"現在|現代", "now (present)"), (r"そして今|今では|今や", "and now"),
+    (r"あれから", "since then"),
+]
+_NAME_HONORIFIC = re.compile(r"(\w+?)(さん|くん|君|ちゃん|様|さま|先輩|先生)(?=[、，。！!？?…\sはがをにのもとへ]|$)")
+
+
+def ja_cues(text):
+    """Plain-English list of the Japanese address signals in one line."""
+    c = extract_cues(text or "")
+    out = [f"{w} = {GLOSS.get(w, w)}" for w in c.kinship + c.titles]
+    out += [f"{m.group(0)} = name + {HONORIFIC[m.group(2)]}" for m in _NAME_HONORIFIC.finditer(text or "")
+            if m.group(0) not in GLOSS]  # kinship words like お姉ちゃん also end in an honorific
+    out += [f"{w} = {GLOSS.get(w, w)}" for w in c.self_terms + c.second_person]
+    if c.keigo:
+        out.append("polite speech (desu/masu)")
+    if c.rough:
+        out.append("rough speech")
+    out += [f"{v} voice" for v in c.role_voice if v != "rough-male"]
+    return "; ".join(dict.fromkeys(out))
+
+
+def time_words(text):
+    found = []
+    for pattern, meaning in TIME_GLOSS:
+        found += [f"{m.group(0)} = {meaning}" for m in re.finditer(pattern, text or "")]
+    return "; ".join(dict.fromkeys(found))
 
 
 def _parse_tf(cell):
@@ -80,6 +136,8 @@ def export_json_to_csv(json_path=GT_JSON, csv_path=GT_CSV):
                 "bubble_id": b.get('bubble_id', ''),
                 "reading_order": b.get('reading_order', 1),
                 "ja_text": b.get('ja_text', '').replace('\n', ' \\n '),
+                "ja_cues": ja_cues(b.get('ja_text', '')),
+                "time_words": time_words(b.get('ja_text', '')),
                 "vi_gold_trans": b.get('vi_gold_trans', ''),
                 "speaker": pronoun_info.get('speaker', ''),
                 "listener": pronoun_info.get('listener', ''),
@@ -220,6 +278,7 @@ def export_address_csv(json_path=ADDR_JSON, csv_path=ADDR_CSV):
                 "candidate_reason": LIST_SEP.join(b['candidate_reason']),
                 "text_ja": b['text_ja'].replace('\n', ' \\n '),
                 "text_en": b['text_en'].replace('\n', ' \\n '),
+                "ja_cues": ja_cues(b['text_ja']),
                 "speaker": g['speaker'], "listener": g['listener'],
                 "self_terms": LIST_SEP.join(g['self_terms']),
                 "address_terms": LIST_SEP.join(g['address_terms']),

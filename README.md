@@ -103,16 +103,39 @@ Two gold sets, each measuring one thing, labelled by people (labels an AI fills 
 - Address rows marked `drafted_by: claude-draft` were drafted by an AI from the Japanese and English text. Each must be checked by a person (`human_verified: TRUE`) before it counts; report them as "AI-drafted, human-verified" with the share corrected.
 - **`vi_gold_trans` is optional.** No metric needs a reference translation: scoring checks the system's line against the accepted terms, so leave it empty unless you want examples for the report.
 
-Scoring (no reference translation needed): give the system's output as `{bubble_id: vietnamese_line}` and run
-`python scripts/score_address.py output.json` (add `--include-drafts` for a preview on unverified rows).
-It reports address-term accuracy, self-term accuracy, consistency per speaker→listener pair and names kept
-(`dataset/openmantra/address_names.json`), each split by `needs_context`.
+Scoring (no reference translation needed):
+1. Translate the address set with the pipeline: `python scripts/translate_openmantra.py --mode live --out results/om_ledger.json`, and the context-free baseline with `--address-mode none --out results/om_none.json`. `--mode local` uses the Local AI gateway.
+2. Score each: `python scripts/score_address.py results/om_ledger.json` (add `--include-drafts` for a preview on unverified rows). It reports address-term accuracy, self-term accuracy, consistency per speaker→listener pair and names kept (`dataset/openmantra/address_names.json`), each split by `needs_context`.
+
+The pipeline takes who speaks to whom as input, so `translate_openmantra.py` feeds the labelled speaker and listener (`--speakers gold`). Report this as an **oracle-speaker** setting: it measures the choice of Vietnamese pair once the speakers are known. The ledger also needs each series' **character table** (who is older, family, teacher/student...), the proposal's fourth input; without one it falls back to the peer pair "tớ - cậu" for almost everyone.
 
 Workflow (add `--set address` for the address set):
 1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` writes `dataset/Manga109/flashback_gold.csv` (or `dataset/openmantra/address_gold.csv`). An empty cell means "not labelled yet".
 2. **Annotate in a spreadsheet.** List fields take several values separated by `|`, e.g. `chị|chị ơi`. Set `human_verified` to `TRUE` once checked.
 3. **Import back:** `python tools/manage_benchmark.py --import-csv`.
 4. **Track progress:** `python tools/manage_benchmark.py --status`.
+
+#### 5.0 Labelling without knowing Japanese
+
+Nobody needs to read Japanese. Each label has a way in:
+
+- **Flashback (`is_flashback`, `time`):** decide mostly from the art: black or dark borders around panels, a faded or softer style, characters drawn younger, a sudden change of setting. For the words, point Google Lens (phone camera, or "Search image" in Chrome) at the page. The CSV's `time_words` column already flags time words, e.g. `十年前 = years ago`, `あの頃 = back then`, `そして今 = and now`.
+- **Narration (`is_narration`):** purely visual. A rectangular caption with no tail is narration; a balloon with a tail, or a cloud for thoughts, is not.
+- **Address set:** read the professional English translation (`text_en`). The real judgement, which Vietnamese pair fits these two people, is a Vietnamese one. The CSV's `ja_cues` column spells out the Japanese signals, e.g. `お姉ちゃん = elder sister`, `涼さん = name + polite`, `polite speech (desu/masu)`.
+
+Japanese signals worth recognising by shape:
+
+| You see | Meaning | Usually in Vietnamese |
+|---|---|---|
+| お姉ちゃん, お姉さん / お兄ちゃん, お兄さん | elder sister / elder brother | em – chị / em – anh |
+| お母さん, ママ / お父さん, パパ | mother / father | con – mẹ / con – bố |
+| 先輩 / 先生 | senior / teacher, doctor | em – anh/chị / em – thầy/cô |
+| 部長, 社長, 課長 | department head, president, section chief | tôi – trưởng phòng, giám đốc... |
+| 〜さん / 〜くん / 〜ちゃん / 〜様 | polite / boy, junior / cute, close / very formal | depends on age and relationship |
+| 俺 / 僕 / 私 / あたし | I: rough male / boyish / neutral, polite / girlish | tao, tôi, tớ, mình, em... |
+| お前 / てめえ / 貴様 | you: rough / very hostile / hostile | mày |
+| あなた / あんた / 君 | you: polite / casual / to a junior | anh, chị, cậu, em... |
+| です, ます at the end | polite speech | tôi – anh/chị/ông |
 
 #### 5.1 Field reference: `dataset/Manga109/flashback_gold.json`
 
@@ -224,7 +247,7 @@ streamlit run src/app.py
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
 python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 
-# 3) Unit test 4 tầng + Local AI (133 test, không cần model/mạng)
+# 3) Unit test 4 tầng + Local AI (136 test, không cần model/mạng)
 python3 -m pytest tests/ -q
 ```
 
@@ -289,7 +312,7 @@ dataset/
   Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
   openmantra/           # ảnh + annotation OpenMantra, address_gold.json, address_names.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
-tests/                  # 133 test (36 cho Local AI: chạy không cần model)
+tests/                  # 136 test (36 cho Local AI: chạy không cần model)
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
 docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
 docs/local_ai_guide.md    # hướng dẫn Local AI: cài đặt, fallback, LoRA
