@@ -35,11 +35,13 @@ def test_demo_gate_and_review():
     assert any("CẦN REVIEW XƯNG HÔ" in w for g in result.guardrails for w in g.warnings)
 
 
-def test_return_drops_temporary_ledger():
-    runner = ChapterRunner(DEMO, "dataset")
+def test_return_drops_temporary_ledger_and_fifo():
+    runner = ChapterRunner(DEMO, "dataset", k=3)
     for pid in runner.sequence[:5]:
         runner.process_page(pid)
     assert runner.drpg.get_edge("kenta", "ryo") is None
+    assert all(u.time_label != "flashback" for u in runner.tier4.buffer)
+    assert "D-03" not in runner.tier4.summary and "D-04" not in runner.tier4.summary
     runner.process_page("D-06")
     edge = runner.drpg.get_edge("kenta", "ryo")
     assert (edge.self_pronoun, edge.target_pronoun) == ("tôi", "anh")
@@ -56,7 +58,8 @@ def test_c0_is_context_free():
     assert m["leakage"] == 0
     for result in runner.results.values():
         pack = result.context_pack
-        assert pack.relation_lines == pack.address_lines == pack.character_cards == []
+        assert pack.relation_lines == pack.address_lines == pack.buffer_recent == pack.character_cards == []
+        assert pack.summary == ""
 
 
 def test_all_review_and_no_gold_metrics():

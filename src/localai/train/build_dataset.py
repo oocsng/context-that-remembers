@@ -165,10 +165,10 @@ def _augment_samples(glossary: dict[str, str]) -> list[dict]:
 
 
 def build(annotations: Path = DEFAULT_ANN, image_dir: Path = DEFAULT_IMG,
-          out_dir: Path = DEFAULT_OUT, valid_pages: int = 2,
+          out_dir: Path = DEFAULT_OUT, k: int = 12, valid_pages: int = 2,
           augment: bool = False) -> dict:
     cap = CaptureTranslator()
-    runner = ChapterRunner(annotations, image_dir, translator=cap)
+    runner = ChapterRunner(annotations, image_dir, k=k, translator=cap)
     for pid in runner.sequence:
         runner.process_page(pid)
 
@@ -208,13 +208,14 @@ def main() -> None:
     ap.add_argument("--annotations", type=Path, default=DEFAULT_ANN)
     ap.add_argument("--image-dir", type=Path, default=DEFAULT_IMG)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--k", type=int, default=12)
     ap.add_argument("--valid-pages", type=int, default=2,
                     help="số trang cuối giữ lại làm tập valid")
     ap.add_argument("--augment", action="store_true",
                     help="thêm mẫu xưng hô + glossary từ đặc tả ngôn ngữ")
     args = ap.parse_args()
     meta = build(args.annotations, args.image_dir, args.out,
-                 valid_pages=args.valid_pages, augment=args.augment)
+                 k=args.k, valid_pages=args.valid_pages, augment=args.augment)
     print(f"train={meta['n_train']}  valid={meta['n_valid']}  "
           f"(valid: {', '.join(meta['valid_pages']) or 'không'})  "
           f"augment={'bật' if meta['augmented'] else 'tắt'}")

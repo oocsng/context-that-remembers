@@ -1,7 +1,8 @@
 """CLI chạy MVP offline toàn chapter và xuất báo cáo JSON.
 
 Cách dùng (từ gốc repo):
-  python3 -m src.cli                 # chạy mặc định (offline)
+  python3 -m src.cli                 # chạy mặc định k=12
+  python3 -m src.cli --k 8           # quét tham số FIFO
   python3 -m src.cli --mode live     # cần .env có MVP_API_BASE/KEY/MODEL
   python3 -m src.cli --mode local    # qua Local AI Gateway (python3 -m src.localai)
 """
@@ -43,11 +44,11 @@ def build_translator(mode: str):
     return MockTranslator()
 
 
-def run(mode: str = "offline", exit_grace: int = 2,
+def run(mode: str = "offline", k: int = 12, exit_grace: int = 2,
         annotations: Path = DEFAULT_ANN, image_dir: Path = DEFAULT_IMG,
         out_path: Path | None = None, verbose: bool = True,
         timeline_gate: bool = True, address_mode: str = "ledger", theta: float = THETA_DEFAULT) -> dict:
-    runner = ChapterRunner(annotations, image_dir, exit_grace=exit_grace,
+    runner = ChapterRunner(annotations, image_dir, k=k, exit_grace=exit_grace,
                            translator=build_translator(mode), timeline_gate=timeline_gate,
                            address_mode=address_mode, theta=theta)
     for pid in runner.sequence:
@@ -64,12 +65,14 @@ def run(mode: str = "offline", exit_grace: int = 2,
     summary = summarize_run(runner, {})
     report = {
         "mode": mode,
+        "k": k,
         "exit_grace": exit_grace,
         "timeline_gate": timeline_gate, "address_mode": address_mode, "theta": theta,
         "address_mode_note": ("C0 giả lập không ngữ cảnh, không phải kết quả MT thật"
                               if address_mode == "none" else "ledger"),
         "summary": summary,
         "drpg_edges_final": runner.drpg.snapshot_edges_view(),
+        "tier4_summary_file": runner.tier4.summary,
         "pages": {
             r.page_id: {
                 "order": r.order,
@@ -111,6 +114,7 @@ def run(mode: str = "offline", exit_grace: int = 2,
 def main() -> None:
     ap = argparse.ArgumentParser(description="MVP pipeline 4 tầng — chạy offline")
     ap.add_argument("--mode", choices=["offline", "live", "local"], default="offline")
+    ap.add_argument("--k", type=int, default=12, help="kích thước FIFO (đơn vị nội dung)")
     ap.add_argument("--exit-grace", type=int, default=2,
                     help="số trang làm mượt trước khi thoát flashback")
     ap.add_argument("--annotations", type=Path, default=DEFAULT_ANN)
@@ -120,7 +124,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
     out_path = args.out or DEFAULT_OUT / f"mvp_{args.mode}_run.json"
-    report = run(mode=args.mode, exit_grace=args.exit_grace,
+    report = run(mode=args.mode, k=args.k, exit_grace=args.exit_grace,
                  out_path=out_path, annotations=args.annotations,
                  timeline_gate=not args.no_timeline_gate,
                  address_mode=args.address_mode, theta=args.theta)

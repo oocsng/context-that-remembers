@@ -71,7 +71,7 @@ def test_reader_lock_rebuilds_history_and_clears_on_chapter_switch():
     at.text_input(key="lock_target").set_value("Haru")
     at.button(key="btn_apply_lock").click().run()
     assert not at.exception
-    bubbles_seen = sum(len(r.order) for r in at.session_state.runner.results.values())
+    unit_counter = at.session_state.runner._unit_counter
     assert at.session_state.runner is not previous_runner
     assert at.session_state.runner.results["D-01"].scene_label == "present"
     assert at.session_state.locks == {("kenta", "haru", "present"): ("thầy", "Haru")}
@@ -84,7 +84,7 @@ def test_reader_lock_rebuilds_history_and_clears_on_chapter_switch():
     assert not at.exception
     assert at.session_state.page_idx == "MN109-01"
     assert at.session_state.locks == {}
-    assert bubbles_seen == 10
+    assert unit_counter == 10
 
 
 

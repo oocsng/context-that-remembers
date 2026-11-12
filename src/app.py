@@ -51,7 +51,7 @@ if "current_chapter" not in st.session_state:
     st.session_state.current_chapter = list(CHAPTERS.keys())[0]
 
 
-def make_runner(mode: str, grace: int, timeline_gate: bool, theta: float, ann_path: Path) -> ChapterRunner:
+def make_runner(mode: str, k: int, grace: int, timeline_gate: bool, theta: float, ann_path: Path) -> ChapterRunner:
     if mode == "live":
         try:
             from src.mt.translate_api import ApiTranslator
@@ -67,6 +67,7 @@ def make_runner(mode: str, grace: int, timeline_gate: bool, theta: float, ann_pa
     r = ChapterRunner(
         annotations_path=ann_path,
         image_dir=IMG_DIR,
+        k=k,
         exit_grace=grace,
         timeline_gate=timeline_gate,
         theta=theta,
@@ -108,6 +109,8 @@ with st.sidebar:
                                  "(baseline C0 giả lập, không phải mô hình thật). Bật/tắt không làm mất tiến trình đọc.")
     timeline_gate = st.checkbox("Timeline gate (cô lập hồi tưởng)", value=True, key="cb_timeline_gate")
     theta = st.slider("θ — ngưỡng tin cậy xưng hô", 0.5, 0.9, 0.7, step=0.05, key="slider_theta")
+    k = st.slider("k — kích thước FIFO Tier 4 (đơn vị nội dung)", 4, 40, 12,
+                  help="Chưa chốt giá trị tối ưu — tham số để quét thực nghiệm (proposal 4.4).")
     grace = st.slider("Số trang làm mượt trước khi thoát flashback", 1, 4, 2)
 
     if st.button("↺ Reset phiên đọc", width="stretch"):
@@ -127,13 +130,14 @@ runner = st.session_state.runner
 need_new = (
     runner is None
     or getattr(runner, "_ann_path", None) != str(ann_path)
+    or runner.k != k
     or runner.exit_grace != grace
     or runner.timeline_gate != timeline_gate
     or runner.theta != theta
 )
 if need_new:
     runner = make_runner("live" if mode.startswith("Live") else "offline",
-                         grace, timeline_gate, theta, ann_path)
+                         k, grace, timeline_gate, theta, ann_path)
     # Re-apply reader locks
     for (spk, adr, sc), (s_p, t_p) in st.session_state.locks.items():
         runner.lock_pair(spk, adr, s_p, t_p, time_scope=sc)
@@ -174,7 +178,7 @@ with st.sidebar:
 
 st.title("Smart Manga Reading Assistant — MVP")
 st.caption("Pipeline: Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng "
-           "→ gói ngữ cảnh từ sổ → dịch → guardrails")
+           "→ Tier 4 FIFO/tóm tắt → dịch → guardrails")
 
 # ----------------------------- Chọn trang -------------------------------------
 seq = runner.sequence
@@ -361,7 +365,10 @@ with tabs[1]:
         for ev in result.events:
             st.markdown(f"- {ev}")
 
-    st.subheader("Gói ngữ cảnh dựng từ sổ")
+    st.subheader("Tier 4 — FIFO, tóm tắt, gói ngữ cảnh")
+    st.write(f"k = **{runner.k}** · trong bộ đệm: **{len(runner.tier4.buffer)}** đơn vị")
+    st.markdown("**Tệp tóm tắt dài hạn** (nén từ các đơn vị bị đẩy ra FIFO):")
+    st.info(runner.tier4.summary or "(chưa có — chưa từng đầy FIFO)")
     st.markdown("**Gói ngữ cảnh đưa vào prompt dịch** (trang này):")
     st.code(pack.render_prompt_block() if pack else "", language="markdown")
 

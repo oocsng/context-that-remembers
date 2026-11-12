@@ -138,8 +138,8 @@ Tham khảo repository về manga-ocr: https://github.com/kha-white/manga-ocr/tr
 ## MVP Prototype (Plan C): pipeline 4 tầng quản lý ngữ cảnh
 
 **Streamlit simulation** theo `docs/ke_hoach_tong_the_CSC10014.md` (Plan C):
-Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng → gói ngữ cảnh từ
-sổ → dịch → guardrails, chạy offline không cần mạng trên 9 trang Manga109 có
+Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng → Tier 4 FIFO/tóm
+tắt → dịch → guardrails, chạy offline không cần mạng trên 9 trang Manga109 có
 sẵn trong `dataset/`.
 
 ### Chạy nhanh
@@ -151,9 +151,9 @@ pip install -r requirements.txt
 streamlit run src/app.py
 
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
-python3 -m src.cli
+python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 
-# 3) Unit test 4 tầng + Local AI (115 test, không cần model/mạng)
+# 3) Unit test 4 tầng + Local AI (121 test, không cần model/mạng)
 python3 -m pytest tests/ -q
 ```
 
@@ -204,7 +204,7 @@ src/
     t1_layout.py        # thứ tự đọc: phân cụm panel + RTL (τ = 0.94 trên 10 trang)
     t2_speaker.py       # người nói: annotation + rule Yakuwarigo (bằng chứng giới tính)
     t3_drpg.py          # DRPG + đóng băng hồi tưởng + push/pop ngăn xếp ngữ cảnh
-    context_pack.py     # gói ngữ cảnh dựng từ sổ (nhân vật trên trang + cạnh)
+    t4_buffer.py        # FIFO k + tóm tắt dài hạn + truy xuất đồ thị con
     gutter.py           # bộ dò gutter A+C + cue lời thoại thời gian
   mt/
     translate_mock.py   # offline-deterministic (gold + giả lập C0)
@@ -218,7 +218,7 @@ dataset/
   annotations_mvp.json  # ground truth + speaker/quan hệ/flashback do nhóm gán
   ground_truth_benchmark.json, *.jpg
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
-tests/                  # 115 test (36 cho Local AI: chạy không cần model)
+tests/                  # 121 test (36 cho Local AI: chạy không cần model)
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
 docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
 docs/local_ai_guide.md    # hướng dẫn Local AI: cài đặt, fallback, LoRA

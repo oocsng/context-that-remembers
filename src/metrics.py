@@ -96,7 +96,7 @@ def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
         for k, v in r.timings_ms.items():
             timings.setdefault(k, []).append(v)
 
-    total_bubbles = sum(len(r.order) for r in results.values())
+    total_units = runner._unit_counter
     return {
         "pages": len(results),
         "address": address_metrics(runner),
@@ -124,7 +124,9 @@ def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
                 sum(1 for a in r.speakers if a.yakuwarigo_hints) / len(r.speakers)
                 for r in results.values() if r.speakers
             ]) if results else 0.0, 4),
-        "bubbles_total": total_bubbles,
+        "content_units_total": total_units,
+        "fifo_k": runner.k,
+        "summary_file_chars": len(runner.tier4.summary),
         "latency_ms": {
             k: {"p50": round(percentile(v, 0.5), 2), "p95": round(percentile(v, 0.95), 2)}
             for k, v in timings.items()
