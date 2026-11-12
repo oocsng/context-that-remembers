@@ -1,5 +1,5 @@
 """
-Dựng dataset/annotations_mvp.json từ dataset/ground_truth_benchmark.json,
+Dựng dataset/Manga109/annotations_mvp.json từ dataset/Manga109/flashback_gold.json,
 bổ sung nhãn thủ công của nhóm cho MVP:
   - speaker / addressee / độ tin cậy cho từng bóng thoại (thay thế đầu ra mô hình Tier 2 ở mức mô phỏng)
   - sổ thực thể (hồ sơ nhân vật) và quan hệ seed cho DRPG (Tier 3)
@@ -12,8 +12,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GT_PATH = ROOT / "dataset" / "ground_truth_benchmark.json"
-OUT_PATH = ROOT / "dataset" / "annotations_mvp.json"
+GT_PATH = ROOT / "dataset" / "Manga109" / "flashback_gold.json"
+OUT_PATH = ROOT / "dataset" / "Manga109" / "annotations_mvp.json"
 
 # (speaker, addressee, confidence) gán tay theo nội dung truyện Uchi no Nyan's Diary + SL-01.
 # Confidence thấp (0.5–0.6) cho các bóng thoại mờ nghĩa ("...", "!").

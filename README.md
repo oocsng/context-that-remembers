@@ -56,11 +56,14 @@ This project addresses these challenges by designing a state-aware dynamic memor
 ├── deep research.pdf                      # In-depth technical report on manga grammar & Yakuwarigo
 ├── Manga_Page_Input_Specification.pdf     # Geometric specifications for Manga109 page layouts
 │
-├── dataset/                               # Ground-truth evaluation benchmark (50 pages: 25 normal + 25 flashback)
-│   ├── images/                            # Manga page scans (50 pages across shonen, romance, gag, historical)
-│   ├── annotations/                       # XML structural ground-truth annotations
-│   ├── ground_truth_benchmark.json        # Unified 50-page mixed benchmark (single JSON ground truth)
-│   └── ground_truth_benchmark.csv         # Spreadsheet export for manual human annotation
+├── dataset/                               # Two hand-labelled gold sets (see section 5)
+│   ├── Manga109/                          # Everything from Manga109
+│   │   ├── images/                        # Page spreads used by flashback_gold.json (200)
+│   │   ├── annotations/                   # Manga109 XML annotations for the 25 series
+│   │   ├── flashback_gold.json / .csv     # Flashback set: 25 series x 8 pages
+│   │   └── annotations_mvp.json           # Hand-built Uchi no Nyan's Diary chapter for the demo
+│   ├── address_gold.json / .csv           # Address-term set: OpenMantra, 5 series, 214 pages
+│   └── openmantra/                        # OpenMantra data, CC BY-NC 4.0 (see CITATION.md there)
 │
 ├── tools/                                 # Annotation & benchmark utilities
 │   └── manage_benchmark.py                # Two-way CSV export/import & progress tracking CLI
@@ -84,11 +87,22 @@ This project addresses these challenges by designing a state-aware dynamic memor
 
 ### 5. Manual Ground-Truth Annotation Workflow
 
-To support rigorous human evaluation of address terms and flashbacks without circular AI dependencies:
-1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` (generates Excel-compatible spreadsheet `dataset/ground_truth_benchmark.csv` for 50 mixed pages).
-2. **Annotate in Spreadsheet:** Team members fill in `vi_gold_trans`, `speaker`, `listener`, and `pronoun_pair`, then toggle `human_verified` to `TRUE`.
-3. **Synchronize back to JSON:** `python tools/manage_benchmark.py --import-csv` (safely updates the underlying JSON benchmarks).
-4. **Track Progress:** `python tools/manage_benchmark.py --status` prints real-time verification coverage.
+Two gold sets, each measuring one thing, labelled by people (labels an AI fills in would make the evaluation circular):
+
+| Set | Source | Measures | Label |
+|---|---|---|---|
+| `dataset/Manga109/flashback_gold.json` | Manga109, the same 25 series, 8 page spreads each (200) | flashback detection | `is_flashback` per page; `is_narration` and `time` (`present`/`flashback`) per bubble |
+| `dataset/address_gold.json` | OpenMantra, 5 series, 214 pages, 1,592 boxes | address terms | candidate boxes only: `speaker`, `listener` (directed), `self_terms`, `address_terms` (all acceptable forms), `needs_context`, `evidence_bubbles`, `time` |
+
+- The flashback set keeps the original 50 pages. The other 150 were picked per series, half by flashback cues (dark gutters, time words such as 数年前) and half at random, so labels are not all positives (`selected_by` records which). New pages start with `is_flashback` empty and are left out of the metrics until labelled.
+- An address box is a candidate when its English text has I/you/we (and forms like me/my/your/us), or its Japanese has a vocative, kinship term, title, first/second-person pronoun or a name with an honorific (`candidate_reason` records which). Bare names without an honorific are not detected.
+- Rebuild or extend both sets with `python scripts/build_gold_sets.py --manga109 "<Manga109 release folder>"`. Labels already filled in are kept.
+
+Workflow (add `--set address` for the address set):
+1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` writes `dataset/Manga109/flashback_gold.csv` (or `dataset/address_gold.csv`). An empty cell means "not labelled yet".
+2. **Annotate in a spreadsheet.** List fields take several values separated by `|`, e.g. `chị|chị ơi`. Set `human_verified` to `TRUE` once checked.
+3. **Import back:** `python tools/manage_benchmark.py --import-csv`.
+4. **Track progress:** `python tools/manage_benchmark.py --status`.
 
 ---
 
@@ -123,7 +137,7 @@ Dịch truyện tranh manga từ tiếng Nhật sang tiếng Việt gặp phải
 ### 3. Quy trình gán nhãn thủ công (Human Annotation Workflow)
 
 Để nhóm chủ động tạo ground-truth đánh giá xưng hô và hồi tưởng mà không phụ thuộc vào AI:
-1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv` (sinh file `dataset/ground_truth_benchmark.csv` gồm 50 trang: 25 trang bình thường xen kẽ 25 trang hồi tưởng).
+1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv` (sinh file `dataset/Manga109/flashback_gold.csv`, bộ hồi tưởng 200 trang). Thêm `--set address` cho bộ xưng hô (`dataset/address_gold.csv`). Chi tiết hai bộ ở mục 5 bản tiếng Anh.
 2. **Điền thông tin thẩm định:** Mở file CSV trong Microsoft Excel hoặc Google Sheets để phân chia công việc:
    - Điền câu dịch tiếng Việt chuẩn (`vi_gold_trans`).
    - Khai báo vai trò người nói (`speaker`), người nghe (`listener`), và cặp xưng hô tiếng Việt chuẩn (`pronoun_pair` ví dụ: `cậu - tớ`, `anh - em`).
@@ -153,7 +167,7 @@ streamlit run src/app.py
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
 python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 
-# 3) Unit test 4 tầng + Local AI (121 test, không cần model/mạng)
+# 3) Unit test 4 tầng + Local AI (127 test, không cần model/mạng)
 python3 -m pytest tests/ -q
 ```
 
@@ -215,10 +229,10 @@ src/
     quality.py          #   7 kiểm tra chất lượng bản dịch
     train/build_dataset.py  # sinh dữ liệu LoRA TÁI DÙNG prompt pipeline thật
 dataset/
-  annotations_mvp.json  # ground truth + speaker/quan hệ/flashback do nhóm gán
-  ground_truth_benchmark.json, *.jpg
+  Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
+  openmantra/, address_gold.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
-tests/                  # 121 test (36 cho Local AI: chạy không cần model)
+tests/                  # 127 test (36 cho Local AI: chạy không cần model)
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
 docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
 docs/local_ai_guide.md    # hướng dẫn Local AI: cài đặt, fallback, LoRA

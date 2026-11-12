@@ -8,7 +8,7 @@ from src.localai.train.build_dataset import build
 from src.mt.translate_api import SYSTEM_PROMPT
 
 ROOT = Path(__file__).resolve().parent.parent
-ANN = ROOT / "dataset" / "annotations_mvp.json"
+ANN = ROOT / "dataset" / "Manga109" / "annotations_mvp.json"
 
 
 @pytest.fixture(scope="module")

@@ -84,7 +84,7 @@ mốc C1 vì cần chạy model thị giác nặng.
 
 **Thay thế trong MVP + tinh chỉnh:**
 - `scripts/build_annotations.py` gán tay (speaker, addressee, confidence) cho cả
-  81 bóng thoại → `dataset/annotations_mvp.json`. Confidence 0.5–0.6 cho các bóng
+  81 bóng thoại → `dataset/Manga109/annotations_mvp.json`. Confidence 0.5–0.6 cho các bóng
   mờ nghĩa ("...", "!"). Đây là **đầu vào giả lập của Tier 2**, không phải kết quả mô hình.
 - **Bộ quy tắc Yakuwarigo tự viết** (`src/tiers/t2_speaker.py`): 5 mẫu tự xưng
   (あたし/私/僕/俺/わし) + 4 nhóm trợ từ cuối câu (わ・かしら / ぜ・ぞ・だろ /
@@ -220,7 +220,7 @@ Ba chỗ tinh chỉnh/ra quyết định khi cài:
 
 ### 2.8 Dữ liệu & annotation thêm vào dataset có sẵn
 
-- `dataset/annotations_mvp.json` sinh bởi `scripts/build_annotations.py` (chạy
+- `dataset/Manga109/annotations_mvp.json` sinh bởi `scripts/build_annotations.py` (chạy
   lại được): 81 nhãn speaker/addressee/confidence, 8 hồ sơ nhân vật, 7 cạnh quan
   hệ seed với cặp xưng hô Việt (theo ngôn ngữ truyện: sen–Nana "tao–mày khi cáu /
   tớ–sen ơi", Nora Boss "ta–loài người", bầy mèo "bọn em–đại ca"…), glossary 8 từ,

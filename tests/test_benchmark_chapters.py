@@ -1,4 +1,4 @@
-"""Mỗi bộ truyện trong ground_truth_benchmark.json phải thành một chương chạy hết được."""
+"""Mỗi bộ truyện trong flashback_gold.json phải thành một chương chạy hết được."""
 import json
 from pathlib import Path
 
@@ -6,7 +6,7 @@ from src.benchmark_chapters import export_series
 from src.chapter import ChapterRunner
 
 ROOT = Path(__file__).resolve().parent.parent
-GT = ROOT / "dataset" / "ground_truth_benchmark.json"
+GT = ROOT / "dataset" / "Manga109" / "flashback_gold.json"
 
 
 def test_every_series_loads_and_runs_all_pages(tmp_path):

@@ -107,7 +107,7 @@ python3 -m src.localai.train.build_dataset --augment
 ```
 
 Điểm mấu chốt: dữ liệu train **không tự bịa format** — bộ sinh chạy `ChapterRunner`
-thật trên `dataset/annotations_mvp.json`, ghi lại **đúng chuỗi messages** mà
+thật trên `dataset/Manga109/annotations_mvp.json`, ghi lại **đúng chuỗi messages** mà
 `ApiTranslator` sẽ gửi (system prompt đặc tả + payload JSON + khối ngữ cảnh 4 tầng
 động theo từng trang), rồi ghép nhãn `vi_gold` làm đáp án. LoRA học đúng phân phối
 phục vụ → tri thức chuyển thẳng vào pipeline.

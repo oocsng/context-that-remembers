@@ -13,7 +13,7 @@ def run_demo(**kwargs):
 
 
 def test_nyan_flashback():
-    runner = ChapterRunner("dataset/annotations_mvp.json", "dataset")
+    runner = ChapterRunner("dataset/Manga109/annotations_mvp.json", "dataset")
     for pid in runner.sequence:
         runner.process_page(pid)
     assert summarize_run(runner, {})["flashback_detection"]["f1"] == 1.0

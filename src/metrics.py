@@ -48,6 +48,8 @@ def flashback_prf(runner, runner_results: dict[str, PageResult]) -> dict[str, fl
     tp = fp = fn = 0
     for r in runner_results.values():
         truth = runner.page_by_id[r.page_id].is_flashback_truth
+        if truth is None:  # page not labelled yet
+            continue
         pred = r.flashback_active
         if truth and pred:
             tp += 1

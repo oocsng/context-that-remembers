@@ -23,7 +23,7 @@ from src.metrics import summarize_run
 
 CHAPTERS = {
     "demo": REPO_ROOT / "dataset" / "demo_flashback" / "annotations.json",
-    "nyan": REPO_ROOT / "dataset" / "annotations_mvp.json",
+    "nyan": REPO_ROOT / "dataset" / "Manga109" / "annotations_mvp.json",
 }
 
 SETTINGS = {

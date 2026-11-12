@@ -1,4 +1,4 @@
-"""Dựng annotation theo từng bộ truyện từ dataset/ground_truth_benchmark.json.
+"""Dựng annotation theo từng bộ truyện từ dataset/Manga109/flashback_gold.json.
 
 Bộ benchmark vẫn đang được gán nhãn: chưa có vi_gold_trans hay người nói, nên mỗi chương
 chỉ có chữ Nhật, tọa độ và nhãn flashback. Đọc lại file mỗi lần để nhãn mới tự hiện ra.

@@ -25,7 +25,7 @@ from src.page_image import open_page_image
 
 IMG_DIR = ROOT / "dataset"
 CHAPTERS = {
-    "Manga109 — Uchi no Nyan's Diary": ROOT / "dataset" / "annotations_mvp.json",
+    "Manga109 — Uchi no Nyan's Diary": ROOT / "dataset" / "Manga109" / "annotations_mvp.json",
     "Demo dựng tay — Kenta (flashback/xưng hô)": ROOT / "dataset" / "demo_flashback" / "annotations.json",
 }
 
@@ -35,7 +35,7 @@ st.set_page_config(page_title="MVP — Manga Ja→Vi 4 tầng", page_icon="📚"
 
 @st.cache_resource(show_spinner=False)
 def benchmark_chapters() -> dict:
-    return export_series(ROOT / "dataset" / "ground_truth_benchmark.json", ROOT / "results" / "benchmark_series")
+    return export_series(ROOT / "dataset" / "Manga109" / "flashback_gold.json", ROOT / "results" / "benchmark_series")
 
 
 CHAPTERS.update({f"Benchmark — {book}": path for book, path in benchmark_chapters().items()})

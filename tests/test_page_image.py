@@ -7,7 +7,7 @@ from src.chapter import load_annotations
 from src.page_image import open_page_image
 
 ROOT = Path(__file__).resolve().parent.parent
-MVP = ROOT / "dataset" / "annotations_mvp.json"
+MVP = ROOT / "dataset" / "Manga109" / "annotations_mvp.json"
 DEMO = ROOT / "dataset" / "demo_flashback" / "annotations.json"
 
 
@@ -22,6 +22,6 @@ def test_page_images_exist_and_contain_bubbles(ann):
 
 def test_manga109_pages_come_from_dataset_images():
     _, pages = load_annotations(MVP)
-    assert all(p.image_file.startswith("images/") for p in pages)
+    assert all(p.image_file.startswith("Manga109/images/") for p in pages)
     half = next(p for p in pages if p.page_id == "MN109-01")
     assert open_page_image(ROOT / "dataset", half).size == (827, 1170)

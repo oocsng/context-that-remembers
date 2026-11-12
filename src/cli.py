@@ -20,7 +20,7 @@ from .metrics import summarize_run
 from .tiers.address_mapper import THETA_DEFAULT
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_ANN = ROOT / "dataset" / "annotations_mvp.json"
+DEFAULT_ANN = ROOT / "dataset" / "Manga109" / "annotations_mvp.json"
 DEFAULT_IMG = ROOT / "dataset"
 DEFAULT_OUT = ROOT / "results"
 

@@ -1,4 +1,4 @@
-"""Mở ảnh trang. Trang có thể là một nửa của ảnh trải đôi trong dataset/images."""
+"""Mở ảnh trang. Trang có thể là một nửa của ảnh trải đôi trong dataset/Manga109/images."""
 from __future__ import annotations
 
 from pathlib import Path

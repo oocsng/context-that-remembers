@@ -26,7 +26,7 @@ from ...mt.translate_api import SYSTEM_PROMPT, build_request_messages
 from ...tiers.t3_drpg import DRPG
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_ANN = ROOT / "dataset" / "annotations_mvp.json"
+DEFAULT_ANN = ROOT / "dataset" / "Manga109" / "annotations_mvp.json"
 DEFAULT_IMG = ROOT / "dataset"
 DEFAULT_OUT = ROOT / "dataset" / "lora"
 
