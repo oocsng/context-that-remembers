@@ -112,6 +112,53 @@ Workflow (add `--set address` for the address set):
 3. **Import back:** `python tools/manage_benchmark.py --import-csv`.
 4. **Track progress:** `python tools/manage_benchmark.py --status`.
 
+#### 5.1 Field reference: `dataset/Manga109/flashback_gold.json`
+
+One entry per page spread. **Filled by:** *source* = copied from Manga109, *script* = set by `build_gold_sets.py`, *person* = an annotator decides.
+
+| Field | Level | Filled by | Meaning and how to judge it |
+|---|---|---|---|
+| `page_id` | page | script | Unique id, `MN109-<series>-<page>` (older pages may contain `FLASHBACK`; the name is not a label). |
+| `book_title`, `page_index` | page | source | Manga109 series folder and page number in that series. |
+| `image_file`, `image_size` | page | source | Path under `dataset/` and pixel size of the spread. |
+| `reading_direction` | page | source | Always `RTL` (right to left). |
+| `selected_by` | page | script | Why the page is in the set: `original` (first 50 pages), `cue` (picked for a dark gutter or a time word like 数年前), `random`. Report results by this too, since `cue` pages are richer in flashbacks. |
+| **`is_flashback`** | page | **person** | **The flashback ground truth.** `TRUE` if the scene on the page is set in the story's past. `FALSE` for the present, and also for a dream, a daydream, or a character *telling* a past story in a present scene. Empty = not labelled yet; empty pages are left out of the metrics. If a flashback starts or ends mid-page, label the page by most of its panels and mark the bubbles with `time`. |
+| `annotation_metadata` | page | tool | `annotator`, `status` (`pending_human_review` / `in_progress` / `verified`), `verified_at`, `page_notes`. Set by the CSV import. |
+| `total_bubbles` | page | source | Number of text boxes on the page. |
+| `bubble_id`, `reading_order`, `bbox` | bubble | source | Manga109 text id, reading order on the page, box `x, y, w, h`. |
+| `ja_text` | bubble | source | Japanese text of the box (Manga109 transcription). |
+| `vi_gold_trans` | bubble | optional | Reference translation. **Not used by any metric**; fill only for examples in the report. |
+| `pronoun_ground_truth.speaker` | bubble | Manga109Dialog / person | Who says the line (Manga109 character name). About 82% comes from Manga109Dialog (`speaker_source: "manga109dialog"`); empty for narration, off-screen voices and sound text. |
+| `pronoun_ground_truth.listener`, `pronoun_pair` | bubble | person (optional) | Who the line is addressed to and the Vietnamese pair. Not needed for the flashback metric; the address set measures this. |
+| `speaker_source` | bubble | script | Where `speaker` came from, so imported and hand-set speakers can be told apart. |
+| **`is_narration`** | bubble | **person** | `TRUE` for a narration box (a caption with no tail that tells the story, e.g. 十年前…). `FALSE` for speech and thought bubbles. Algorithm 1 gives +3 only for look-back words in narration, so this decides whether a flashback can fire. |
+| **`time`** | bubble | **person** | `present` or `flashback` for that box. Only needed on pages that contain a flashback; leave empty elsewhere. |
+| `human_verified`, `annotator_notes` | bubble | person | `TRUE` once a person has checked the row; free-text notes. |
+
+#### 5.2 Field reference: `dataset/address_gold.json`
+
+One entry per OpenMantra page; every text box is kept so earlier lines can serve as context.
+
+| Field | Level | Filled by | Meaning and how to judge it |
+|---|---|---|---|
+| `page_id`, `book_title`, `page_index` | page | script | `OM-<series>-<page>`, OpenMantra series and page. |
+| `image_file`, `image_size`, `reading_direction` | page | source | Path under `dataset/openmantra/`, pixel size, `RTL`. |
+| `bubble_id`, `reading_order`, `bbox` | bubble | script | `<series>-<page>-<n>`, order on the page, box `x, y, w, h`. |
+| `text_ja`, `text_en` | bubble | source | Japanese original and the professional English translation from OpenMantra. |
+| `candidate` | bubble | script | `TRUE` if the box needs an address label. Only candidates are labelled and scored. |
+| `candidate_reason` | bubble | script | Why it is a candidate: `en_pronoun` (I/me/my/you/your/we/us/our in the English) and/or `ja_cue` (a vocative, kinship term, title, first/second-person pronoun or name with an honorific in the Japanese). |
+| **`gold.speaker`** | bubble | **person** | Who says the line. Use one spelling per character for the whole series. |
+| **`gold.listener`** | bubble | **person** | Who the line is said **to**. Direction matters: A→B is a different row from B→A. Leave empty for monologue or thoughts with no addressee. |
+| **`gold.self_terms`** | bubble | **person** | Every Vietnamese word the speaker could naturally use for **themself** here, e.g. `tôi|em`. List all forms a native speaker would accept, not just one. |
+| **`gold.address_terms`** | bubble | **person** | Every Vietnamese word the speaker could use for the **listener**, e.g. `chị|cô|chị Lene`. Empty when there is no listener. Scoring counts the system's line as correct if it contains any one of these. |
+| **`gold.needs_context`** | bubble | **person** | `TRUE` if a fluent translator could **not** pick the pair from this line alone (who, relationship or time comes from earlier lines). `FALSE` if the line itself fixes it (e.g. てめぇ → mày). This subset is where the ledger should help most. |
+| **`gold.evidence_bubbles`** | bubble | **person** | Ids of **earlier** boxes that establish the relationship (a name, a vocative, a first meeting). Never a later box. |
+| **`gold.time`** | bubble | **person** | `present` or `flashback`; the same pair can differ between the two (e.g. tớ–cậu as children, anh–em now). |
+| `human_verified` | bubble | person | `TRUE` once a person has checked the row. Only verified rows are scored by default. |
+| `annotator`, `notes` | bubble | person | Who checked it; free-text notes (uncertain speakers, alternative readings). |
+| `drafted_by` | bubble | script | `claude-draft` if an AI pre-filled the `gold` fields. Check and fix these rows; in the report, say "AI-drafted, human-verified" and give the share that was corrected. |
+
 ---
 
 <a name="tiếng-việt"></a>
