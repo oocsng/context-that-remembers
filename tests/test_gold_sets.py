@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FLASHBACK = ROOT / "dataset" / "Manga109" / "flashback_gold.json"
-ADDRESS = ROOT / "dataset" / "address_gold.json"
+ADDRESS = ROOT / "dataset" / "openmantra" / "address_gold.json"
 
 
 def _load(name, path):
@@ -98,3 +98,9 @@ def test_drafts_are_marked_and_unverified():
     assert drafted, "expected AI-drafted rows"
     assert all(not b["human_verified"] for b in drafted)   # a person must confirm each one
     assert all(b["candidate"] and b["gold"]["speaker"] for b in drafted)
+
+
+def test_every_flashback_bubble_has_the_label_fields():
+    for p in json.loads(FLASHBACK.read_text(encoding="utf-8")):
+        for b in p["bubbles"]:
+            assert "is_narration" in b and "time" in b, (p["page_id"], b["bubble_id"])

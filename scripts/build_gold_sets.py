@@ -30,7 +30,7 @@ from src.tiers.gutter import TAU_A, TAU_C, TIME_CUE_PATTERNS, gutter_band_score,
 
 DATASET = ROOT / "dataset"
 FLASHBACK = DATASET / "Manga109" / "flashback_gold.json"
-ADDRESS = DATASET / "address_gold.json"
+ADDRESS = DATASET / "openmantra" / "address_gold.json"
 OPENMANTRA = DATASET / "openmantra"
 PAGES_PER_SERIES = 40
 # 5 series, the same shape as OpenMantra: the five of the original 25 with the most flashback-cue
@@ -87,6 +87,7 @@ def _new_page(book: str, page: ET.Element, selected_by: str) -> dict:
                      "h": int(t.get("ymax")) - int(t.get("ymin"))},
             "ja_text": t.text or "", "vi_gold_trans": "",
             "pronoun_ground_truth": {"speaker": "", "listener": "", "pronoun_pair": ""},
+            "is_narration": None, "time": "",
             "human_verified": False, "annotator_notes": "",
         } for i, t in enumerate(texts, 1)],
     }

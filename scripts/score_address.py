@@ -1,11 +1,11 @@
-"""Score a system's Vietnamese output against dataset/address_gold.json. No reference translation needed.
+"""Score a system's Vietnamese output against dataset/openmantra/address_gold.json. No reference translation needed.
 
 Input: a JSON file {bubble_id: vietnamese_line} with the system's output for OpenMantra boxes.
 Metrics (over gold rows that have a speaker; human-verified only unless --include-drafts):
   address_accuracy  line contains one of the accepted address_terms (rows with a listener)
   self_accuracy     line contains one of the accepted self_terms (rows that list any)
   consistency       share of speaker->listener pairs (2+ lines) that always use the same address term
-  names_kept        line keeps an accepted spelling of every name in the Japanese (dataset/address_names.json)
+  names_kept        line keeps an accepted spelling of every name in the Japanese (dataset/openmantra/address_names.json)
 Each accuracy is also split by needs_context, the subset where the ledger is supposed to help.
 
 Usage: python scripts/score_address.py output.json [--include-drafts] [--json report.json]
@@ -19,8 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GOLD = ROOT / "dataset" / "address_gold.json"
-NAMES = ROOT / "dataset" / "address_names.json"
+GOLD = ROOT / "dataset" / "openmantra" / "address_gold.json"
+NAMES = ROOT / "dataset" / "openmantra" / "address_names.json"
 
 
 def find_term(line: str, terms: list[str]) -> str | None:

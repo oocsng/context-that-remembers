@@ -8,8 +8,8 @@ from datetime import datetime
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GT_JSON = os.path.join(REPO_ROOT, "dataset", "Manga109", "flashback_gold.json")
 GT_CSV = os.path.join(REPO_ROOT, "dataset", "Manga109", "flashback_gold.csv")
-ADDR_JSON = os.path.join(REPO_ROOT, "dataset", "address_gold.json")
-ADDR_CSV = os.path.join(REPO_ROOT, "dataset", "address_gold.csv")
+ADDR_JSON = os.path.join(REPO_ROOT, "dataset", "openmantra", "address_gold.json")
+ADDR_CSV = os.path.join(REPO_ROOT, "dataset", "openmantra", "address_gold.csv")
 
 CSV_COLUMNS = [
     "page_id",

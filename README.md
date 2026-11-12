@@ -62,8 +62,10 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │   │   ├── annotations/                   # Manga109 XML annotations for the 5 series
 │   │   ├── flashback_gold.json / .csv     # Flashback set: 5 series x 40 spreads
 │   │   └── annotations_mvp.json           # Hand-built Uchi no Nyan's Diary chapter for the demo
-│   ├── address_gold.json / .csv           # Address-term set: OpenMantra, 5 series, 214 pages
-│   └── openmantra/                        # OpenMantra data, CC BY-NC 4.0 (see CITATION.md there)
+│   └── openmantra/                        # Everything from OpenMantra, CC BY-NC 4.0 (see CITATION.md there)
+│       ├── images/, annotation.json       # Original OpenMantra pages and annotations
+│       ├── address_gold.json / .csv       # Address-term set: 5 series, 214 pages
+│       └── address_names.json             # Names per series for the "names kept" metric
 │
 ├── tools/                                 # Annotation & benchmark utilities
 │   └── manage_benchmark.py                # Two-way CSV export/import & progress tracking CLI
@@ -92,7 +94,7 @@ Two gold sets, each measuring one thing, labelled by people (labels an AI fills 
 | Set | Source | Measures | Label |
 |---|---|---|---|
 | `dataset/Manga109/flashback_gold.json` | Manga109, 5 series x 40 page spreads (200), the same shape as OpenMantra | flashback detection | `is_flashback` per page; `is_narration` and `time` (`present`/`flashback`) per bubble |
-| `dataset/address_gold.json` | OpenMantra, 5 series, 214 pages, 1,592 boxes | address terms | candidate boxes only: `speaker`, `listener` (directed), `self_terms`, `address_terms` (all acceptable forms), `needs_context`, `evidence_bubbles`, `time` |
+| `dataset/openmantra/address_gold.json` | OpenMantra, 5 series, 214 pages, 1,592 boxes | address terms | candidate boxes only: `speaker`, `listener` (directed), `self_terms`, `address_terms` (all acceptable forms), `needs_context`, `evidence_bubbles`, `time` |
 
 - The flashback set has 5 series, chosen as the five of the original 25 with the most flashback-cue pages across the whole book: Hamlet, YumeNoKayoiji, BurariTessenTorimonocho, PrismHeart and UchiNoNyan'sDiary (`FLASHBACK_SERIES` in `scripts/build_gold_sets.py`). Each has 40 spreads: the pages already in the set, then half picked by flashback cues (dark gutters, time words such as 数年前) and half at random, so labels are not all positives (`selected_by` records which). New pages start with `is_flashback` empty and are left out of the metrics until labelled.
 - An address box is a candidate when its English text has I/you/we (and forms like me/my/your/us), or its Japanese has a vocative, kinship term, title, first/second-person pronoun or a name with an honorific (`candidate_reason` records which). Bare names without an honorific are not detected.
@@ -104,10 +106,10 @@ Two gold sets, each measuring one thing, labelled by people (labels an AI fills 
 Scoring (no reference translation needed): give the system's output as `{bubble_id: vietnamese_line}` and run
 `python scripts/score_address.py output.json` (add `--include-drafts` for a preview on unverified rows).
 It reports address-term accuracy, self-term accuracy, consistency per speaker→listener pair and names kept
-(`dataset/address_names.json`), each split by `needs_context`.
+(`dataset/openmantra/address_names.json`), each split by `needs_context`.
 
 Workflow (add `--set address` for the address set):
-1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` writes `dataset/Manga109/flashback_gold.csv` (or `dataset/address_gold.csv`). An empty cell means "not labelled yet".
+1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` writes `dataset/Manga109/flashback_gold.csv` (or `dataset/openmantra/address_gold.csv`). An empty cell means "not labelled yet".
 2. **Annotate in a spreadsheet.** List fields take several values separated by `|`, e.g. `chị|chị ơi`. Set `human_verified` to `TRUE` once checked.
 3. **Import back:** `python tools/manage_benchmark.py --import-csv`.
 4. **Track progress:** `python tools/manage_benchmark.py --status`.
@@ -136,7 +138,7 @@ One entry per page spread. **Filled by:** *source* = copied from Manga109, *scri
 | **`time`** | bubble | **person** | `present` or `flashback` for that box. Only needed on pages that contain a flashback; leave empty elsewhere. |
 | `human_verified`, `annotator_notes` | bubble | person | `TRUE` once a person has checked the row; free-text notes. |
 
-#### 5.2 Field reference: `dataset/address_gold.json`
+#### 5.2 Field reference: `dataset/openmantra/address_gold.json`
 
 One entry per OpenMantra page; every text box is kept so earlier lines can serve as context.
 
@@ -192,7 +194,7 @@ Dịch truyện tranh manga từ tiếng Nhật sang tiếng Việt gặp phải
 ### 3. Quy trình gán nhãn thủ công (Human Annotation Workflow)
 
 Để nhóm chủ động tạo ground-truth đánh giá xưng hô và hồi tưởng mà không phụ thuộc vào AI:
-1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv` (sinh file `dataset/Manga109/flashback_gold.csv`, bộ hồi tưởng 200 trang). Thêm `--set address` cho bộ xưng hô (`dataset/address_gold.csv`). Chi tiết hai bộ ở mục 5 bản tiếng Anh.
+1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv` (sinh file `dataset/Manga109/flashback_gold.csv`, bộ hồi tưởng 200 trang). Thêm `--set address` cho bộ xưng hô (`dataset/openmantra/address_gold.csv`). Chi tiết hai bộ ở mục 5 bản tiếng Anh.
 2. **Điền thông tin thẩm định:** Mở file CSV trong Microsoft Excel hoặc Google Sheets để phân chia công việc:
    - `vi_gold_trans` (câu dịch chuẩn) là **tùy chọn**: không chỉ số nào cần nó, việc chấm điểm dùng tập xưng hô chấp nhận được.
    - Khai báo vai trò người nói (`speaker`), người nghe (`listener`), và cặp xưng hô tiếng Việt chuẩn (`pronoun_pair` ví dụ: `cậu - tớ`, `anh - em`).
@@ -285,7 +287,7 @@ src/
     train/build_dataset.py  # sinh dữ liệu LoRA TÁI DÙNG prompt pipeline thật
 dataset/
   Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
-  openmantra/, address_gold.json
+  openmantra/           # ảnh + annotation OpenMantra, address_gold.json, address_names.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
 tests/                  # 133 test (36 cho Local AI: chạy không cần model)
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
