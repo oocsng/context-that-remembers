@@ -1,6 +1,6 @@
 """Build or extend the two gold sets. Re-running never overwrites labels already filled in.
 
-flashback_gold.json  Manga109, the 25 series already in the file, grown to PAGES_PER_SERIES spreads
+flashback_gold.json  Manga109, the FLASHBACK_SERIES below, PAGES_PER_SERIES spreads
                      each. New pages: half picked by flashback cues (dark gutters, time words),
                      half at random (fixed seed). Page images are copied to dataset/Manga109/images/.
 address_gold.json    Every OpenMantra text box, kept as context. Boxes with an English I/you/we
@@ -32,7 +32,10 @@ DATASET = ROOT / "dataset"
 FLASHBACK = DATASET / "Manga109" / "flashback_gold.json"
 ADDRESS = DATASET / "address_gold.json"
 OPENMANTRA = DATASET / "openmantra"
-PAGES_PER_SERIES = 8
+PAGES_PER_SERIES = 40
+# 5 series, the same shape as OpenMantra: the five of the original 25 with the most flashback-cue
+# pages across the whole book (UchiNoNyan'sDiary ties MariaSamaNihaNaisyo and is the demo chapter).
+FLASHBACK_SERIES = ("BurariTessenTorimonocho", "Hamlet", "PrismHeart", "UchiNoNyan'sDiary", "YumeNoKayoiji")
 EN_PRONOUN = re.compile(r"\b(I|me|my|mine|you|your|yours|we|us|our|ours)\b", re.IGNORECASE)
 # Name + honorific as a vocative (健太くん、). Bare names need a cast list, which OpenMantra lacks.
 SUFFIXED_NAME = re.compile(r"\w+(?:" + "|".join(map(re.escape, NAME_SUFFIXES)) + r")(?=[、，。！!？?…\s]|$)")
@@ -90,13 +93,14 @@ def _new_page(book: str, page: ET.Element, selected_by: str) -> dict:
 
 
 def build_flashback(manga109: Path, pages_per_series: int = PAGES_PER_SERIES) -> list[dict]:
-    pages = json.loads(FLASHBACK.read_text(encoding="utf-8"))
+    pages = [p for p in json.loads(FLASHBACK.read_text(encoding="utf-8"))
+             if p["book_title"] in FLASHBACK_SERIES]
     for p in pages:
         p.setdefault("selected_by", "original")
     for b in (b for p in pages for b in p["bubbles"]):
         b.setdefault("is_narration", None)  # narration box vs character speech
         b.setdefault("time", "")            # "present" | "flashback" per bubble
-    books = sorted({p["book_title"] for p in pages})
+    books = sorted(FLASHBACK_SERIES)
     added = []
     for book in books:
         have = {p["page_index"] for p in pages if p["book_title"] == book}

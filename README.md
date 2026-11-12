@@ -59,8 +59,8 @@ This project addresses these challenges by designing a state-aware dynamic memor
 ├── dataset/                               # Two hand-labelled gold sets (see section 5)
 │   ├── Manga109/                          # Everything from Manga109
 │   │   ├── images/                        # Page spreads used by flashback_gold.json (200)
-│   │   ├── annotations/                   # Manga109 XML annotations for the 25 series
-│   │   ├── flashback_gold.json / .csv     # Flashback set: 25 series x 8 pages
+│   │   ├── annotations/                   # Manga109 XML annotations for the 5 series
+│   │   ├── flashback_gold.json / .csv     # Flashback set: 5 series x 40 spreads
 │   │   └── annotations_mvp.json           # Hand-built Uchi no Nyan's Diary chapter for the demo
 │   ├── address_gold.json / .csv           # Address-term set: OpenMantra, 5 series, 214 pages
 │   └── openmantra/                        # OpenMantra data, CC BY-NC 4.0 (see CITATION.md there)
@@ -91,13 +91,13 @@ Two gold sets, each measuring one thing, labelled by people (labels an AI fills 
 
 | Set | Source | Measures | Label |
 |---|---|---|---|
-| `dataset/Manga109/flashback_gold.json` | Manga109, the same 25 series, 8 page spreads each (200) | flashback detection | `is_flashback` per page; `is_narration` and `time` (`present`/`flashback`) per bubble |
+| `dataset/Manga109/flashback_gold.json` | Manga109, 5 series x 40 page spreads (200), the same shape as OpenMantra | flashback detection | `is_flashback` per page; `is_narration` and `time` (`present`/`flashback`) per bubble |
 | `dataset/address_gold.json` | OpenMantra, 5 series, 214 pages, 1,592 boxes | address terms | candidate boxes only: `speaker`, `listener` (directed), `self_terms`, `address_terms` (all acceptable forms), `needs_context`, `evidence_bubbles`, `time` |
 
-- The flashback set keeps the original 50 pages. The other 150 were picked per series, half by flashback cues (dark gutters, time words such as 数年前) and half at random, so labels are not all positives (`selected_by` records which). New pages start with `is_flashback` empty and are left out of the metrics until labelled.
+- The flashback set has 5 series, chosen as the five of the original 25 with the most flashback-cue pages across the whole book: Hamlet, YumeNoKayoiji, BurariTessenTorimonocho, PrismHeart and UchiNoNyan'sDiary (`FLASHBACK_SERIES` in `scripts/build_gold_sets.py`). Each has 40 spreads: the pages already in the set, then half picked by flashback cues (dark gutters, time words such as 数年前) and half at random, so labels are not all positives (`selected_by` records which). New pages start with `is_flashback` empty and are left out of the metrics until labelled.
 - An address box is a candidate when its English text has I/you/we (and forms like me/my/your/us), or its Japanese has a vocative, kinship term, title, first/second-person pronoun or a name with an honorific (`candidate_reason` records which). Bare names without an honorific are not detected.
 - Rebuild or extend both sets with `python scripts/build_gold_sets.py --manga109 "<Manga109 release folder>"`. Labels already filled in are kept.
-- Speakers in the flashback set come from Manga109Dialog (human-annotated, CC BY 4.0, `speaker_source: "manga109dialog"`), about 82% of bubbles. The rest is narration, off-screen voices or sound text.
+- Speakers in the flashback set come from Manga109Dialog (human-annotated, CC BY 4.0, `speaker_source: "manga109dialog"`), about 86% of bubbles. The rest is narration, off-screen voices or sound text.
 - Address rows marked `drafted_by: claude-draft` were drafted by an AI from the Japanese and English text. Each must be checked by a person (`human_verified: TRUE`) before it counts; report them as "AI-drafted, human-verified" with the share corrected.
 - **`vi_gold_trans` is optional.** No metric needs a reference translation: scoring checks the system's line against the accepted terms, so leave it empty unless you want examples for the report.
 
@@ -129,7 +129,7 @@ One entry per page spread. **Filled by:** *source* = copied from Manga109, *scri
 | `bubble_id`, `reading_order`, `bbox` | bubble | source | Manga109 text id, reading order on the page, box `x, y, w, h`. |
 | `ja_text` | bubble | source | Japanese text of the box (Manga109 transcription). |
 | `vi_gold_trans` | bubble | optional | Reference translation. **Not used by any metric**; fill only for examples in the report. |
-| `pronoun_ground_truth.speaker` | bubble | Manga109Dialog / person | Who says the line (Manga109 character name). About 82% comes from Manga109Dialog (`speaker_source: "manga109dialog"`); empty for narration, off-screen voices and sound text. |
+| `pronoun_ground_truth.speaker` | bubble | Manga109Dialog / person | Who says the line (Manga109 character name). About 86% comes from Manga109Dialog (`speaker_source: "manga109dialog"`); empty for narration, off-screen voices and sound text. |
 | `pronoun_ground_truth.listener`, `pronoun_pair` | bubble | person (optional) | Who the line is addressed to and the Vietnamese pair. Not needed for the flashback metric; the address set measures this. |
 | `speaker_source` | bubble | script | Where `speaker` came from, so imported and hand-set speakers can be told apart. |
 | **`is_narration`** | bubble | **person** | `TRUE` for a narration box (a caption with no tail that tells the story, e.g. 十年前…). `FALSE` for speech and thought bubbles. Algorithm 1 gives +3 only for look-back words in narration, so this decides whether a flashback can fire. |

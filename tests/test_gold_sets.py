@@ -19,7 +19,7 @@ gold = _load("build_gold_sets", ROOT / "scripts" / "build_gold_sets.py")
 tool = _load("manage_benchmark", ROOT / "tools" / "manage_benchmark.py")
 
 
-def test_flashback_set_is_25_series_by_8_pages_with_images():
+def test_flashback_set_is_5_series_by_40_pages_with_images():
     pages = json.loads(FLASHBACK.read_text(encoding="utf-8"))
     per_series = {}
     for p in pages:
@@ -27,7 +27,7 @@ def test_flashback_set_is_25_series_by_8_pages_with_images():
         assert (ROOT / "dataset" / p["image_file"]).exists(), p["page_id"]
         if p["selected_by"] != "original":
             assert p["is_flashback"] is None  # new pages stay unlabelled until a person decides
-    assert len(per_series) == 25 and set(per_series.values()) == {8}
+    assert set(per_series) == set(gold.FLASHBACK_SERIES) and set(per_series.values()) == {40}
 
 
 def test_address_set_covers_openmantra_and_images_exist():
