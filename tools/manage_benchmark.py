@@ -36,7 +36,7 @@ ADDR_COLUMNS = [
     "candidate", "candidate_reason", "text_ja", "text_en",
     "speaker", "listener", "self_terms", "address_terms",
     "needs_context", "evidence_bubbles", "time",
-    "human_verified", "annotator", "notes",
+    "human_verified", "annotator", "notes", "drafted_by",
 ]
 LIST_SEP = "|"  # list fields (accepted terms, evidence ids) are written as a|b|c in the CSV
 
@@ -227,6 +227,7 @@ def export_address_csv(json_path=ADDR_JSON, csv_path=ADDR_CSV):
                 "evidence_bubbles": LIST_SEP.join(g['evidence_bubbles']),
                 "time": g['time'], "human_verified": _tf(b['human_verified']),
                 "annotator": b['annotator'], "notes": b['notes'],
+                "drafted_by": b.get('drafted_by', ''),
             })
     with open(csv_path, 'w', encoding='utf-8-sig', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=ADDR_COLUMNS)
@@ -257,6 +258,7 @@ def import_address_csv(csv_path=ADDR_CSV, json_path=ADDR_JSON):
             b['human_verified'] = bool(_parse_tf(row['human_verified']))
             b['annotator'] = row['annotator'].strip()
             b['notes'] = row['notes'].strip()
+            b['drafted_by'] = (row.get('drafted_by') or '').strip()
             updated += 1
     with open(json_path, 'w', encoding='utf-8') as f:
         json.dump(pages, f, ensure_ascii=False, indent=2)
@@ -270,8 +272,9 @@ def address_status():
     cand = [b for b in boxes if b['candidate']]
     labelled = [b for b in cand if b['gold']['address_terms']]
     verified = [b for b in cand if b['human_verified']]
+    drafted = [b for b in cand if b.get('drafted_by')]
     print(f"\n=== Address Gold Set Status ({len(pages)} pages, {len(boxes)} boxes) ===")
-    print(f"Candidates: {len(cand)} | with address terms: {len(labelled)} | human-verified: {len(verified)}")
+    print(f"Candidates: {len(cand)} | with address terms: {len(labelled)} | AI-drafted: {len(drafted)} | human-verified: {len(verified)}")
 
 
 def main():

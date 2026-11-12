@@ -1,0 +1,12 @@
+{
+  "_about": "Proper names per OpenMantra series for the 'names kept' metric: Japanese form -> accepted Vietnamese spellings. Add the other three series when they are labelled.",
+  "tojime_no_siora": {
+    "シオラ": ["Siora", "Shiora"],
+    "レーネ": ["Lene", "Rene"],
+    "ビル": ["Bill"],
+    "トルティヤー": ["Tortillano", "Tortiyano", "Tortilla"]
+  },
+  "tencho_isoro": {
+    "メル": ["Mel", "Meru"]
+  }
+}

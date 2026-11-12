@@ -77,3 +77,24 @@ def test_address_csv_round_trip_parses_lists(tmp_path):
     tool.import_address_csv(str(cs), str(js))
     g = json.loads(js.read_text(encoding="utf-8"))[0]["bubbles"][0]["gold"]
     assert g["address_terms"] == ["chị", "chị ơi"] and g["needs_context"] is True
+
+
+def test_manga109dialog_speakers_are_sourced_and_cover_most_bubbles():
+    bubbles = [b for p in json.loads(FLASHBACK.read_text(encoding="utf-8")) for b in p["bubbles"]]
+    filled = [b for b in bubbles if b.get("speaker_source") == "manga109dialog"]
+    assert len(filled) / len(bubbles) > 0.75
+    assert all(b["pronoun_ground_truth"]["speaker"] for b in filled)
+
+
+def test_covering_speaker_needs_most_of_the_box_inside_an_old_box():
+    old = [((0, 0, 100, 100), "Ayumi")]
+    assert gold._covering_speaker((10, 10, 50, 50), old) == "Ayumi"     # fully inside
+    assert gold._covering_speaker((80, 80, 180, 180), old) is None      # 4% overlap
+
+
+def test_drafts_are_marked_and_unverified():
+    boxes = [b for p in json.loads(ADDRESS.read_text(encoding="utf-8")) for b in p["bubbles"]]
+    drafted = [b for b in boxes if b.get("drafted_by")]
+    assert drafted, "expected AI-drafted rows"
+    assert all(not b["human_verified"] for b in drafted)   # a person must confirm each one
+    assert all(b["candidate"] and b["gold"]["speaker"] for b in drafted)

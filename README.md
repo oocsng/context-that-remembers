@@ -97,6 +97,14 @@ Two gold sets, each measuring one thing, labelled by people (labels an AI fills 
 - The flashback set keeps the original 50 pages. The other 150 were picked per series, half by flashback cues (dark gutters, time words such as 数年前) and half at random, so labels are not all positives (`selected_by` records which). New pages start with `is_flashback` empty and are left out of the metrics until labelled.
 - An address box is a candidate when its English text has I/you/we (and forms like me/my/your/us), or its Japanese has a vocative, kinship term, title, first/second-person pronoun or a name with an honorific (`candidate_reason` records which). Bare names without an honorific are not detected.
 - Rebuild or extend both sets with `python scripts/build_gold_sets.py --manga109 "<Manga109 release folder>"`. Labels already filled in are kept.
+- Speakers in the flashback set come from Manga109Dialog (human-annotated, CC BY 4.0, `speaker_source: "manga109dialog"`), about 82% of bubbles. The rest is narration, off-screen voices or sound text.
+- Address rows marked `drafted_by: claude-draft` were drafted by an AI from the Japanese and English text. Each must be checked by a person (`human_verified: TRUE`) before it counts; report them as "AI-drafted, human-verified" with the share corrected.
+- **`vi_gold_trans` is optional.** No metric needs a reference translation: scoring checks the system's line against the accepted terms, so leave it empty unless you want examples for the report.
+
+Scoring (no reference translation needed): give the system's output as `{bubble_id: vietnamese_line}` and run
+`python scripts/score_address.py output.json` (add `--include-drafts` for a preview on unverified rows).
+It reports address-term accuracy, self-term accuracy, consistency per speaker→listener pair and names kept
+(`dataset/address_names.json`), each split by `needs_context`.
 
 Workflow (add `--set address` for the address set):
 1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` writes `dataset/Manga109/flashback_gold.csv` (or `dataset/address_gold.csv`). An empty cell means "not labelled yet".
@@ -139,7 +147,7 @@ Dịch truyện tranh manga từ tiếng Nhật sang tiếng Việt gặp phải
 Để nhóm chủ động tạo ground-truth đánh giá xưng hô và hồi tưởng mà không phụ thuộc vào AI:
 1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv` (sinh file `dataset/Manga109/flashback_gold.csv`, bộ hồi tưởng 200 trang). Thêm `--set address` cho bộ xưng hô (`dataset/address_gold.csv`). Chi tiết hai bộ ở mục 5 bản tiếng Anh.
 2. **Điền thông tin thẩm định:** Mở file CSV trong Microsoft Excel hoặc Google Sheets để phân chia công việc:
-   - Điền câu dịch tiếng Việt chuẩn (`vi_gold_trans`).
+   - `vi_gold_trans` (câu dịch chuẩn) là **tùy chọn**: không chỉ số nào cần nó, việc chấm điểm dùng tập xưng hô chấp nhận được.
    - Khai báo vai trò người nói (`speaker`), người nghe (`listener`), và cặp xưng hô tiếng Việt chuẩn (`pronoun_pair` ví dụ: `cậu - tớ`, `anh - em`).
    - Đổi `human_verified` thành `TRUE` và ghi tên người duyệt (`annotator`).
 3. **Đồng bộ ngược lại JSON:** Chạy `python tools/manage_benchmark.py --import-csv` để cập nhật tự động vào benchmark JSON.
@@ -167,7 +175,7 @@ streamlit run src/app.py
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
 python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 
-# 3) Unit test 4 tầng + Local AI (127 test, không cần model/mạng)
+# 3) Unit test 4 tầng + Local AI (133 test, không cần model/mạng)
 python3 -m pytest tests/ -q
 ```
 
@@ -232,7 +240,7 @@ dataset/
   Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
   openmantra/, address_gold.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
-tests/                  # 127 test (36 cho Local AI: chạy không cần model)
+tests/                  # 133 test (36 cho Local AI: chạy không cần model)
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
 docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
 docs/local_ai_guide.md    # hướng dẫn Local AI: cài đặt, fallback, LoRA

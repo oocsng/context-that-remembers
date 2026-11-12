@@ -137,6 +137,62 @@ def candidate_reasons(text_ja: str, text_en: str) -> list[str]:
     return reasons
 
 
+def _covering_speaker(box: tuple, old_boxes: list, min_cover: float = 0.7) -> str | None:
+    """Speaker of the old box covering >= min_cover of this box (the 2026 release re-drew boxes)."""
+    area = max(1, (box[2] - box[0]) * (box[3] - box[1]))
+    best, name = 0.0, None
+    for ob, n in old_boxes:
+        w = min(box[2], ob[2]) - max(box[0], ob[0])
+        h = min(box[3], ob[3]) - max(box[1], ob[1])
+        cover = max(0, w) * max(0, h) / area
+        if cover > best:
+            best, name = cover, n
+    return name if best >= min_cover else None
+
+
+def import_manga109dialog(manga109: Path, dialog_dir: Path = DATASET / "Manga109" / "manga109dialog") -> int:
+    """Fill empty speakers in flashback_gold.json from Manga109Dialog (human-annotated, CC BY 4.0).
+
+    Manga109Dialog ids refer to annotations.v2021.12.30; the gold set uses the 2026 release, whose
+    text ids differ. Boxes are matched on page index + exact coordinates, then on identical text.
+    Returns how many bubbles got a speaker.
+    """
+    pages = json.loads(FLASHBACK.read_text(encoding="utf-8"))
+    filled = 0
+    for book in sorted({p["book_title"] for p in pages}):
+        old = ET.parse(manga109 / "annotations.v2021.12.30" / f"{book}.xml").getroot()
+        names = {c.get("id"): c.get("name") for c in old.iter("character")}
+        by_id = {e.get("id"): e for e in old.iter() if e.get("id")}
+        text_page = {t.get("id"): int(pg.get("index")) for pg in old.iter("page") for t in pg.iter("text")}
+        speaker_of = {}  # (page, key) -> character name, key = coordinates or text
+        boxes_on: dict[int, list] = {}  # page -> [(old box, name)] for the overlap fallback
+        for link in ET.parse(dialog_dir / f"{book}.xml").getroot().iter("speaker_to_text"):
+            text, who = by_id.get(link.get("text_id")), by_id.get(link.get("speaker_id"))
+            name = names.get(who.get("character")) if who is not None else None
+            if text is None or not name:
+                continue
+            page = text_page[text.get("id")]
+            box = tuple(int(text.get(k)) for k in ("xmin", "ymin", "xmax", "ymax"))
+            speaker_of[(page, box)] = name
+            speaker_of.setdefault((page, text.text or ""), name)
+            boxes_on.setdefault(page, []).append((box, name))
+        for p in (p for p in pages if p["book_title"] == book):
+            for b in p["bubbles"]:
+                gt = b["pronoun_ground_truth"]
+                if gt["speaker"]:
+                    continue  # never overwrite a label someone already set
+                bb = b["bbox"]
+                box = (bb["x"], bb["y"], bb["x"] + bb["w"], bb["y"] + bb["h"])
+                name = (speaker_of.get((p["page_index"], box)) or speaker_of.get((p["page_index"], b["ja_text"]))
+                        or _covering_speaker(box, boxes_on.get(p["page_index"], [])))
+                if name:
+                    gt["speaker"] = name
+                    b["speaker_source"] = "manga109dialog"
+                    filled += 1
+    _write(FLASHBACK, pages)
+    return filled
+
+
 def build_address() -> list[dict]:
     old = {}
     if ADDRESS.exists():
@@ -159,11 +215,11 @@ def build_address() -> list[dict]:
                      "text_ja": t.get("text_ja", ""), "text_en": t.get("text_en", ""),
                      "candidate": bool(reasons), "candidate_reason": reasons,
                      "gold": dict(ADDRESS_GOLD_FIELDS), "human_verified": False,
-                     "annotator": "", "notes": ""}
+                     "annotator": "", "notes": "", "drafted_by": ""}
                 prev = old.get(bid)
                 if prev:  # keep whatever the team already labelled
-                    for k in ("gold", "human_verified", "annotator", "notes"):
-                        b[k] = prev[k]
+                    for k in ("gold", "human_verified", "annotator", "notes", "drafted_by"):
+                        b[k] = prev.get(k, b[k])
                 bubbles.append(b)
             pages.append({"page_id": f"OM-{title}-{idx:03d}", "book_title": title,
                           "page_index": idx, "image_file": image_file,
@@ -179,7 +235,10 @@ def main() -> None:
                     help="local Manga109 release folder (contains annotations/ and images/)")
     args = ap.parse_args()
     fb = build_flashback(args.manga109)
+    filled = import_manga109dialog(args.manga109)
+    fb = json.loads(FLASHBACK.read_text(encoding="utf-8"))
     ad = build_address()
+    print(f"Manga109Dialog: filled {filled} empty speakers")
     cand = sum(b["candidate"] for p in ad for b in p["bubbles"])
     print(f"flashback_gold.json: {len(fb)} pages, {len({p['book_title'] for p in fb})} series")
     print(f"address_gold.json:   {len(ad)} pages, "

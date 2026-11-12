@@ -1,0 +1,90 @@
+"""Score a system's Vietnamese output against dataset/address_gold.json. No reference translation needed.
+
+Input: a JSON file {bubble_id: vietnamese_line} with the system's output for OpenMantra boxes.
+Metrics (over gold rows that have a speaker; human-verified only unless --include-drafts):
+  address_accuracy  line contains one of the accepted address_terms (rows with a listener)
+  self_accuracy     line contains one of the accepted self_terms (rows that list any)
+  consistency       share of speaker->listener pairs (2+ lines) that always use the same address term
+  names_kept        line keeps an accepted spelling of every name in the Japanese (dataset/address_names.json)
+Each accuracy is also split by needs_context, the subset where the ledger is supposed to help.
+
+Usage: python scripts/score_address.py output.json [--include-drafts] [--json report.json]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+GOLD = ROOT / "dataset" / "address_gold.json"
+NAMES = ROOT / "dataset" / "address_names.json"
+
+
+def find_term(line: str, terms: list[str]) -> str | None:
+    """First accepted term that appears as a whole word (longest first, so 'anh chủ tiệm' beats 'anh')."""
+    for t in sorted(terms, key=len, reverse=True):
+        if re.search(rf"(?<!\w){re.escape(t)}(?!\w)", line, re.IGNORECASE):
+            return t
+    return None
+
+
+def _rate(hits: list[bool]) -> dict:
+    return {"n": len(hits), "accuracy": round(sum(hits) / len(hits), 4) if hits else None}
+
+
+def score(output: dict[str, str], gold_pages: list[dict], names: dict, include_drafts: bool = False) -> dict:
+    rows = [(p["book_title"], b) for p in gold_pages for b in p["bubbles"]
+            if b["candidate"] and b["gold"]["speaker"] and b["bubble_id"] in output
+            and (b["human_verified"] or (include_drafts and b.get("drafted_by")))]
+    addr = {"all": [], "needs_context": [], "no_context": []}
+    selfh = {"all": [], "needs_context": [], "no_context": []}
+    used = defaultdict(list)  # (series, speaker, listener) -> address term found per line
+    for book, b in rows:
+        g, line = b["gold"], output[b["bubble_id"]]
+        part = "needs_context" if g["needs_context"] else "no_context"
+        if g["listener"] and g["address_terms"]:
+            term = find_term(line, g["address_terms"])
+            for k in ("all", part):
+                addr[k].append(term is not None)
+            used[(book, g["speaker"], g["listener"])].append(term)
+        if g["self_terms"]:
+            hit = find_term(line, g["self_terms"]) is not None
+            for k in ("all", part):
+                selfh[k].append(hit)
+    pairs = [terms for terms in used.values() if len(terms) >= 2]
+    consistent = [len(set(t)) == 1 and t[0] is not None for t in pairs]
+    kept = []
+    for book, b in rows:
+        for ja, vi in names.get(book, {}).items():
+            if ja in b["text_ja"]:
+                kept.append(find_term(output[b["bubble_id"]], vi) is not None)
+    return {
+        "rows_scored": len(rows),
+        "address_accuracy": {k: _rate(v) for k, v in addr.items()},
+        "self_accuracy": {k: _rate(v) for k, v in selfh.items()},
+        "consistency": {"pairs": len(pairs), **_rate(consistent)},
+        "names_kept": _rate(kept),
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("output", type=Path, help="JSON {bubble_id: vietnamese_line}")
+    ap.add_argument("--include-drafts", action="store_true",
+                    help="also score AI-drafted rows not yet verified (label the result as such)")
+    ap.add_argument("--json", type=Path, help="also write the report here")
+    args = ap.parse_args()
+    names = {k: v for k, v in json.loads(NAMES.read_text(encoding="utf-8")).items() if not k.startswith("_")}
+    report = score(json.loads(args.output.read_text(encoding="utf-8")),
+                   json.loads(GOLD.read_text(encoding="utf-8")), names, args.include_drafts)
+    report["includes_unverified_drafts"] = args.include_drafts
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    if args.json:
+        args.json.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
