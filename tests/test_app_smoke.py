@@ -1,4 +1,5 @@
 """Smoke tests for the Streamlit app. A stub translator stands in for the model, so no network is used."""
+import re
 import sys
 from pathlib import Path
 import pytest
@@ -34,6 +35,24 @@ def make_app(monkeypatch, build=lambda mode: StubTranslator()):
     return at
 
 
+def translate(at):
+    at.button(key="btn_translate").click().run()
+    return at
+
+
+def test_nothing_is_translated_until_the_translate_button_is_clicked(monkeypatch):
+    at = make_app(monkeypatch).run()
+    assert not at.exception
+    assert at.session_state.runner.results == {}  # first page only previewed
+    assert not at.button(key="btn_translate").disabled
+    at.button(key="btn_next").click().run()
+    assert at.session_state.runner.results == {}  # navigating does not translate
+    translate(at)
+    assert not at.exception
+    assert at.session_state.page_idx in at.session_state.runner.results
+    assert at.run().button(key="btn_translate").disabled  # already translated: nothing left to click
+
+
 def test_chapters_are_the_openmantra_and_benchmark_series_only(monkeypatch):
     at = make_app(monkeypatch).run()
     assert not at.exception
@@ -51,6 +70,9 @@ def test_navigation_and_chapter_switch(monkeypatch):
     next(b for b in at.button if "Trang sau" in b.label).click().run()
     assert not at.exception
     assert at.session_state.page_idx != first
+    assert at.selectbox(key="sel_page").value == at.session_state.page_idx  # the counter follows the button
+    at.button(key="btn_prev").click().run()
+    assert at.selectbox(key="sel_page").value == first
     at.selectbox(key="chapter_select").select(TENCHO).run()
     assert not at.exception
     assert at.session_state.page_idx.startswith("OM-tencho_isoro")
@@ -68,6 +90,7 @@ def test_reader_lock_rebuilds_history_and_clears_on_chapter_switch(monkeypatch):
     at = make_app(monkeypatch).run()
     for _ in range(8):
         at.button(key="btn_next").click().run()
+    translate(at)
     assert not at.exception
     assert at.session_state.page_idx == PAGE9
     previous_runner = at.session_state.runner
@@ -94,6 +117,7 @@ def test_ledger_switch_shows_the_real_baseline_run(monkeypatch):
     at = make_app(monkeypatch).run()
     for _ in range(8):
         at.button(key="btn_next").click().run()
+    translate(at)
     assert not at.exception
     runner, base = at.session_state.runner, at.session_state.base_runner
     assert base.address_mode == "none" and runner.address_mode == "ledger"
@@ -127,7 +151,36 @@ def test_model_error_discards_the_half_built_runners(monkeypatch):
     class Boom(StubTranslator):
         def translate_page(self, *args, **kwargs):
             raise RuntimeError("API down")
-    at = make_app(monkeypatch, lambda mode: Boom()).run()
+    at = translate(make_app(monkeypatch, lambda mode: Boom()).run())
     assert not at.exception
     assert any("API down" in e.value for e in at.error)
     assert at.session_state.runner is None and at.session_state.base_runner is None
+
+
+def test_commentary_is_captions_not_alert_boxes(monkeypatch):
+    at = make_app(monkeypatch).run()
+    assert not at.info  # untranslated preview hint is a caption
+    translate(at)
+    assert not at.exception
+    assert not at.info and not at.success  # scene/prefetch/C0-C1/Tier 4 notes are captions
+    at.checkbox(key="cb_ledger").uncheck().run()
+    assert at.warning  # the no-ledger warning stays a real alert
+
+
+@pytest.mark.parametrize("chapter", [TOJIME, "benchmark"])
+def test_raw_json_is_collapsed(monkeypatch, chapter):
+    at = make_app(monkeypatch).run()
+    if chapter == "benchmark":
+        box = at.sidebar.selectbox(key="chapter_select")
+        box.select(next(o for o in box.options if o.startswith("Benchmark — "))).run()
+    translate(at)
+    assert not at.exception
+    raw = [e for e in at.expander if e.label == "Dữ liệu thô"]
+    assert len(raw) == 1 and len(raw[0].json) == len(at.json) == 1
+
+
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\u25B6\u21A9\u21BA\uFE0F]")
+
+
+def test_app_source_has_no_emoji():
+    assert not EMOJI.findall(Path(APP_PATH).read_text(encoding="utf-8"))

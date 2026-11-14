@@ -11,7 +11,7 @@ import json
 import time
 from pathlib import Path
 
-from .data_model import (Bubble, DialogueUnit, PageInput, PageResult)
+from .data_model import (Bubble, DialogueUnit, PageInput, PageResult, TranslationResult)
 from .guardrails import check_page
 from .mt.translate_mock import MockTranslator
 from .tiers import t1_layout
@@ -44,8 +44,30 @@ def load_annotations(path: str | Path) -> tuple[dict, list[PageInput]]:
             image_file=p["image_file"], image_size=p["image_size"],
             reading_direction=p["reading_direction"],
             bubbles=bubbles, is_flashback_truth=p["is_flashback_truth"],
-            image_half=p.get("image_half")))
+            image_half=p.get("image_half"), frames=p.get("frames", [])))
     return data, pages
+
+
+def _repair_bubble_ids(translations: list, order: list[str]) -> list:
+    """A model can echo a bubble id with a typo; map it back by position, else drop it.
+
+    Models answer in reading order, so an unknown id at position i is the bubble order[i]
+    when that bubble has no answer of its own. Dropped or missing bubbles get an empty line.
+    """
+    known = set(order)
+    answered = {t.bubble_id for t in translations if t.bubble_id in known}
+    fixed = []
+    for i, t in enumerate(translations):
+        if t.bubble_id not in known:
+            if i >= len(order) or order[i] in answered:
+                continue  # cannot place it safely
+            t.bubble_id = order[i]
+            answered.add(t.bubble_id)
+        fixed.append(t)
+    fixed += [TranslationResult(bubble_id=bid, vi_c1="", vi_c0="", chosen_pronouns=None,
+                                source="missing", notes="THIẾU: model không trả về")
+              for bid in order if bid not in answered]
+    return fixed
 
 
 class ChapterRunner:
@@ -234,6 +256,7 @@ class ChapterRunner:
         t0 = time.perf_counter()
         translations = self.translator.translate_page(page, order, assignments,
                                                       self.drpg, pack, decisions=decisions_by_bid)
+        translations = _repair_bubble_ids(translations, order)
         for translation in translations:
             decision = decisions_by_bid[translation.bubble_id]
             translation.scene_label = scene_label

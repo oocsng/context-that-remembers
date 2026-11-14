@@ -37,6 +37,7 @@ class PageInput:
     bubbles: list[Bubble]
     is_flashback_truth: bool = False  # chỉ dùng đánh giá, pipeline không đọc
     image_half: Optional[str] = None  # "R"/"L" nếu trang là một nửa của ảnh trải đôi
+    frames: list = field(default_factory=list)  # khung tranh {x, y, w, h}; rỗng = không có thông tin panel
 
 
 @dataclass
