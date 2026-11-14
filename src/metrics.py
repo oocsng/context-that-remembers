@@ -10,20 +10,20 @@ from .tiers import t1_layout
 
 
 def pronoun_accuracy(translations: list[TranslationResult],
-                     pronoun_tokens: dict[str, list[str]],
-                     which: str = "c1") -> tuple[float, int]:
+                     pronoun_tokens: dict[str, list[str]]) -> tuple[float, int]:
     """Tỉ lệ dùng ĐÚNG cặp xưng hô chốt từ DRPG.
 
     Mẫu số: bóng thoại có cạnh DRPG (có token xưng hô) VÀ bản dịch có dùng
     đại từ ngôi 1/2 — câu tỉnh lược chủ ngữ hợp lệ không bị phạt.
-    which: "c1" (có ngữ cảnh) hoặc "c0" (giả lập không ngữ cảnh).
+    Chỉ đo bản dịch có ngữ cảnh (vi_c1). Baseline không ngữ cảnh là một lần chạy riêng
+    (address_mode="none"), được chấm bằng scripts/score_address.py.
     """
     hit, total = 0, 0
     for t in translations:
         tokens = pronoun_tokens.get(t.bubble_id) or []
         if not tokens:
             continue
-        text = t.vi_c1 if which == "c1" else t.vi_c0
+        text = t.vi_c1
         if any(contains_token(text, tok) for tok in tokens):
             hit += 1
             total += 1
@@ -83,14 +83,12 @@ def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
         naive = t1_layout.naive_order(page.bubbles)
         naive_taus.append(t1_layout.kendall_tau(truth, naive))
 
-    pron_c1_hits, pron_c0_hits, pron_total = 0, 0, 0
+    pron_c1_hits, pron_total = 0, 0
     gr_all, length_all, gloss_all, pron_all = [], [], [], []
     timings: dict[str, list[float]] = {}
     for pid, r in results.items():
-        c1, n1 = pronoun_accuracy(r.translations, r.pronoun_tokens, "c1")
-        c0, n0 = pronoun_accuracy(r.translations, r.pronoun_tokens, "c0")
+        c1, n1 = pronoun_accuracy(r.translations, r.pronoun_tokens)
         pron_c1_hits += c1 * n1
-        pron_c0_hits += c0 * n0
         pron_total += n1
         rates = guardrail_rates(r.guardrails)
         gr_all.append(rates["pass_all"]); length_all.append(rates["length"])
@@ -110,9 +108,7 @@ def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
         },
         "pronoun": {
             "c1_with_context": round(pron_c1_hits / pron_total, 4) if pron_total else None,
-            "c0_no_context_simulated": round(pron_c0_hits / pron_total, 4) if pron_total else None,
             "bubbles_with_drpg_edge": pron_total,
-            "note": "c0 là giả lập trung hòa đại từ trong bản gold — chỉ demo cơ chế, không phải số mô hình thật",
         },
         "guardrails": {
             "pass_all": round(statistics.mean(gr_all), 4) if gr_all else None,

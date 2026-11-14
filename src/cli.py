@@ -132,8 +132,7 @@ def main() -> None:
     print("\n===== TỔNG HỢP =====")
     print(f"Kendall τ (ours) {s['kendall_tau']['mean_ours']} | "
           f"baseline naive {s['kendall_tau']['mean_naive_baseline']}")
-    print(f"Pronoun C1 {s['pronoun']['c1_with_context']} | "
-          f"C0 giả lập {s['pronoun']['c0_no_context_simulated']} "
+    print(f"Pronoun C1 {s['pronoun']['c1_with_context']} "
           f"(trên {s['pronoun']['bubbles_with_drpg_edge']} bóng có cạnh DRPG)")
     print(f"Guardrail pass {s['guardrails']['pass_all']} | "
           f"flashback F1 {s['flashback_detection']['f1']}")

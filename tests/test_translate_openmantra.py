@@ -30,3 +30,22 @@ def test_every_box_gets_a_line_and_speakers_reach_the_pipeline(tmp_path):
 def test_no_speakers_means_no_pairs(tmp_path):
     out = tom.translate(["tencho_isoro"], EchoPairTranslator(), "ledger", "none", tmp_path)
     assert not any(out.values())
+
+
+def test_character_tables_cover_the_speakers():
+    pages = json.loads(tom.GOLD.read_text(encoding="utf-8"))
+    for book in ("tojime_no_siora", "tencho_isoro"):
+        chapter = tom.to_chapter(pages, book, "gold")
+        ids = {e["id"] for e in chapter["entities"]}
+        assert chapter["relations"]
+        for rel in chapter["relations"]:
+            assert rel["speaker"] in ids and rel["addressee"] in ids
+            assert rel["self"] and rel["target"]
+        speakers = {b["gold"]["speaker"] for p in pages if p["book_title"] == book
+                    for b in p["bubbles"] if b["human_verified"] and b["gold"]["speaker"]}
+        assert speakers <= ids
+
+
+def test_table_makes_the_ledger_pick_a_pair_the_baseline_cannot(tmp_path):
+    ledger = tom.translate(["tojime_no_siora"], EchoPairTranslator(), "ledger", "gold", tmp_path)
+    assert "em - chị" in ledger.values() and "chị - em" in ledger.values()

@@ -107,7 +107,7 @@ Scoring (no reference translation needed):
 1. Translate the address set with the pipeline: `python scripts/translate_openmantra.py --mode live --out results/om_ledger.json`, and the context-free baseline with `--address-mode none --out results/om_none.json`. `--mode local` uses the Local AI gateway.
 2. Score each: `python scripts/score_address.py results/om_ledger.json` (add `--include-drafts` for a preview on unverified rows). It reports address-term accuracy, self-term accuracy, consistency per speaker→listener pair and names kept (`dataset/openmantra/address_names.json`), each split by `needs_context`.
 
-The pipeline takes who speaks to whom as input, so `translate_openmantra.py` feeds the labelled speaker and listener (`--speakers gold`). Report this as an **oracle-speaker** setting: it measures the choice of Vietnamese pair once the speakers are known. The ledger also needs each series' **character table** (who is older, family, teacher/student...), the proposal's fourth input; without one it falls back to the peer pair "tớ - cậu" for almost everyone.
+The pipeline takes who speaks to whom as input, so `translate_openmantra.py` feeds the labelled speaker and listener (`--speakers gold`). Report this as an **oracle-speaker** setting: it measures the choice of Vietnamese pair once the speakers are known. The ledger also needs each series' **character table** (who is older, family, teacher/student...), the proposal's fourth input; without one it falls back to the peer pair "tớ - cậu" for almost everyone. `dataset/openmantra/characters.json` holds the tables for `tojime_no_siora` and `tencho_isoro` (the other three series have none): each character's facts plus one Vietnamese pair per speaker-to-listener pair. They were drafted by an AI from the English text and the page art, not copied from `address_gold`, and must be checked by the person who labelled the series (Khoa for tojime, Huy for tencho). The drafter and the checkers have all seen the labels, so report the table as team-written, not independent. `--address-mode none` ignores the table.
 
 Workflow (add `--set address` for the address set):
 1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` writes `dataset/Manga109/flashback_gold.csv` (or `dataset/openmantra/address_gold.csv`). An empty cell means "not labelled yet".
@@ -241,7 +241,7 @@ sẵn trong `dataset/`.
 ```bash
 pip install -r requirements.txt
 
-# 1) UI demo (khuyên dùng khi bảo vệ: không cần mạng)
+# 1) UI demo: dịch bằng mô hình thật (Remote API hoặc Local), cần cấu hình .env, xem bên dưới
 streamlit run src/app.py
 
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
@@ -251,23 +251,24 @@ python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 python3 -m pytest tests/ -q
 ```
 
-### Demo nhanh: bật/tắt quản lý ngữ cảnh
+### Demo thật: có ledger vs không ledger
+
+Demo không còn chế độ offline hay bản dịch giả lập. Mọi dòng tiếng Việt do một mô hình thật tạo ra, và mỗi trang được dịch **hai lần** bằng cùng mô hình: có ledger (bảng nhân vật + ngữ cảnh 4 tầng) và không có ledger (`address_mode="none"`, baseline thật).
+
+```bash
+cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_API_MODEL
+                           # Local: chạy `python3 -m src.localai` (docs/local_ai_guide.md)
+streamlit run src/app.py   # chọn mô hình ở thanh bên (Remote API hoặc Local model)
+```
 
 Trên Windows nếu lệnh `streamlit` không nhận: `py -m pip install -r requirements.txt` rồi `py -m streamlit run src/app.py`.
 
-1. Thanh bên, mục "Chọn chương": chọn **Demo dựng tay — Kenta**.
-2. Bấm "Trang sau" tới trang **D-06** (Kenta gặp lại Ryo sau cảnh hồi tưởng).
-3. Bật/tắt **Quản lý ngữ cảnh (ledger)** ở thanh bên:
-   - Bật: "Anh Ryo, lâu rồi không gặp." kèm cặp xưng hô, nhãn cảnh và `[Needs Review]` khi không chắc.
-   - Tắt: "bạn Ryo, lâu rồi không gặp." Mọi câu về "tôi - bạn", ẩn nhãn cảnh. Đây là baseline C0 **giả lập**, không phải mô hình dịch thật.
-4. Tab "C0 vs C1" xếp hai bản cạnh nhau và đánh dấu câu lệch. Số liệu ablation: `python scripts/address_flashback_eval.py`.
+1. Mục "Chọn chương" có 7 bộ: **OpenMantra — tojime_no_siora**, **OpenMantra — tencho_isoro** (đo xưng hô, có bảng nhân vật) và 5 bộ **Benchmark** của Manga109 (đo hồi tưởng).
+2. Bấm "▶ Chạy cả bộ" để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang). Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
+3. Tick/bỏ tick **Xem kết quả CÓ ledger** để xem hai lần chạy; tab "C0 vs C1" xếp hai bản cạnh nhau.
+4. Tab "Số liệu": OpenMantra hiện độ chính xác địa chỉ/tự xưng, độ nhất quán và tên riêng của hai lần chạy (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra); Manga109 hiện precision/recall/F1 hồi tưởng.
 
-### Chế độ Live API (tùy chọn)
-
-```bash
-cp .env.example .env   # điền MVP_API_BASE / MVP_API_KEY / MVP_API_MODEL
-streamlit run src/app.py   # chọn "Live API" ở thanh bên
-```
+Giới hạn cần nêu khi báo cáo: người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 chưa có người nói nên không đo xưng hô.
 
 ### Local AI: dịch trên máy, chỉ fallback API ngoài khi rớt cổng chất lượng
 
