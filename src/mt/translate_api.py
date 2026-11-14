@@ -114,7 +114,7 @@ class ApiTranslator:
         if not (self.base and self.key):
             raise RuntimeError(
                 "Chưa cấu hình MVP_API_BASE / MVP_API_KEY trong .env — "
-                "chạy chế độ offline hoặc tạo .env theo .env.example")
+                "điền các biến đó theo .env.example, hoặc chọn \"Local model\" ở thanh bên")
 
     def translate_page(self, page: PageInput, order: list[str],
                        assignments: list[SpeakerAssignment],
@@ -134,21 +134,20 @@ class ApiTranslator:
         content = resp.json()["choices"][0]["message"]["content"]
         parsed = json.loads(_extract_json(content))
 
-        gold = {b.bubble_id: b.text_vi_gold or "" for b in page.bubbles}
         results = []
         for item in parsed:
             bid = item["bubble_id"]
             results.append(TranslationResult(
                 bubble_id=bid,
                 vi_c1=item.get("translation_vi", "").strip(),
-                vi_c0=gold.get(bid, ""),  # gold chỉ làm mốc đối chiếu, không phải C0 thật
+                vi_c0="",  # C0 thật là lần chạy riêng với address_mode="none", không lấy từ gold
                 chosen_pronouns=item.get("chosen_pronouns"),
                 source=self.source, notes=item.get("notes", "")))
         # Bong bóng nào model bỏ sót thì đánh dấu lỗi.
         missing = [bid for bid in order if bid not in {r.bubble_id for r in results}]
         for bid in missing:
             results.append(TranslationResult(
-                bubble_id=bid, vi_c1="", vi_c0=gold.get(bid, ""),
+                bubble_id=bid, vi_c1="", vi_c0="",
                 chosen_pronouns=None, source=self.source,
                 notes="THIẾU: model không trả về"))
         return results

@@ -6,15 +6,33 @@ chỉ có chữ Nhật, tọa độ và nhãn flashback. Đọc lại file mỗi
 from __future__ import annotations
 
 import json
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
+XML_DIR = Path(__file__).resolve().parent.parent / "dataset" / "Manga109" / "annotations"
 
-def _page(p: dict) -> dict:
+
+def _frames(book: str) -> dict[int, list[dict]]:
+    """Khung tranh theo trang từ XML Manga109 (cùng hệ tọa độ trang đôi với bóng thoại)."""
+    path = XML_DIR / f"{book}.xml"
+    if not path.exists():
+        return {}
+    out = {}
+    for page in ET.parse(path).getroot().iter("page"):
+        out[int(page.get("index"))] = [
+            {"x": int(f.get("xmin")), "y": int(f.get("ymin")),
+             "w": int(f.get("xmax")) - int(f.get("xmin")), "h": int(f.get("ymax")) - int(f.get("ymin"))}
+            for f in page.iter("frame")]
+    return out
+
+
+def _page(p: dict, frames: list[dict]) -> dict:
     return {
         "page_id": p["page_id"], "source_title": p["book_title"],
         "image_file": p["image_file"], "image_size": p["image_size"],
         "reading_direction": p["reading_direction"], "is_flashback_truth": p["is_flashback"],
+        "frames": frames,
         "bubbles": [{
             "bubble_id": b["bubble_id"], "reading_order_truth": b["reading_order"],
             "bbox": b["bbox"], "ja": b["ja_text"], "vi_gold": b["vi_gold_trans"],
@@ -33,8 +51,10 @@ def export_series(gt_path: str | Path, out_dir: str | Path) -> dict[str, Path]:
     paths: dict[str, Path] = {}
     for book, pages in sorted(by_book.items()):
         pages.sort(key=lambda p: p["page_index"])
+        frames = _frames(book)
         data = {"chapter_id": book, "sequence": [p["page_id"] for p in pages],
-                "entities": [], "relations": [], "glossary": {}, "pages": [_page(p) for p in pages]}
+                "entities": [], "relations": [], "glossary": {},
+                "pages": [_page(p, frames.get(p["page_index"], [])) for p in pages]}
         paths[book] = out_dir / f"{book}.json"
         paths[book].write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return paths

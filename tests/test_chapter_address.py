@@ -152,3 +152,18 @@ def test_c0_does_not_read_pairs(monkeypatch):
     assert all(d["relation"] is None for d in dialogues)
     CaptureTranslator().translate_page(runner.pages[0], result.order, result.speakers,
                                        runner.drpg, result.context_pack, decisions=decisions)
+
+
+def test_typo_in_model_bubble_id_is_mapped_back_by_position():
+    from src.chapter import _repair_bubble_ids
+    from src.data_model import TranslationResult
+
+    def tr(bid):
+        return TranslationResult(bubble_id=bid, vi_c1=bid, vi_c0="", chosen_pronouns=None, source="api")
+
+    order = ["tojime_no_siora-001-01", "tojime_no_siora-001-02"]
+    out = _repair_bubble_ids([tr("tojime_no_siora-001-01"), tr("tojime_no_sora-001-02")], order)
+    assert [t.bubble_id for t in out] == order
+    assert out[1].vi_c1 == "tojime_no_sora-001-02"            # the translation itself is kept
+    out = _repair_bubble_ids([tr("garbage")], ["a", "b"])        # nothing placeable is lost silently
+    assert [t.bubble_id for t in out] == ["a", "b"] and out[1].notes.startswith("THIẾU")

@@ -1,13 +1,17 @@
 """Streamlit UI — demo MVP "Smart Manga Reading Assistant" (Plan C).
 
 Chạy:  streamlit run src/app.py
-Hai chế độ:
-  - Offline-deterministic (mặc định): chạy không cần mạng — an toàn khi bảo vệ.
-  - Live API: cần .env cấu hình MVP_API_BASE/KEY/MODEL; lỗi mạng sẽ fallback offline.
+Mọi bản dịch đều do mô hình thật tạo ra (không có chế độ offline/giả lập):
+  - Remote API: cần .env với MVP_API_BASE / MVP_API_KEY / MVP_API_MODEL.
+  - Local model: qua Local AI Gateway (python3 -m src.localai), xem docs/local_ai_guide.md.
+Mỗi trang được dịch hai lần: có ledger (đầy đủ ngữ cảnh) và không có ledger (baseline thật,
+address_mode="none"). Câu trả lời của mô hình được lưu cache trên đĩa (results/cache).
+Người nói/người nghe lấy từ nhãn đã kiểm tra (oracle) và chữ/hộp thoại từ annotation (không chạy OCR).
 """
 from __future__ import annotations
 
 import io
+import json
 from pathlib import Path
 import sys
 
@@ -18,52 +22,62 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st
 
+from scripts.score_address import score as score_address
 from src.benchmark_chapters import export_series
 from src.chapter import ChapterRunner
+from src.cli import build_translator
+from src.localai.config import load_dotenv
 from src.metrics import summarize_run
+from src.mt.cache import CachingTranslator
+from src.openmantra import GOLD as OPENMANTRA_GOLD, NAMES as OPENMANTRA_NAMES, export_chapters
 from src.page_image import open_page_image
 
 IMG_DIR = ROOT / "dataset"
-CHAPTERS = {
-    "Manga109 — Uchi no Nyan's Diary": ROOT / "dataset" / "Manga109" / "annotations_mvp.json",
-    "Demo dựng tay — Kenta (flashback/xưng hô)": ROOT / "dataset" / "demo_flashback" / "annotations.json",
-}
+CACHE_DIR = ROOT / "results" / "cache"
+load_dotenv(ROOT / ".env")
 
-st.set_page_config(page_title="MVP — Manga Ja→Vi 4 tầng", page_icon="📚",
-                   layout="wide")
+st.set_page_config(page_title="MVP — Manga Ja→Vi 4 tầng", layout="wide")
 
 
 @st.cache_resource(show_spinner=False)
-def benchmark_chapters() -> dict:
-    return export_series(ROOT / "dataset" / "Manga109" / "flashback_gold.json", ROOT / "results" / "benchmark_series")
+def all_chapters() -> dict:
+    """2 bộ OpenMantra (đo xưng hô) + 5 bộ Manga109 (đo hồi tưởng), dựng từ nhãn đã kiểm tra."""
+    chapters = {f"OpenMantra — {book}": path
+                for book, path in export_chapters(ROOT / "results" / "openmantra_chapters").items()}
+    chapters.update({f"Benchmark — {book}": path for book, path in
+                     export_series(ROOT / "dataset" / "Manga109" / "flashback_gold.json",
+                                   ROOT / "results" / "benchmark_series").items()})
+    return chapters
 
 
-CHAPTERS.update({f"Benchmark — {book}": path for book, path in benchmark_chapters().items()})
+@st.cache_data(show_spinner=False)
+def openmantra_gold() -> tuple[list, dict]:
+    return (json.loads(OPENMANTRA_GOLD.read_text(encoding="utf-8")),
+            json.loads(OPENMANTRA_NAMES.read_text(encoding="utf-8")))
+
+
+CHAPTERS = all_chapters()
 
 # ----------------------------- Trạng thái phiên -----------------------------
-if "runner" not in st.session_state:
-    st.session_state.runner = None
-if "history" not in st.session_state:
-    st.session_state.history: list[str] = []
-if "locks" not in st.session_state:
-    st.session_state.locks: dict[tuple[str, str, str], tuple[str, str]] = {}
-if "current_chapter" not in st.session_state:
-    st.session_state.current_chapter = list(CHAPTERS.keys())[0]
+for key, default in (("runner", None), ("base_runner", None), ("history", []), ("locks", {}),
+                     ("translator", None), ("run_all", False),
+                     ("current_chapter", list(CHAPTERS.keys())[0])):
+    if key not in st.session_state:
+        st.session_state[key] = default
 
 
-def make_runner(mode: str, k: int, grace: int, timeline_gate: bool, theta: float, ann_path: Path) -> ChapterRunner:
-    if mode == "live":
-        try:
-            from src.mt.translate_api import ApiTranslator
-            translator = ApiTranslator()
-        except Exception as e:  # noqa: BLE001
-            st.warning(f"Không dựng được API translator ({e}) — fallback offline.")
-            translator = None
-    else:
-        translator = None
-    if translator is None:
-        from src.mt.translate_mock import MockTranslator
-        translator = MockTranslator()
+def get_translator(mode: str, use_cache: bool):
+    """Mô hình thật (Remote API hoặc Local) — thiếu cấu hình thì báo lỗi rõ ràng, không giả lập."""
+    cfg = (mode, use_cache)
+    if st.session_state.get("translator_cfg") != cfg:
+        translator = build_translator(mode)
+        st.session_state.translator = CachingTranslator(translator, CACHE_DIR) if use_cache else translator
+        st.session_state.translator_cfg = cfg
+    return st.session_state.translator
+
+
+def make_runner(translator, address_mode: str, k: int, grace: int, timeline_gate: bool, theta: float,
+                ann_path: Path) -> ChapterRunner:
     r = ChapterRunner(
         annotations_path=ann_path,
         image_dir=IMG_DIR,
@@ -72,15 +86,16 @@ def make_runner(mode: str, k: int, grace: int, timeline_gate: bool, theta: float
         timeline_gate=timeline_gate,
         theta=theta,
         translator=translator,
+        address_mode=address_mode,
     )
-    r._ann_path = str(ann_path)
+    r._cfg = (str(ann_path), address_mode, k, grace, timeline_gate, theta, id(translator))
     return r
 
 
 # ----------------------------- Thanh bên -------------------------------------
 with st.sidebar:
-    st.title("📚 MVP 4 tầng")
-    st.caption("Generation of Miracles — CSC10014 · demo mô phỏng Plan C")
+    st.title("MVP 4 tầng")
+    st.caption("Generation of Miracles — CSC10014 · demo Plan C")
 
     chapter_choice = st.selectbox(
         "Chọn chương",
@@ -101,20 +116,29 @@ with st.sidebar:
             del st.session_state.sel_page
         st.session_state.locks = {}
         st.session_state.runner = None
+        st.session_state.base_runner = None
 
-    mode = st.radio("Chế độ dịch", ["Offline-deterministic", "Live API (cần .env)"],
-                    help="Offline dùng bản dịch gold chuẩn bị sẵn; Live gọi API tương thích OpenAI.")
-    ledger_on = st.checkbox("Quản lý ngữ cảnh (ledger)", value=True, key="cb_ledger",
-                            help="Tắt = giả lập dịch từng câu không biết ai nói với ai, thời điểm nào "
-                                 "(baseline C0 giả lập, không phải mô hình thật). Bật/tắt không làm mất tiến trình đọc.")
+    mode = st.radio("Mô hình dịch", ["Remote API (cần .env)", "Local model (Local AI gateway)"],
+                    help="Cả hai đều là mô hình thật. Remote: MVP_API_* trong .env. "
+                         "Local: python3 -m src.localai (docs/local_ai_guide.md).")
+    use_cache = st.checkbox("Cache câu trả lời của mô hình", value=True, key="cb_cache",
+                            help="Lưu mỗi câu trả lời vào results/cache; chạy lại cùng ngữ cảnh thì không gọi lại mô hình.")
+    ledger_on = st.checkbox("Xem kết quả CÓ ledger", value=True, key="cb_ledger",
+                            help="Cả hai lần chạy đều là mô hình thật. Bỏ chọn = xem lần chạy không có ledger "
+                                 "(không biết ai nói với ai, thời điểm nào). Không làm mất tiến trình đọc.")
     timeline_gate = st.checkbox("Timeline gate (cô lập hồi tưởng)", value=True, key="cb_timeline_gate")
     theta = st.slider("θ — ngưỡng tin cậy xưng hô", 0.5, 0.9, 0.7, step=0.05, key="slider_theta")
     k = st.slider("k — kích thước FIFO Tier 4 (đơn vị nội dung)", 4, 40, 12,
                   help="Chưa chốt giá trị tối ưu — tham số để quét thực nghiệm (proposal 4.4).")
     grace = st.slider("Số trang làm mượt trước khi thoát flashback", 1, 4, 2)
 
-    if st.button("↺ Reset phiên đọc", width="stretch"):
+    if st.button("Chạy cả bộ (điền cache)", width="stretch", key="btn_run_all"):
+        st.session_state.run_all = True
+        st.rerun()
+
+    if st.button("Reset phiên đọc", width="stretch"):
         st.session_state.runner = None
+        st.session_state.base_runner = None
         st.session_state.history = []
         st.session_state.locks = {}
         if "page_idx" in st.session_state:
@@ -126,31 +150,28 @@ with st.sidebar:
     st.divider()
 
 
-runner = st.session_state.runner
-need_new = (
-    runner is None
-    or getattr(runner, "_ann_path", None) != str(ann_path)
-    or runner.k != k
-    or runner.exit_grace != grace
-    or runner.timeline_gate != timeline_gate
-    or runner.theta != theta
-)
-if need_new:
-    runner = make_runner("live" if mode.startswith("Live") else "offline",
-                         k, grace, timeline_gate, theta, ann_path)
-    # Re-apply reader locks
+runner, base_runner = st.session_state.runner, st.session_state.base_runner
+mode_key = "live" if mode.startswith("Remote") else "local"
+try:
+    translator = get_translator(mode_key, use_cache)
+except RuntimeError as e:  # thiếu cấu hình mô hình: báo rõ, không giả lập
+    st.error(f"Không dùng được mô hình đã chọn: {e}")
+    st.stop()
+cfg = (str(ann_path), "ledger", k, grace, timeline_gate, theta, id(translator))
+if runner is None or base_runner is None or runner._cfg != cfg:
+    runner = make_runner(translator, "ledger", k, grace, timeline_gate, theta, ann_path)
+    base_runner = make_runner(translator, "none", k, grace, timeline_gate, theta, ann_path)
+    # Re-apply reader locks (chỉ có nghĩa với lần chạy có ledger)
     for (spk, adr, sc), (s_p, t_p) in st.session_state.locks.items():
         runner.lock_pair(spk, adr, s_p, t_p, time_scope=sc)
-    # Replay history, skipping page ids not in runner.page_by_id
-    for pid in st.session_state.history:
-        if pid in runner.page_by_id:
-            runner.process_page(pid)
-    st.session_state.runner = runner
+    st.session_state.runner, st.session_state.base_runner = runner, base_runner
 
 # Dựng runner trước để biểu mẫu khóa có thực thể ngay lần tải đầu.
 with st.sidebar:
+    st.caption(f"Chạy cả bộ ≈ {2 * len(runner.sequence)} lần gọi mô hình "
+               "(có ledger + không ledger; câu trả lời đã cache thì không gọi lại).")
     # Expander: Khóa xưng hô (reader lock)
-    with st.expander("🔒 Khoá xưng hô (reader lock)"):
+    with st.expander("Khoá xưng hô (reader lock)"):
         active_runner = st.session_state.runner
         node_ids = list(active_runner.drpg.nodes.keys()) if active_runner else []
         if node_ids:
@@ -173,8 +194,9 @@ with st.sidebar:
 
     st.divider()
     st.markdown(
-        "**Minh bạch:** Tier 1–2 dùng annotation thay mô hình CV; trọng tâm AI "
-        "nằm ở Tier 3–4 + prompt dịch. Chi tiết: `docs/mvp_finetune_log.md`.")
+        "**Minh bạch:** chữ, hộp thoại và người nói/người nghe lấy từ annotation đã kiểm tra "
+        "(không chạy OCR hay mô hình nhận diện); bản dịch do mô hình thật tạo ra. "
+        "Chi tiết: `docs/mvp_finetune_log.md`.")
 
 st.title("Smart Manga Reading Assistant — MVP")
 st.caption("Pipeline: Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng "
@@ -187,12 +209,12 @@ if st.session_state.get("page_idx") not in seq:
 cur_idx = seq.index(st.session_state.page_idx)
 c_prev, c_sel, c_next = st.columns([1, 3, 1])
 with c_prev:
-    if st.button("⏮ Trang trước", disabled=cur_idx == 0, width="stretch", key="btn_prev"):
-        st.session_state.page_idx = seq[cur_idx - 1]
+    if st.button("Trang trước", disabled=cur_idx == 0, width="stretch", key="btn_prev"):
+        st.session_state.page_idx = st.session_state.sel_page = seq[cur_idx - 1]  # the keyed selectbox keeps its own state
         st.rerun()
 with c_next:
-    if st.button("Trang sau ⏭", disabled=cur_idx >= len(seq) - 1, width="stretch", key="btn_next"):
-        st.session_state.page_idx = seq[cur_idx + 1]
+    if st.button("Trang sau", disabled=cur_idx >= len(seq) - 1, width="stretch", key="btn_next"):
+        st.session_state.page_idx = st.session_state.sel_page = seq[cur_idx + 1]  # the keyed selectbox keeps its own state
         st.rerun()
 with c_sel:
     st.selectbox("Trang", seq, index=cur_idx,
@@ -202,36 +224,71 @@ with c_sel:
                      st.session_state.get("sel_page", seq[0])),
                  key="sel_page")
 page_id = st.session_state.page_idx
+page = runner.page_by_id[page_id]
+translate_clicked = st.button("Dịch trang này", type="primary", key="btn_translate",
+                              disabled=page_id in runner.results)
 
-# Xử lý tuần tự tới trang được chọn (đảm bảo ngữ cảnh tích lũy đúng thứ tự).
-target_idx = seq.index(page_id)
-for pid in seq[:target_idx + 1]:
-    if pid not in runner.results:
+# Chỉ gọi mô hình khi người đọc bấm Dịch (hoặc Chạy cả bộ), hoặc để phát lại phần đã dịch trước đó
+# (runner dựng lại sau khi đổi cấu hình). Chưa dịch thì xem trước trang gốc.
+history_max = max((seq.index(p) for p in st.session_state.history if p in seq), default=-1)
+if not (translate_clicked or st.session_state.run_all or seq.index(page_id) <= history_max):
+    left, right = st.columns([1.05, 1])
+    with left:
+        try:
+            st.image(open_page_image(IMG_DIR, page), caption=f"{page.page_id} — trang gốc",
+                     width="stretch")
+        except FileNotFoundError:
+            st.warning(f"Không thấy ảnh {page.image_file}")
+    with right:
+        st.markdown(f"**{page.source_title}**")
+        for b in page.bubbles:
+            st.markdown(b.text_ja)
+        st.caption("Bấm **Dịch trang này** để dịch (các trang trước đó cũng được dịch theo thứ tự để giữ ngữ cảnh).")
+    st.stop()
+
+# Xử lý tuần tự tới trang được chọn (đảm bảo ngữ cảnh tích lũy đúng thứ tự); mỗi trang chạy
+# cả lần có ledger lẫn lần không ledger, cùng một mô hình thật.
+upto = len(seq) - 1 if st.session_state.run_all else max(seq.index(page_id), history_max)
+todo = [pid for pid in seq[:upto + 1] if pid not in runner.results]
+progress = st.progress(0.0, text="Đang dịch...") if len(todo) > 1 else None
+try:
+    for i, pid in enumerate(todo):
         runner.process_page(pid)
+        base_runner.process_page(pid)
         if pid not in st.session_state.history:
             st.session_state.history.append(pid)
+        if progress:
+            progress.progress((i + 1) / len(todo), text=f"Đã dịch {i + 1}/{len(todo)} trang ({pid})")
+except Exception as e:  # noqa: BLE001 — lỗi mô hình/mạng: bỏ runner dở dang, lần sau phát lại từ cache
+    st.session_state.runner = st.session_state.base_runner = None
+    st.session_state.run_all = False
+    st.error(f"Lỗi khi dịch trang {pid}: {e}")
+    st.stop()
+st.session_state.run_all = False
+if progress:
+    progress.empty()
 
 result = runner.results[page_id]
-page = runner.page_by_id[page_id]
+base_result = base_runner.results[page_id]
 prefetched = runner.prefetch(page_id)
 
-tabs = st.tabs(["📖 Đọc truyện", "🗂 Bốn tầng ngữ cảnh", "⚖️ C0 vs C1", "📊 Số liệu"])
+tabs = st.tabs(["Đọc truyện", "Bốn tầng ngữ cảnh", "C0 vs C1", "Số liệu"])
 
 # ----------------------------- Tab đọc truyện ---------------------------------
 with tabs[0]:
     badge_map = {
         "present": "present",
-        "flashback": "🕰 flashback",
-        "return": "↩ return to present",
+        "flashback": "flashback",
+        "return": "return to present",
     }
     badge_text = badge_map.get(result.scene_label, result.scene_label)
     if not ledger_on:
-        st.warning("Ledger **TẮT** — mô phỏng dịch từng câu: không biết ai nói với ai, không biết hiện tại hay "
-                   "hồi tưởng. (C0 giả lập, không phải mô hình dịch thật.)")
+        st.warning("Đang xem lần chạy **KHÔNG có ledger** — cùng mô hình thật, nhưng mỗi câu được dịch khi "
+                   "không biết ai nói với ai, hiện tại hay hồi tưởng, và không có ngữ cảnh các trang trước.")
     elif result.scene_label == "flashback":
-        st.info(f"Cảnh hiện tại: **{badge_text}** — Ngữ cảnh DRPG đã đóng băng (không ghi đè quan hệ hiện tại).")
+        st.caption(f"Cảnh hiện tại: **{badge_text}** — Ngữ cảnh DRPG đã đóng băng (không ghi đè quan hệ hiện tại).")
     elif result.scene_label == "return":
-        st.success(f"Cảnh hiện tại: **{badge_text}** — Thoát hồi tưởng, khôi phục sổ hiện tại và xả bộ đệm hồi tưởng.")
+        st.caption(f"Cảnh hiện tại: **{badge_text}** — Thoát hồi tưởng, khôi phục sổ hiện tại và xả bộ đệm hồi tưởng.")
     else:
         st.caption(f"Cảnh hiện tại: `{badge_text}`")
 
@@ -256,6 +313,7 @@ with tabs[0]:
             for i, spk in enumerate(speakers_seen):
                 speaker_colors[spk] = palette[i % len(palette)]
             order_index = {bid: i + 1 for i, bid in enumerate(result.order)}
+            font = ImageFont.load_default(size=22)
             for b in page.bubbles:
                 color = speaker_colors.get(
                     next((a.speaker for a in result.speakers
@@ -263,11 +321,6 @@ with tabs[0]:
                 draw.rectangle([b.x, b.y, b.x + b.w, b.y + b.h], outline=color, width=3)
                 tag = str(order_index.get(b.bubble_id, "?"))
                 xr = b.x + b.w
-                try:
-                    font = ImageFont.truetype(
-                        "/System/Library/Fonts/Supplemental/Arial Bold.ttf", 22)
-                except OSError:
-                    font = ImageFont.load_default()
                 draw.text((xr - 20, b.y + 2), tag, fill=color, font=font)
             st.image(img, caption=f"{page.page_id} — số thứ tự = thứ tự đọc Tier 1 "
                                   f"(màu = người nói)", width="stretch")
@@ -281,6 +334,7 @@ with tabs[0]:
         assign = {a.bubble_id: a for a in result.speakers}
         guard = {g.bubble_id: g for g in result.guardrails}
         trans = {t.bubble_id: t for t in result.translations}
+        base_trans = {t.bubble_id: t for t in base_result.translations}
         for i, bid in enumerate(result.order, 1):
             b = next(x for x in page.bubbles if x.bubble_id == bid)
             a = assign.get(bid)
@@ -291,23 +345,23 @@ with tabs[0]:
             adr = (a.addressee or "?") if a else "?"
             spk_vi = runner.drpg.nodes[spk].name_vi if spk in runner.drpg.nodes else spk
             adr_vi = runner.drpg.nodes[adr].name_vi if adr in runner.drpg.nodes else adr
-            icon = "✅" if g and g.ok else "⚠️"
             pair_text = d.pair_text() if d and d.pair else "—"
             src_text = f", nguồn: {d.source}" if d and d.source else ""
             if ledger_on:
-                st.markdown(f"**{i}. {spk_vi} → {adr_vi} · Cặp: `{pair_text}`{src_text}** {icon}")
+                st.markdown(f"**{i}. {spk_vi} → {adr_vi} · Cặp: `{pair_text}`{src_text}**")
             else:
                 st.markdown(f"**{i}.**")
-            st.markdown(f"🇯🇵 {b.text_ja}")
+            st.caption(b.text_ja)
             if not ledger_on:
-                display_line = t.vi_c0 if t else "…"
+                bt = base_trans.get(bid)
+                display_line = bt.vi_c1 if bt else "…"
             else:
                 display_line = t.display_line if t and hasattr(t, "display_line") else (t.vi_c1 if t else "…")
-            st.markdown(f"🇻🇳 {display_line}")
-            if ledger_on and g and g.warnings:
-                st.caption(" · ".join(g.warnings))
+            st.markdown(display_line)
+            if ledger_on and g and (g.warnings or not g.ok):
+                st.caption("Guardrail: " + (" · ".join(g.warnings) or "không đạt"))
         if prefetched:
-            st.success(f"⚡ Prefetch: đã nạp trước Tier 1–2 cho trang **{prefetched}** "
+            st.caption(f"Prefetch: đã nạp trước Tier 1–2 cho trang **{prefetched}** "
                        "(Bước 9 — độ trễ lật trang ≈ 0 với phần tiền xử lý).")
 
 # ----------------------------- Tab 4 tầng --------------------------------------
@@ -367,27 +421,29 @@ with tabs[1]:
 
     st.subheader("Tier 4 — FIFO, tóm tắt, gói ngữ cảnh")
     st.write(f"k = **{runner.k}** · trong bộ đệm: **{len(runner.tier4.buffer)}** đơn vị")
-    st.markdown("**Tệp tóm tắt dài hạn** (nén từ các đơn vị bị đẩy ra FIFO):")
-    st.info(runner.tier4.summary or "(chưa có — chưa từng đầy FIFO)")
+    st.markdown("**Tệp tóm tắt dài hạn** (nén từ các đơn vị bị đẩy ra FIFO; tóm tắt trích xuất theo quy tắc, "
+                "không dùng LLM):")
+    st.caption(runner.tier4.summary or "(chưa có — chưa từng đầy FIFO)")
     st.markdown("**Gói ngữ cảnh đưa vào prompt dịch** (trang này):")
     st.code(pack.render_prompt_block() if pack else "", language="markdown")
 
 # ----------------------------- Tab C0/C1 ---------------------------------------
 with tabs[2]:
-    st.warning("⚠️ C0 dưới đây là **giả lập** (trung hòa đại từ trong bản gold thành "
-               "tôi/bạn) chỉ để minh họa vai trò của DRPG + guardrail. Số C0/C1 của "
-               "mô hình thật nằm trong thí điểm Qwen2.5-1.5B (Bảng 6, proposal) và "
-               "chế độ Live API.")
+    st.caption("Cả hai cột đều là bản dịch thật của cùng một mô hình. C1 = có ledger + ngữ cảnh 4 tầng; "
+            "C0 = lần chạy riêng không có ledger, không biết người nói/người nghe/thời điểm.")
     rows = []
+    c0_by_bid = {t.bubble_id: t for t in base_result.translations}
     for bid in result.order:
         b = next(x for x in page.bubbles if x.bubble_id == bid)
         t = next((x for x in result.translations if x.bubble_id == bid), None)
         if not t:
             continue
+        c0 = c0_by_bid.get(bid)
+        c0_line = c0.vi_c1 if c0 else ""
         toks = result.pronoun_tokens.get(bid)
-        diff = "🟥 lệch" if t.vi_c0 != t.vi_c1 else ""
-        rows.append({"bóng": bid, "Nhật": b.text_ja[:40], "C1 (có ngữ cảnh)": t.vi_c1,
-                     "C0 (giả lập)": t.vi_c0, "cặp chốt": " / ".join(toks) if toks else "—",
+        diff = "lệch" if c0_line != t.vi_c1 else ""
+        rows.append({"bóng": bid, "Nhật": b.text_ja[:40], "C1 (có ledger)": t.vi_c1,
+                     "C0 (không ledger)": c0_line, "cặp chốt": " / ".join(toks) if toks else "—",
                      "khác biệt": diff})
     st.dataframe(rows, width="stretch", hide_index=True)
     n_tok = sum(1 for r_ in result.translations
@@ -398,37 +454,49 @@ with tabs[2]:
 # ----------------------------- Tab số liệu -------------------------------------
 with tabs[3]:
     st.subheader("Số liệu lũy kế toàn phiên")
-    summary = summarize_run(runner, {})
+    st.caption(f"Mô hình: {mode} · các trang đã dịch: {len(runner.results)}/{len(runner.sequence)}. "
+               "Số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy.")
+    if isinstance(translator, CachingTranslator):
+        st.caption(f"Cache: {translator.calls} lần gọi mô hình mới · {translator.hits} lần lấy từ cache (phiên này).")
 
-    st.markdown("#### Quản lý xưng hô (Address Terms & Timeline Gate)")
-    addr = summary.get("address", {})
-    a1, a2, a3, a4 = st.columns(4)
-    acc_str = f"{addr['accuracy'] * 100:.1f}%" if addr.get("accuracy") is not None else "N/A"
-    acc_conf_str = f"{addr['accuracy_confident'] * 100:.1f}%" if addr.get("accuracy_confident") is not None else "N/A"
-    a1.metric("Độ chính xác (toàn bộ / tự tin)", f"{acc_str} / {acc_conf_str}",
-              f"gold: {addr.get('gold_bubbles', 0)} bóng")
-    rev_str = f"{addr['needs_review_rate'] * 100:.1f}%" if addr.get("needs_review_rate") is not None else "N/A"
-    a2.metric("Cần rà soát (Needs Review)", rev_str)
-    leak_str = str(addr.get("leakage", 0))
-    a3.metric("Rò rỉ thời gian (Leakage)", leak_str)
-    cons_str = f"{addr['consistency'] * 100:.1f}%" if addr.get("consistency") is not None else "N/A"
-    a4.metric("Tính nhất quán (Consistency)", cons_str)
+    if chapter_choice.startswith("OpenMantra"):
+        st.markdown("#### Xưng hô: có ledger vs không ledger (nhãn đã kiểm tra, người nói = oracle)")
+        gold_pages, names = openmantra_gold()
+        scores = {}
+        for label, rn in (("Có ledger", runner), ("Không ledger", base_runner)):
+            out = {t.bubble_id: t.vi_c1 for r in rn.results.values() for t in r.translations}
+            scores[label] = score_address(out, gold_pages, names)
 
-    st.divider()
-    c1, c2, c3, c4 = st.columns(4)
-    kt = summary["kendall_tau"]
-    c1.metric("Kendall τ (Tier 1, trung bình)", f"{kt['mean_ours']:+.3f}",
-              f"baseline naive {kt['mean_naive_baseline']:+.3f}")
-    pr = summary["pronoun"]
-    c2.metric("Pronoun C1 / C0 (giả lập)",
-              f"{(pr['c1_with_context'] or 0) * 100:.0f}% / {(pr['c0_no_context_simulated'] or 0) * 100:.0f}%",
-              f"trên {pr['bubbles_with_drpg_edge']} bóng có cạnh DRPG")
-    fb = summary["flashback_detection"]
-    c3.metric("Flashback F1", f"{fb['f1'] * 100:.0f}%",
-              f"P {fb['precision'] * 100:.0f}% · R {fb['recall'] * 100:.0f}%")
-    lat = summary["latency_ms"]["total_ms"]
-    c4.metric("Latency/trang (mô phỏng, p50/p95)",
-              f"{lat['p50']:.0f}/{lat['p95']:.0f} ms")
-    st.caption("Latency là thời gian tính thật của các tầng Python (không gồm API "
-               "dịch trong chế độ offline; gutter decode JPEG có tính trong p95).")
-    st.json(summary)
+        def pct(rate: dict) -> str:
+            return f"{rate['accuracy'] * 100:.1f}% (n={rate['n']})" if rate.get("n") else "—"
+        rows = []
+        for metric, get in (
+                ("Địa chỉ đúng — tất cả", lambda sc: sc["address_accuracy"]["all"]),
+                ("Địa chỉ đúng — cần ngữ cảnh", lambda sc: sc["address_accuracy"]["needs_context"]),
+                ("Địa chỉ đúng — không cần ngữ cảnh", lambda sc: sc["address_accuracy"]["no_context"]),
+                ("Tự xưng đúng — tất cả", lambda sc: sc["self_accuracy"]["all"]),
+                ("Nhất quán theo cặp người nói→người nghe", lambda sc: sc["consistency"]),
+                ("Giữ đúng tên riêng", lambda sc: sc["names_kept"])):
+            rows.append({"chỉ số": metric, **{label: pct(get(sc)) for label, sc in scores.items()}})
+        st.dataframe(rows, width="stretch", hide_index=True)
+        st.caption(f"Chấm trên {scores['Có ledger']['rows_scored']} dòng đã kiểm tra thuộc các trang đã dịch. "
+                   "Bảng nhân vật trong dataset/openmantra/characters.json do AI soạn từ cốt truyện, chưa "
+                   "độc lập với người gán nhãn (xem README).")
+        with st.expander("Dữ liệu thô", expanded=False):
+            st.json(scores)
+    else:
+        summary = summarize_run(runner, {})
+        fb = summary["flashback_detection"]
+        st.markdown("#### Phát hiện hồi tưởng (nhãn is_flashback đã kiểm tra)")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Flashback F1", f"{fb['f1'] * 100:.0f}%", f"P {fb['precision'] * 100:.0f}% · R {fb['recall'] * 100:.0f}%")
+        c2.metric("TP / FP / FN", f"{fb['tp']} / {fb['fp']} / {fb['fn']}")
+        kt = summary["kendall_tau"]
+        c3.metric("Kendall τ (Tier 1, trung bình)", f"{kt['mean_ours']:+.3f}",
+                  f"baseline naive {kt['mean_naive_baseline']:+.3f}")
+        lat = summary["latency_ms"]["total_ms"]
+        st.caption(f"Latency/trang p50/p95: {lat['p50']:.0f}/{lat['p95']:.0f} ms (gồm cả thời gian gọi mô hình "
+                   "ở lần đầu; lần lấy từ cache gần như bằng 0).")
+        st.caption("Bộ Manga109 chưa có người nói và bảng nhân vật, nên phần này đo hồi tưởng, không đo xưng hô.")
+        with st.expander("Dữ liệu thô", expanded=False):
+            st.json(summary)

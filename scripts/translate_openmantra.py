@@ -23,27 +23,9 @@ sys.path.insert(0, str(ROOT))
 from src.chapter import ChapterRunner  # noqa: E402
 from src.cli import build_translator  # noqa: E402
 
-GOLD = ROOT / "dataset" / "openmantra" / "address_gold.json"
+from src.openmantra import GOLD, to_chapter  # noqa: E402
+
 DATASET = ROOT / "dataset"
-
-
-def to_chapter(pages: list[dict], book: str, speakers: str) -> dict:
-    """One OpenMantra series in the pipeline's annotation format."""
-    def bubble(b: dict) -> dict:
-        g = b["gold"]
-        known = speakers == "gold" and g["speaker"] and (b["human_verified"] or b.get("drafted_by"))
-        return {"bubble_id": b["bubble_id"], "reading_order_truth": b["reading_order"], "bbox": b["bbox"],
-                "ja": b["text_ja"], "vi_gold": "",
-                "speaker": g["speaker"] if known else None,
-                "addressee": (g["listener"] or None) if known else None,
-                "speaker_confidence": 0.9 if known else 0.0}
-    series = [p for p in pages if p["book_title"] == book]
-    return {"chapter_id": book, "sequence": [p["page_id"] for p in series],
-            "entities": [], "relations": [], "glossary": {},
-            "pages": [{"page_id": p["page_id"], "source_title": book, "image_file": p["image_file"],
-                       "image_size": p["image_size"], "reading_direction": p["reading_direction"],
-                       "is_flashback_truth": None, "bubbles": [bubble(b) for b in p["bubbles"]]}
-                      for p in series]}
 
 
 def translate(books: list[str], translator, address_mode: str, speakers: str, work_dir: Path) -> dict[str, str]:

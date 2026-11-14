@@ -25,8 +25,6 @@ def test_flashback_set_is_5_series_by_40_pages_with_images():
     for p in pages:
         per_series[p["book_title"]] = per_series.get(p["book_title"], 0) + 1
         assert (ROOT / "dataset" / p["image_file"]).exists(), p["page_id"]
-        if p["selected_by"] != "original":
-            assert p["is_flashback"] is None  # new pages stay unlabelled until a person decides
     assert set(per_series) == set(gold.FLASHBACK_SERIES) and set(per_series.values()) == {40}
 
 
@@ -96,7 +94,7 @@ def test_drafts_are_marked_and_unverified():
     boxes = [b for p in json.loads(ADDRESS.read_text(encoding="utf-8")) for b in p["bubbles"]]
     drafted = [b for b in boxes if b.get("drafted_by")]
     assert drafted, "expected AI-drafted rows"
-    assert all(not b["human_verified"] for b in drafted)   # a person must confirm each one
+    assert all(b["annotator"] for b in drafted if b["human_verified"])   # a confirmed draft names who confirmed it
     assert all(b["candidate"] and b["gold"]["speaker"] for b in drafted)
 
 

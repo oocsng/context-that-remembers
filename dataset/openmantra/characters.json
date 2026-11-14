@@ -1,0 +1,68 @@
+{
+  "_about": "Character tables (Step 3) for the two OpenMantra test series. Drafted by an AI from the English text and the page art, the way a translator sets up a series before starting; the pronoun pairs were NOT copied from address_gold. Entity ids are the speaker spellings used in address_gold. Each relation is one speaker -> addressee pair with a fixed Vietnamese pair. People with too little evidence (the clerk, passers-by) get no relation on purpose: no relation means no forced pair. To be checked by the person who labelled the series (Khoa: tojime_no_siora, Huy: tencho_isoro).",
+  "tojime_no_siora": {
+    "entities": [
+      {"id": "Siora", "name_ja": "シオラ", "name_vi": "Siora", "gender": "F", "age_group": "thiếu niên",
+       "voice": "gái trẻ hơn Lene, nói lịch sự với mọi người, bình tĩnh; xạ thủ bị bịt mắt", "provisional": false},
+      {"id": "Lene", "name_ja": "レーネ", "name_vi": "Lene", "gender": "F", "age_group": "người lớn",
+       "voice": "lớn hơn Siora, tính cách nam tính, nói thẳng; con gái họa sĩ mắc nợ nhà Tortillano", "provisional": false},
+      {"id": "Bill", "name_ja": "ビル", "name_vi": "Bill", "gender": "M", "age_group": "người lớn",
+       "voice": "em trai của Don, cao hơn 2 mét, hung bạo; thu nợ cho nhà Tortillano", "provisional": false},
+      {"id": "Don", "name_ja": "ドン", "name_vi": "Don", "gender": "M", "age_group": "người lớn",
+       "voice": "anh trai của Bill, trùm nhà Tortillano; giọng đàn ông trịch thượng, nhẹ nhàng mà độc ác", "provisional": false},
+      {"id": "mafia", "name_ja": null, "name_vi": "bọn mafia", "gender": null, "age_group": null,
+       "voice": "đám xã hội đen dưới trướng nhà Tortillano; chỉ là người nghe, không phải một nhân vật riêng", "provisional": false}
+    ],
+    "relations": [
+      {"speaker": "Siora", "addressee": "Lene", "self": "em", "target": "chị", "third_person_ref": "chị Lene",
+       "politeness": "nhỏ tuổi hơn, lịch sự, biết ơn", "time": "present", "ja_terms": [], "note": "Lene lớn tuổi hơn và chăm sóc Siora"},
+      {"speaker": "Lene", "addressee": "Siora", "self": "chị", "target": "em", "third_person_ref": "Siora",
+       "politeness": "người lớn, quan tâm, nói thẳng", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "Siora", "addressee": "Bill", "self": "tôi", "target": "anh", "third_person_ref": "Bill",
+       "politeness": "lịch sự, giữ khoảng cách, không sợ", "time": "present", "ja_terms": [], "note": "kẻ thù, nhưng Siora nói lịch sự với mọi người"},
+      {"speaker": "Siora", "addressee": "Don", "self": "tôi", "target": "anh", "third_person_ref": "Don",
+       "politeness": "lịch sự, lạnh lùng", "time": "present", "ja_terms": [], "note": "kẻ thù"},
+      {"speaker": "Siora", "addressee": "mafia", "self": "tôi", "target": "các người", "third_person_ref": "bọn chúng",
+       "politeness": "lạnh lùng, đối đầu", "time": "present", "ja_terms": [], "note": "nói với cả đám"},
+      {"speaker": "Lene", "addressee": "Bill", "self": "tôi", "target": "anh", "third_person_ref": "Bill",
+       "politeness": "đối đầu, gắt", "time": "present", "ja_terms": [], "note": "bị Bill đòi nợ của cha"},
+      {"speaker": "Lene", "addressee": "Don", "self": "tôi", "target": "anh", "third_person_ref": "Don",
+       "politeness": "đối đầu, căm ghét", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "Bill", "addressee": "Siora", "self": "tao", "target": "mày", "third_person_ref": "con nhóc",
+       "politeness": "hung hăng, đe dọa", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "Bill", "addressee": "Lene", "self": "tôi", "target": "cô", "third_person_ref": "Lene",
+       "politeness": "thu nợ, giữ vẻ lịch sự hình thức", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "Bill", "addressee": "Don", "self": "em", "target": "anh", "third_person_ref": "anh Don",
+       "politeness": "em trai nói với anh trai", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "Don", "addressee": "Lene", "self": "tôi", "target": "cô", "third_person_ref": "Lene",
+       "politeness": "trịch thượng, nhẹ nhàng mà khinh miệt", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "Don", "addressee": "Siora", "self": "tôi", "target": "cô", "third_person_ref": "con bé",
+       "politeness": "khinh thường, sau đó van nài", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "Don", "addressee": "Bill", "self": "anh", "target": "em", "third_person_ref": "em tôi",
+       "politeness": "anh trai nói với em trai", "time": "present", "ja_terms": [], "note": null}
+    ]
+  },
+  "tencho_isoro": {
+    "entities": [
+      {"id": "Tencho", "name_ja": "店長", "name_vi": "Tencho", "gender": "M", "age_group": "người lớn",
+       "voice": "chủ tiệm thuốc, người lớn hiền lành, nhận Mel làm việc và chăm sóc như con", "provisional": false},
+      {"id": "Mel", "name_ja": "メル", "name_vi": "Mel", "gender": "M", "age_group": "trẻ em",
+       "self_ref_ja": "ボク", "voice": "đứa trẻ nhỏ, nhân viên mới của Tencho; lễ phép, hồn nhiên, hay gọi Tencho là \"tencho\"", "provisional": false},
+      {"id": "old lady", "name_ja": null, "name_vi": "bà cụ", "gender": "F", "age_group": "người già",
+       "voice": "khách quen lớn tuổi của tiệm", "provisional": false},
+      {"id": "clerk", "name_ja": null, "name_vi": "nhân viên cửa hàng", "gender": null, "age_group": null,
+       "voice": "nhân viên bán quần áo, nói một câu; chưa đủ bằng chứng nên không có cặp xưng hô", "provisional": false}
+    ],
+    "relations": [
+      {"speaker": "Mel", "addressee": "Tencho", "self": "em", "target": "anh", "third_person_ref": "anh Tencho",
+       "politeness": "nhân viên nhỏ tuổi nói với chủ, kính trọng, quý mến", "time": "present", "ja_terms": ["店長"],
+       "note": "Tencho trông là đàn ông trưởng thành (xem ảnh trang 004); \"chú - cháu\" cũng hợp lý nếu người kiểm tra muốn đổi"},
+      {"speaker": "Tencho", "addressee": "Mel", "self": "anh", "target": "em", "third_person_ref": "Mel",
+       "politeness": "người lớn, chủ tiệm, dịu dàng", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "Mel", "addressee": "old lady", "self": "cháu", "target": "bà", "third_person_ref": "bà cụ",
+       "politeness": "trẻ nhỏ nói với khách lớn tuổi, lễ phép", "time": "present", "ja_terms": [], "note": null},
+      {"speaker": "old lady", "addressee": "Mel", "self": "bà", "target": "cháu", "third_person_ref": "thằng bé",
+       "politeness": "người già nói với trẻ nhỏ, thân thiện", "time": "present", "ja_terms": [], "note": null}
+    ]
+  }
+}
