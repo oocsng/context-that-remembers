@@ -101,16 +101,16 @@
           ],
           "address_terms": [
             "anh",
-            "ông",
-            "mày"
+            "mày",
+            "các người"
           ],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 001.jpg. Lene phản đối khoản nợ khi đối diện Bill. Bill đáp lại và gọi tên Lene ở ô 002-05. Hai người đang đối đầu. Người nghe trực tiếp là Bill. Dùng dạng gọi số ít, giữ lựa chọn theo sắc thái đối đầu. Quan hệ tuổi cụ thể chưa được nêu.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -137,16 +137,16 @@
           ],
           "address_terms": [
             "anh",
-            "ông",
-            "mày"
+            "mày",
+            "các người"
           ],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 001.jpg. Lene phản đối khoản nợ khi đối diện Bill. Bill đáp lại và gọi tên Lene ở ô 002-05. Hai người đang đối đầu. Người nghe trực tiếp là Bill. Dùng dạng gọi số ít, giữ lựa chọn theo sắc thái đối đầu. Quan hệ tuổi cụ thể chưa được nêu.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -173,16 +173,16 @@
           ],
           "address_terms": [
             "anh",
-            "ông",
-            "mày"
+            "mày",
+            "các người"
           ],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 001.jpg. Lene phản đối khoản nợ khi đối diện Bill. Bill đáp lại và gọi tên Lene ở ô 002-05. Hai người đang đối đầu. Người nghe trực tiếp là Bill. Dùng dạng gọi số ít, giữ lựa chọn theo sắc thái đối đầu. Quan hệ tuổi cụ thể chưa được nêu.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -205,7 +205,7 @@
           "listener": "Lene",
           "self_terms": [
             "tao",
-            "tôi"
+            "bọn tao"
           ],
           "address_terms": [
             "mày",
@@ -215,9 +215,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 001.jpg. Lene phản đối khoản nợ khi đối diện Bill. Bill đáp lại và gọi tên Lene ở ô 002-05. Hai người đang đối đầu. Bill tự nói với Lene. Câu Nhật không có đại từ tự xưng, có thể lược trong bản dịch tự nhiên.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -292,9 +292,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 002.jpg. Bill tiếp tục đòi nợ Lene. Từ ô 003-05, Siora chen vào hỏi Bill bằng lời lịch sự, rồi Bill đuổi Siora đi. Bill đại diện phía Tortillano đòi nợ. Giữ phương án tự xưng số nhiều khi bản dịch nói thay cả phe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -329,9 +329,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 002.jpg. Bill tiếp tục đòi nợ Lene. Từ ô 003-05, Siora chen vào hỏi Bill bằng lời lịch sự, rồi Bill đuổi Siora đi. Bill đại diện phía Tortillano đòi nợ. Giữ phương án tự xưng số nhiều khi bản dịch nói thay cả phe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -358,8 +358,8 @@
           ],
           "address_terms": [
             "anh",
-            "ông",
-            "mày"
+            "mày",
+            "các người"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -367,9 +367,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 002.jpg. Bill tiếp tục đòi nợ Lene. Từ ô 003-05, Siora chen vào hỏi Bill bằng lời lịch sự, rồi Bill đuổi Siora đi. Người nghe trực tiếp là Bill. Dùng dạng gọi số ít, giữ lựa chọn theo sắc thái đối đầu. Quan hệ tuổi cụ thể chưa được nêu.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -396,8 +396,8 @@
           ],
           "address_terms": [
             "anh",
-            "ông",
-            "mày"
+            "mày",
+            "các người"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -405,9 +405,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 002.jpg. Bill tiếp tục đòi nợ Lene. Từ ô 003-05, Siora chen vào hỏi Bill bằng lời lịch sự, rồi Bill đuổi Siora đi. Người nghe trực tiếp là Bill. Dùng dạng gọi số ít, giữ lựa chọn theo sắc thái đối đầu. Quan hệ tuổi cụ thể chưa được nêu.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -440,9 +440,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 002.jpg. Bill tiếp tục đòi nợ Lene. Từ ô 003-05, Siora chen vào hỏi Bill bằng lời lịch sự, rồi Bill đuổi Siora đi. Siora mới chen vào hỏi người đàn ông đang đòi nợ. Căn cứ người nói/nghe nằm ở tranh hiện tại, chưa có câu giới thiệu tên Siora trước đó.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -475,9 +475,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 002.jpg. Bill tiếp tục đòi nợ Lene. Từ ô 003-05, Siora chen vào hỏi Bill bằng lời lịch sự, rồi Bill đuổi Siora đi. Siora mới chen vào hỏi người đàn ông đang đòi nợ. Căn cứ người nói/nghe nằm ở tranh hiện tại, chưa có câu giới thiệu tên Siora trước đó.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -538,9 +538,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 002.jpg. Bill tiếp tục đòi nợ Lene. Từ ô 003-05, Siora chen vào hỏi Bill bằng lời lịch sự, rồi Bill đuổi Siora đi.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -693,9 +693,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 003.jpg. Siora bịt mắt xin lỗi Bill, tự giới thiệu và xin làm vệ sĩ. Bill đáp lại bằng giọng đe dọa. Lene tóc sáng chỉ đứng xem trong các khung cuối. てめぇ hoặc お前 trong câu là dấu hiệu gọi đối phương thô. Giữ FALSE cho needs_context theo quy ước tín hiệu trực tiếp của bộ nhãn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -730,9 +730,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 003.jpg. Siora bịt mắt xin lỗi Bill, tự giới thiệu và xin làm vệ sĩ. Bill đáp lại bằng giọng đe dọa. Lene tóc sáng chỉ đứng xem trong các khung cuối.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -766,9 +766,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 003.jpg. Siora bịt mắt xin lỗi Bill, tự giới thiệu và xin làm vệ sĩ. Bill đáp lại bằng giọng đe dọa. Lene tóc sáng chỉ đứng xem trong các khung cuối.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -830,9 +830,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 003.jpg. Siora bịt mắt xin lỗi Bill, tự giới thiệu và xin làm vệ sĩ. Bill đáp lại bằng giọng đe dọa. Lene tóc sáng chỉ đứng xem trong các khung cuối. Siora tự giới thiệu bằng tên và nghề, nói với Bill. Có thể chỉ dịch 'Tôi là Siora...' và lược từ gọi người nghe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -867,9 +867,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 003.jpg. Siora bịt mắt xin lỗi Bill, tự giới thiệu và xin làm vệ sĩ. Bill đáp lại bằng giọng đe dọa. Lene tóc sáng chỉ đứng xem trong các khung cuối.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -904,9 +904,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 003.jpg. Siora bịt mắt xin lỗi Bill, tự giới thiệu và xin làm vệ sĩ. Bill đáp lại bằng giọng đe dọa. Lene tóc sáng chỉ đứng xem trong các khung cuối.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1034,9 +1034,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 004.jpg. Bill đe dọa, túm và tháo băng mắt của Siora. Lene can ngăn ở ô 005-07. Các câu Bill nói trong phần được chọn hướng tới Siora.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1124,9 +1124,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 004.jpg. Bill đe dọa, túm và tháo băng mắt của Siora. Lene can ngăn ở ô 005-07. Các câu Bill nói trong phần được chọn hướng tới Siora.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1294,9 +1294,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 004.jpg. Bill đe dọa, túm và tháo băng mắt của Siora. Lene can ngăn ở ô 005-07. Các câu Bill nói trong phần được chọn hướng tới Siora. てめぇ hoặc お前 trong câu là dấu hiệu gọi đối phương thô. Giữ FALSE cho needs_context theo quy ước tín hiệu trực tiếp của bộ nhãn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1411,9 +1411,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 004.jpg. Bill đe dọa, túm và tháo băng mắt của Siora. Lene can ngăn ở ô 005-07. Các câu Bill nói trong phần được chọn hướng tới Siora.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1474,9 +1474,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 004.jpg. Bill đe dọa, túm và tháo băng mắt của Siora. Lene can ngăn ở ô 005-07. Các câu Bill nói trong phần được chọn hướng tới Siora.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1602,9 +1602,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 005.jpg. Bill xua Siora sau khi nhìn thấy mắt. Lene tóc sáng phản ứng rồi hỏi thăm Siora ở các khung bên trái. Bill rời đi ở cuối trang. てめぇ hoặc お前 trong câu là dấu hiệu gọi đối phương thô. Giữ FALSE cho needs_context theo quy ước tín hiệu trực tiếp của bộ nhãn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1677,27 +1677,25 @@
           "en_pronoun"
         ],
         "gold": {
-          "speaker": "Lene",
+          "speaker": "Siora",
           "listener": "Bill",
           "self_terms": [
-            "tôi",
-            "tao"
+            "tôi"
           ],
           "address_terms": [
             "anh",
-            "ông",
-            "mày"
+            "ngài",
+            "ông"
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-005-07",
             "tojime_no_siora-006-05"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 005.jpg. Bill xua Siora sau khi nhìn thấy mắt. Lene tóc sáng phản ứng rồi hỏi thăm Siora ở các khung bên trái. Bill rời đi ở cuối trang. Sửa người nói từ Siora thành Lene. Bóng ひっひどい! ở khung giữa bên trái, cạnh Lene tóc sáng đang nhìn Bill. Trang 004.jpg, ô 005-07 cho thấy Lene đã can ngăn Bill. Nháp ghi speaker uncertain. Câu này cũng có thể dịch 'Quá đáng!' và lược xưng hô. Ghi chú nháp gốc: speaker uncertain (Siora reacting to Bill, or Lene)",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "speaker uncertain (Siora reacting to Bill, or Lene)",
         "drafted_by": "claude-draft"
       },
       {
@@ -1733,9 +1731,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 005.jpg. Bill xua Siora sau khi nhìn thấy mắt. Lene tóc sáng phản ứng rồi hỏi thăm Siora ở các khung bên trái. Bill rời đi ở cuối trang.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1758,7 +1756,7 @@
           "listener": "Lene",
           "self_terms": [
             "tao",
-            "tôi"
+            "bọn tao"
           ],
           "address_terms": [
             "mày",
@@ -1770,9 +1768,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 005.jpg. Bill xua Siora sau khi nhìn thấy mắt. Lene tóc sáng phản ứng rồi hỏi thăm Siora ở các khung bên trái. Bill rời đi ở cuối trang. Bill báo chính mình rời đi. Tự xưng số ít phù hợp với hành động và bản dịch Anh 'I'll leave' ở câu này.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -1820,9 +1818,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 006.jpg. Lời Bill dọa Lene tiếp nối trang trước. Trong nhà, Lene cảnh báo Siora về anh em Tortillano. Siora dùng lối nói lịch sự khi đáp Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1884,9 +1882,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 006.jpg. Lời Bill dọa Lene tiếp nối trang trước. Trong nhà, Lene cảnh báo Siora về anh em Tortillano. Siora dùng lối nói lịch sự khi đáp Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1921,9 +1919,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 006.jpg. Lời Bill dọa Lene tiếp nối trang trước. Trong nhà, Lene cảnh báo Siora về anh em Tortillano. Siora dùng lối nói lịch sự khi đáp Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -1958,9 +1956,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 006.jpg. Lời Bill dọa Lene tiếp nối trang trước. Trong nhà, Lene cảnh báo Siora về anh em Tortillano. Siora dùng lối nói lịch sự khi đáp Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2049,9 +2047,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 006.jpg. Lời Bill dọa Lene tiếp nối trang trước. Trong nhà, Lene cảnh báo Siora về anh em Tortillano. Siora dùng lối nói lịch sự khi đáp Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2140,9 +2138,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 006.jpg. Lời Bill dọa Lene tiếp nối trang trước. Trong nhà, Lene cảnh báo Siora về anh em Tortillano. Siora dùng lối nói lịch sự khi đáp Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2204,9 +2202,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 006.jpg. Lời Bill dọa Lene tiếp nối trang trước. Trong nhà, Lene cảnh báo Siora về anh em Tortillano. Siora dùng lối nói lịch sự khi đáp Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -2254,9 +2252,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2292,9 +2290,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2356,9 +2354,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2393,9 +2391,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2485,9 +2483,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2522,9 +2520,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2640,9 +2638,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2677,9 +2675,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2714,9 +2712,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn. 'Mắt...' là mảnh câu nối ô 008-16, do Lene nói với Siora. Có thể dịch bằng danh từ, không cần thêm cả hai đại từ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2751,9 +2749,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 007.jpg. Siora và Lene trò chuyện trực tiếp. Siora giải thích khả năng nghe rồi đùa. Lene sau đó đề nghị giúp Siora và bảo che mắt bằng khăn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -2801,9 +2799,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 008.jpg. Lene giúp Siora tắm. Siora cảm ơn và hỏi về cách chăm người khiếm thị. Lene kể chuyện cha mình cho Siora nghe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2838,9 +2836,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 008.jpg. Lene giúp Siora tắm. Siora cảm ơn và hỏi về cách chăm người khiếm thị. Lene kể chuyện cha mình cho Siora nghe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2875,9 +2873,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 008.jpg. Lene giúp Siora tắm. Siora cảm ơn và hỏi về cách chăm người khiếm thị. Lene kể chuyện cha mình cho Siora nghe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -2939,9 +2937,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 008.jpg. Lene giúp Siora tắm. Siora cảm ơn và hỏi về cách chăm người khiếm thị. Lene kể chuyện cha mình cho Siora nghe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3003,9 +3001,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 008.jpg. Lene giúp Siora tắm. Siora cảm ơn và hỏi về cách chăm người khiếm thị. Lene kể chuyện cha mình cho Siora nghe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3243,9 +3241,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 009.jpg. Lene đang kể chuyện cha cho Siora trong phòng tắm. Hình người cha minh họa chuyện quá khứ, còn các câu được chọn thuộc cuộc trò chuyện hiện tại. Lời Lene kể với Siora ở hiện tại dù khung tranh minh họa người cha trong quá khứ. Giữ time=present cho phát ngôn này.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3363,9 +3361,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 009.jpg. Lene đang kể chuyện cha cho Siora trong phòng tắm. Hình người cha minh họa chuyện quá khứ, còn các câu được chọn thuộc cuộc trò chuyện hiện tại.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3455,9 +3453,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 009.jpg. Lene đang kể chuyện cha cho Siora trong phòng tắm. Hình người cha minh họa chuyện quá khứ, còn các câu được chọn thuộc cuộc trò chuyện hiện tại.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3519,9 +3517,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 009.jpg. Lene đang kể chuyện cha cho Siora trong phòng tắm. Hình người cha minh họa chuyện quá khứ, còn các câu được chọn thuộc cuộc trò chuyện hiện tại.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -3634,14 +3632,13 @@
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-010-08",
             "tojime_no_siora-011-02"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 011.jpg. Hai người tiếp tục trò chuyện trong phòng tắm. Lene hỏi về súng và đôi mắt. Siora kể việc báo thù trong quá khứ bằng lời nói ở hiện tại. Siora gọi Lene-san để hỏi phản ứng của Lene. Cách gọi bằng tên có thể dịch 'chị Lene?' hoặc 'cô Lene?' theo lựa chọn chung của nhóm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3703,9 +3700,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 011.jpg. Hai người tiếp tục trò chuyện trong phòng tắm. Lene hỏi về súng và đôi mắt. Siora kể việc báo thù trong quá khứ bằng lời nói ở hiện tại.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3767,9 +3764,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 011.jpg. Hai người tiếp tục trò chuyện trong phòng tắm. Lene hỏi về súng và đôi mắt. Siora kể việc báo thù trong quá khứ bằng lời nói ở hiện tại.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3804,9 +3801,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 011.jpg. Hai người tiếp tục trò chuyện trong phòng tắm. Lene hỏi về súng và đôi mắt. Siora kể việc báo thù trong quá khứ bằng lời nói ở hiện tại.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3895,9 +3892,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 011.jpg. Hai người tiếp tục trò chuyện trong phòng tắm. Lene hỏi về súng và đôi mắt. Siora kể việc báo thù trong quá khứ bằng lời nói ở hiện tại. Siora kể lại việc báo thù khi đang trò chuyện với Lene trong phòng tắm. Lời kể thuộc hiện tại, sự kiện được nhắc tới thuộc quá khứ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -3932,9 +3929,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 011.jpg. Hai người tiếp tục trò chuyện trong phòng tắm. Lene hỏi về súng và đôi mắt. Siora kể việc báo thù trong quá khứ bằng lời nói ở hiện tại. Siora kể lại việc báo thù khi đang trò chuyện với Lene trong phòng tắm. Lời kể thuộc hiện tại, sự kiện được nhắc tới thuộc quá khứ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4063,9 +4060,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 012.jpg. Lene phản đối việc Siora bị hại mắt. Siora gọi Lene-san rồi giải thích quan điểm của mình. Hai người luân phiên nói với nhau trong cùng cảnh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4127,9 +4124,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 012.jpg. Lene phản đối việc Siora bị hại mắt. Siora gọi Lene-san rồi giải thích quan điểm của mình. Hai người luân phiên nói với nhau trong cùng cảnh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4166,9 +4163,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 012.jpg. Lene phản đối việc Siora bị hại mắt. Siora gọi Lene-san rồi giải thích quan điểm của mình. Hai người luân phiên nói với nhau trong cùng cảnh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4204,9 +4201,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 012.jpg. Lene phản đối việc Siora bị hại mắt. Siora gọi Lene-san rồi giải thích quan điểm của mình. Hai người luân phiên nói với nhau trong cùng cảnh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4242,9 +4239,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 012.jpg. Lene phản đối việc Siora bị hại mắt. Siora gọi Lene-san rồi giải thích quan điểm của mình. Hai người luân phiên nói với nhau trong cùng cảnh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4279,9 +4276,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 012.jpg. Lene phản đối việc Siora bị hại mắt. Siora gọi Lene-san rồi giải thích quan điểm của mình. Hai người luân phiên nói với nhau trong cùng cảnh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4316,9 +4313,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 012.jpg. Lene phản đối việc Siora bị hại mắt. Siora gọi Lene-san rồi giải thích quan điểm của mình. Hai người luân phiên nói với nhau trong cùng cảnh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4353,9 +4350,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 012.jpg. Lene phản đối việc Siora bị hại mắt. Siora gọi Lene-san rồi giải thích quan điểm của mình. Hai người luân phiên nói với nhau trong cùng cảnh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4485,9 +4482,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 013.jpg. Siora trả lời Lene về súng và đôi mắt. Lene sau đó báo đi chuẩn bị bữa tối và dặn Siora gọi khi cần giúp.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4522,9 +4519,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 013.jpg. Siora trả lời Lene về súng và đôi mắt. Lene sau đó báo đi chuẩn bị bữa tối và dặn Siora gọi khi cần giúp.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4559,9 +4556,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 013.jpg. Siora trả lời Lene về súng và đôi mắt. Lene sau đó báo đi chuẩn bị bữa tối và dặn Siora gọi khi cần giúp.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4596,9 +4593,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 013.jpg. Siora trả lời Lene về súng và đôi mắt. Lene sau đó báo đi chuẩn bị bữa tối và dặn Siora gọi khi cần giúp.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -4754,9 +4751,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 014.jpg. Lene ở bếp, tưởng người vừa bước vào là Siora nên hỏi đã tắm xong chưa và mời vào bàn. Trang kế cho thấy người bước vào là Bill. Người nghe mà Lene định nói tới vẫn là Siora. Giữ listener=Siora theo người Lene định nói tới. Tranh trang kế tiết lộ người bước vào là Bill. Cần nhóm xác nhận dùng người nghe dự định hay người thực sự nghe trong tình huống nhận nhầm. Ghi chú nháp gốc: Lene thinks she is talking to Siora; it is the mafia arriving",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "Lene thinks she is talking to Siora; it is the mafia arriving",
         "drafted_by": "claude-draft"
       },
       {
@@ -4791,9 +4788,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 014.jpg. Lene ở bếp, tưởng người vừa bước vào là Siora nên hỏi đã tắm xong chưa và mời vào bàn. Trang kế cho thấy người bước vào là Bill. Người nghe mà Lene định nói tới vẫn là Siora. Giữ listener=Siora theo người Lene định nói tới. Tranh trang kế tiết lộ người bước vào là Bill. Cần nhóm xác nhận dùng người nghe dự định hay người thực sự nghe trong tình huống nhận nhầm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4828,9 +4825,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 014.jpg. Lene ở bếp, tưởng người vừa bước vào là Siora nên hỏi đã tắm xong chưa và mời vào bàn. Trang kế cho thấy người bước vào là Bill. Người nghe mà Lene định nói tới vẫn là Siora. Giữ listener=Siora theo người Lene định nói tới. Tranh trang kế tiết lộ người bước vào là Bill. Cần nhóm xác nhận dùng người nghe dự định hay người thực sự nghe trong tình huống nhận nhầm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -4903,14 +4900,13 @@
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-014-03",
             "tojime_no_siora-014-04"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 015.jpg. Siora ra khỏi phòng tắm và gọi Lene, trong khi Lene đã bị đưa đi. Câu nhận ra mùi hamburger là lời tự nói khi tìm Lene. Siora gọi Lene-san từ trong nhà sau khi tắm. Lene đã bị bắt đi, nhưng vẫn là người được gọi đích danh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -4959,7 +4955,6 @@
           "speaker": "Siora",
           "listener": "",
           "self_terms": [
-            "mình",
             "tôi"
           ],
           "address_terms": [],
@@ -4967,9 +4962,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 015.jpg. Siora ra khỏi phòng tắm và gọi Lene, trong khi Lene đã bị đưa đi. Câu nhận ra mùi hamburger là lời tự nói khi tìm Lene. Siora tự nhận ra mùi thức ăn trong lúc tìm Lene. Thêm 'mình' cho lời tự nói. Câu Nhật chỉ nêu mùi hamburger, có thể lược tự xưng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5083,13 +5078,12 @@
         ],
         "gold": {
           "speaker": "Lene",
-          "listener": "Bill",
+          "listener": "Don",
           "self_terms": [
             "tôi",
             "tao"
           ],
           "address_terms": [
-            "anh",
             "ông",
             "mày"
           ],
@@ -5097,9 +5091,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 016.jpg. Lene bị Bill giữ trong kho. Don đáp về mục đích bắt giữ và được Lene gọi tên đầy đủ ở ô 017-07. Cần phân biệt người đang giữ Lene với người đang ngồi ra lệnh. Đề xuất sửa người nghe từ Don thành Bill. Ở khung trên trái, Bill đang giữ tay Lene, câu 離してよっ yêu cầu người đang giữ thả ra. Don đáp sau đó. Căn cứ là hành động trong khung hiện tại.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5119,25 +5113,22 @@
         ],
         "gold": {
           "speaker": "Lene",
-          "listener": "Bill",
+          "listener": "Don",
           "self_terms": [
             "tôi",
             "tao"
           ],
           "address_terms": [
-            "anh",
             "ông",
             "mày"
           ],
           "needs_context": true,
-          "evidence_bubbles": [
-            "tojime_no_siora-017-02"
-          ],
+          "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 016.jpg. Lene bị Bill giữ trong kho. Don đáp về mục đích bắt giữ và được Lene gọi tên đầy đủ ở ô 017-07. Cần phân biệt người đang giữ Lene với người đang ngồi ra lệnh. Câu tiếp nối lời đòi thả khi Bill giữ Lene nên đề xuất Bill là người nghe trực tiếp. Có thể hiểu là chất vấn cả nhóm bắt giữ. Cần người đọc chốt phạm vi người nghe.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5198,9 +5189,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 016.jpg. Lene bị Bill giữ trong kho. Don đáp về mục đích bắt giữ và được Lene gọi tên đầy đủ ở ô 017-07. Cần phân biệt người đang giữ Lene với người đang ngồi ra lệnh. Don nhắc em trai của mình, Lene đáp lại Don rồi gọi đầy đủ tên Don ở ô 017-07. Em trai được nhắc tới là Bill, không phải người nghe của câu Don nói.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5235,9 +5226,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 016.jpg. Lene bị Bill giữ trong kho. Don đáp về mục đích bắt giữ và được Lene gọi tên đầy đủ ở ô 017-07. Cần phân biệt người đang giữ Lene với người đang ngồi ra lệnh. Don nhắc em trai của mình, Lene đáp lại Don rồi gọi đầy đủ tên Don ở ô 017-07. Em trai được nhắc tới là Bill, không phải người nghe của câu Don nói.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5338,9 +5329,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 017.jpg. Don ngồi nói với Lene về người mua và khoản nợ. Lene là người được gọi bằng 君 trong các câu này. Giọng Don bề trên và đe dọa.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5402,9 +5393,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 017.jpg. Don ngồi nói với Lene về người mua và khoản nợ. Lene là người được gọi bằng 君 trong các câu này. Giọng Don bề trên và đe dọa.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5466,9 +5457,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 017.jpg. Don ngồi nói với Lene về người mua và khoản nợ. Lene là người được gọi bằng 君 trong các câu này. Giọng Don bề trên và đe dọa.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5503,9 +5494,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 017.jpg. Don ngồi nói với Lene về người mua và khoản nợ. Lene là người được gọi bằng 君 trong các câu này. Giọng Don bề trên và đe dọa.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5539,9 +5530,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 017.jpg. Don ngồi nói với Lene về người mua và khoản nợ. Lene là người được gọi bằng 君 trong các câu này. Giọng Don bề trên và đe dọa.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5575,9 +5566,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 017.jpg. Don ngồi nói với Lene về người mua và khoản nợ. Lene là người được gọi bằng 君 trong các câu này. Giọng Don bề trên và đe dọa.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5651,9 +5642,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 018.jpg. Don tiếp tục đe dọa Lene. Lene phản đối và kêu cứu, Don đáp rằng không ai nghe thấy trong nhà kho xa thị trấn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5715,9 +5706,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 018.jpg. Don tiếp tục đe dọa Lene. Lene phản đối và kêu cứu, Don đáp rằng không ai nghe thấy trong nhà kho xa thị trấn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5832,9 +5823,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 018.jpg. Don tiếp tục đe dọa Lene. Lene phản đối và kêu cứu, Don đáp rằng không ai nghe thấy trong nhà kho xa thị trấn.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -5908,9 +5899,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 019.jpg. Don nói trực tiếp với Lene về việc lừa cha cô ký giấy. Hình người cha minh họa câu chuyện, không đổi thời điểm phát ngôn của Don sang quá khứ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -5944,9 +5935,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 019.jpg. Don nói trực tiếp với Lene về việc lừa cha cô ký giấy. Hình người cha minh họa câu chuyện, không đổi thời điểm phát ngôn của Don sang quá khứ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6034,9 +6025,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 019.jpg. Don nói trực tiếp với Lene về việc lừa cha cô ký giấy. Hình người cha minh họa câu chuyện, không đổi thời điểm phát ngôn của Don sang quá khứ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6071,9 +6062,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 019.jpg. Don nói trực tiếp với Lene về việc lừa cha cô ký giấy. Hình người cha minh họa câu chuyện, không đổi thời điểm phát ngôn của Don sang quá khứ. Don đang giải thích cho Lene việc đối xử với cha cô. Người cha là ngôi thứ ba. Tranh minh họa quá khứ không biến lời Don kể thành đối thoại của Don với người cha.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6107,9 +6098,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 019.jpg. Don nói trực tiếp với Lene về việc lừa cha cô ký giấy. Hình người cha minh họa câu chuyện, không đổi thời điểm phát ngôn của Don sang quá khứ. Don đang giải thích cho Lene việc đối xử với cha cô. Người cha là ngôi thứ ba. Tranh minh họa quá khứ không biến lời Don kể thành đối thoại của Don với người cha.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6143,9 +6134,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 019.jpg. Don nói trực tiếp với Lene về việc lừa cha cô ký giấy. Hình người cha minh họa câu chuyện, không đổi thời điểm phát ngôn của Don sang quá khứ. Don đang giải thích cho Lene việc đối xử với cha cô. Người cha là ngôi thứ ba. Tranh minh họa quá khứ không biến lời Don kể thành đối thoại của Don với người cha.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6180,9 +6171,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 019.jpg. Don nói trực tiếp với Lene về việc lừa cha cô ký giấy. Hình người cha minh họa câu chuyện, không đổi thời điểm phát ngôn của Don sang quá khứ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6216,9 +6207,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 019.jpg. Don nói trực tiếp với Lene về việc lừa cha cô ký giấy. Hình người cha minh họa câu chuyện, không đổi thời điểm phát ngôn của Don sang quá khứ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6347,9 +6338,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 020.jpg. Lene hỏi lại Don về cái chết của cha. Don đáp, khoe việc giết cha cô và tiếp tục chế nhạo. Người cha được nhắc tới ở ngôi thứ ba. 父さん chỉ cha của Lene trong câu hỏi nói với Don. Không đổi listener thành cha và không gán cặp con–bố ở đây.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6383,9 +6374,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 020.jpg. Lene hỏi lại Don về cái chết của cha. Don đáp, khoe việc giết cha cô và tiếp tục chế nhạo. Người cha được nhắc tới ở ngôi thứ ba.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6419,9 +6410,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 020.jpg. Lene hỏi lại Don về cái chết của cha. Don đáp, khoe việc giết cha cô và tiếp tục chế nhạo. Người cha được nhắc tới ở ngôi thứ ba.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6537,7 +6528,6 @@
           "speaker": "Siora",
           "listener": "",
           "self_terms": [
-            "mình",
             "tôi"
           ],
           "address_terms": [],
@@ -6545,9 +6535,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 021.jpg. Siora rơi qua cửa sổ, tự nói về độ cao, rồi xin lỗi khi đứng trước nhóm mafia. Don đứng đầu nhóm đối diện Siora. Phạm vi người nghe của lời chào cần nhóm chốt. Siora tự nói sau khi rơi qua cửa sổ. Không có người nghe trực tiếp được gọi. Có thể dịch 'Cửa sổ cao hơn mình tưởng'.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6681,7 +6671,8 @@
           ],
           "address_terms": [
             "ông",
-            "ngài"
+            "các ngài",
+            "các vị"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -6689,9 +6680,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 021.jpg. Siora rơi qua cửa sổ, tự nói về độ cao, rồi xin lỗi khi đứng trước nhóm mafia. Don đứng đầu nhóm đối diện Siora. Phạm vi người nghe của lời chào cần nhóm chốt. Giữ Don là người nghe chính đại diện phía mafia, nên dùng từ gọi số ít. Nếu nhóm chọn người nghe là cả nhóm thì cần đổi đồng thời listener và danh sách gọi sang dạng số nhiều. Cần xác nhận cách gán câu hướng tới cả nhóm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -6730,7 +6721,8 @@
           ],
           "address_terms": [
             "ông",
-            "ngài"
+            "các ngài",
+            "các vị"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -6738,9 +6730,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 022.jpg. Siora xin đón Lene. Bill gọi Don là 兄貴 rồi báo về Siora. Don quay sang hỏi Bill có bị theo dõi không. Siora tiếp lời giải thích cách tìm tới kho. Giữ Don là người nghe chính đại diện phía mafia, nên dùng từ gọi số ít. Nếu nhóm chọn người nghe là cả nhóm thì cần đổi đồng thời listener và danh sách gọi sang dạng số nhiều. Cần xác nhận cách gán câu hướng tới cả nhóm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6826,15 +6818,13 @@
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-007-07",
-            "tojime_no_siora-007-09",
             "tojime_no_siora-023-03"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 022.jpg. Siora xin đón Lene. Bill gọi Don là 兄貴 rồi báo về Siora. Don quay sang hỏi Bill có bị theo dõi không. Siora tiếp lời giải thích cách tìm tới kho. Bill gọi Don là 兄貴 ở câu ngay trước. Kết hợp đoạn 007-07/09 về anh em Tortillano, giữ hướng em Bill → anh Don. Không dùng tao–mày mặc định từ riêng từ 俺.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -6887,20 +6877,18 @@
             "tao"
           ],
           "address_terms": [
-            "em",
             "chú",
             "mày"
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-023-03",
             "tojime_no_siora-023-05"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 022.jpg. Siora xin đón Lene. Bill gọi Don là 兄貴 rồi báo về Siora. Don quay sang hỏi Bill có bị theo dõi không. Siora tiếp lời giải thích cách tìm tới kho. Don đáp Bill sau lời gọi 兄貴. Thêm cách gọi 'em' cho chiều anh Don → em Bill, bên cạnh giọng bề trên 'chú/mày'.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7034,7 +7022,8 @@
           ],
           "address_terms": [
             "ông",
-            "ngài"
+            "các ngài",
+            "các vị"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -7042,9 +7031,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 022.jpg. Siora xin đón Lene. Bill gọi Don là 兄貴 rồi báo về Siora. Don quay sang hỏi Bill có bị theo dõi không. Siora tiếp lời giải thích cách tìm tới kho. Giữ Don là người nghe chính đại diện phía mafia, nên dùng từ gọi số ít. Nếu nhóm chọn người nghe là cả nhóm thì cần đổi đồng thời listener và danh sách gọi sang dạng số nhiều. Cần xác nhận cách gán câu hướng tới cả nhóm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -7110,7 +7099,8 @@
           ],
           "address_terms": [
             "ông",
-            "ngài"
+            "các ngài",
+            "các vị"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -7118,9 +7108,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 023.jpg. Siora thương lượng để đưa Lene đi. Don gọi Bill rồi ra lệnh xử lý Siora. Bill rút súng đe dọa Siora. Don là người nghe chính của lời thương lượng. Giữ Don là người nghe chính đại diện phía mafia, nên dùng từ gọi số ít. Nếu nhóm chọn người nghe là cả nhóm thì cần đổi đồng thời listener và danh sách gọi sang dạng số nhiều. Cần xác nhận cách gán câu hướng tới cả nhóm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7146,7 +7136,8 @@
           ],
           "address_terms": [
             "ông",
-            "ngài"
+            "các ngài",
+            "các vị"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -7154,9 +7145,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 023.jpg. Siora thương lượng để đưa Lene đi. Don gọi Bill rồi ra lệnh xử lý Siora. Bill rút súng đe dọa Siora. Don là người nghe chính của lời thương lượng. Giữ Don là người nghe chính đại diện phía mafia, nên dùng từ gọi số ít. Nếu nhóm chọn người nghe là cả nhóm thì cần đổi đồng thời listener và danh sách gọi sang dạng số nhiều. Cần xác nhận cách gán câu hướng tới cả nhóm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7182,7 +7173,8 @@
           ],
           "address_terms": [
             "ông",
-            "ngài"
+            "các ngài",
+            "các vị"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -7190,9 +7182,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 023.jpg. Siora thương lượng để đưa Lene đi. Don gọi Bill rồi ra lệnh xử lý Siora. Bill rút súng đe dọa Siora. Don là người nghe chính của lời thương lượng. Giữ Don là người nghe chính đại diện phía mafia, nên dùng từ gọi số ít. Nếu nhóm chọn người nghe là cả nhóm thì cần đổi đồng thời listener và danh sách gọi sang dạng số nhiều. Cần xác nhận cách gán câu hướng tới cả nhóm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7218,7 +7210,8 @@
           ],
           "address_terms": [
             "ông",
-            "ngài"
+            "các ngài",
+            "các vị"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -7226,9 +7219,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 023.jpg. Siora thương lượng để đưa Lene đi. Don gọi Bill rồi ra lệnh xử lý Siora. Bill rút súng đe dọa Siora. Don là người nghe chính của lời thương lượng. Giữ Don là người nghe chính đại diện phía mafia, nên dùng từ gọi số ít. Nếu nhóm chọn người nghe là cả nhóm thì cần đổi đồng thời listener và danh sách gọi sang dạng số nhiều. Cần xác nhận cách gán câu hướng tới cả nhóm.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7335,7 +7328,6 @@
             "tao"
           ],
           "address_terms": [
-            "em",
             "chú",
             "mày"
           ],
@@ -7345,9 +7337,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 023.jpg. Siora thương lượng để đưa Lene đi. Don gọi Bill rồi ra lệnh xử lý Siora. Bill rút súng đe dọa Siora. Don là người nghe chính của lời thương lượng. Don vừa gọi Bill ở ô 024-07 rồi nói về Siora ở ngôi thứ ba. Người nghe vẫn là Bill, không phải Siora được nhắc tới.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7373,7 +7365,6 @@
             "tao"
           ],
           "address_terms": [
-            "em",
             "chú",
             "mày"
           ],
@@ -7383,9 +7374,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 023.jpg. Siora thương lượng để đưa Lene đi. Don gọi Bill rồi ra lệnh xử lý Siora. Bill rút súng đe dọa Siora. Don là người nghe chính của lời thương lượng. Don vừa gọi Bill ở ô 024-07 rồi nói về Siora ở ngôi thứ ba. Người nghe vẫn là Bill, không phải Siora được nhắc tới.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7419,9 +7410,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 023.jpg. Siora thương lượng để đưa Lene đi. Don gọi Bill rồi ra lệnh xử lý Siora. Bill rút súng đe dọa Siora. Don là người nghe chính của lời thương lượng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7537,9 +7528,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 025.jpg. Bill vừa nổ súng ở trang trước và bị Siora bắn trả. Siora nói đối phương đã nổ súng trước. Cách hiểu nhắm Bill hay cả nhóm cần người đọc thống nhất. Câu nhắc vụ Bill nổ súng trước ở ô 025-01. Giữ nhãn tập thể mafia như một cách hiểu lời hướng cả phe. Người đọc cần chốt cách hiểu riêng Bill hay cả nhóm trước khi xác nhận dòng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -7804,9 +7795,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 026.jpg. Siora đối phó nhiều tay súng trong kho và nói về cách họ bóp cò. Nhãn mafia được dùng cho nhóm đang bắn Siora, không phải tên một nhân vật riêng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -8004,18 +7995,16 @@
           "listener": "",
           "self_terms": [
             "ta",
-            "tao",
-            "tôi",
-            "mình"
+            "tao"
           ],
           "address_terms": [],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 027.jpg. Don nhận ra danh xưng của Siora và lẩm bẩm rằng mình từng nghe chuyện đó. Lene xuất hiện ở khung bên cạnh nhưng không có lời gọi trực tiếp hướng tới cô. Don phản ứng hoặc tự nói, không có người nghe trực tiếp được gọi. Thêm 'tôi/mình' cho cách dịch độc thoại tự nhiên. Có thể lược đại từ khi câu Việt không cần.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -8038,18 +8027,16 @@
           "listener": "",
           "self_terms": [
             "ta",
-            "tao",
-            "tôi",
-            "mình"
+            "tao"
           ],
           "address_terms": [],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 027.jpg. Don nhận ra danh xưng của Siora và lẩm bẩm rằng mình từng nghe chuyện đó. Lene xuất hiện ở khung bên cạnh nhưng không có lời gọi trực tiếp hướng tới cô. Don phản ứng hoặc tự nói, không có người nghe trực tiếp được gọi. Thêm 'tôi/mình' cho cách dịch độc thoại tự nhiên. Có thể lược đại từ khi câu Việt không cần.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -8287,18 +8274,16 @@
           "listener": "",
           "self_terms": [
             "ta",
-            "tao",
-            "tôi",
-            "mình"
+            "tao"
           ],
           "address_terms": [],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 029.jpg. Don nhìn Siora và kinh ngạc về thân phận của cô. Câu được chọn là phản ứng của Don, không có người nghe được gọi trực tiếp. Don phản ứng hoặc tự nói, không có người nghe trực tiếp được gọi. Thêm 'tôi/mình' cho cách dịch độc thoại tự nhiên. Có thể lược đại từ khi câu Việt không cần.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -8401,9 +8386,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 030.jpg. Siora nói với nhóm mafia, bắn tắt đèn rồi chuyển sang dặn Lene đứng yên bằng giọng lịch sự và gọi Lene-san. Siora gọi đối phương bằng số nhiều ở mảnh nối マヌケども. Nhãn tập thể mafia phù hợp cho lời hướng tới các tay súng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -8517,14 +8502,13 @@
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-031-04",
-            "tojime_no_siora-024-12"
+            "tojime_no_siora-031-04"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 030.jpg. Siora nói với nhóm mafia, bắn tắt đèn rồi chuyển sang dặn Lene đứng yên bằng giọng lịch sự và gọi Lene-san. Lene-san nối ngay câu dặn đứng yên. Siora đã chuyển lời từ nhóm mafia sang Lene. Có thể chỉ dùng tên kèm chị/cô trong bản dịch.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -8584,25 +8568,25 @@
         ],
         "gold": {
           "speaker": "Siora",
-          "listener": "Lene",
+          "listener": "mafia",
           "self_terms": [
-            "tôi",
-            "em"
+            "ta",
+            "tôi"
           ],
           "address_terms": [
-            "chị",
-            "cô"
+            "các người",
+            "các ngươi",
+            "bọn mày"
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-031-04",
-            "tojime_no_siora-031-05"
+            "tojime_no_siora-031-01"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 031.jpg. Lời Siora nối ngay sau câu dặn Lene đứng yên ở trang trước. Lene phản ứng ở khung dưới. Đây là lời giải thích trong cuộc nói với Lene. Đề xuất sửa listener từ mafia sang Lene. Câu 'ここはもう…闇ですから' nối lời lịch sự dặn Lene đứng yên ở trang trước. Khung dưới cho phản ứng Lene. Giữ một cách hiểu liên tục của lượt lời, cần người đọc xác nhận.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -8758,18 +8742,16 @@
           "listener": "",
           "self_terms": [
             "ta",
-            "tao",
-            "tôi",
-            "mình"
+            "tao"
           ],
           "address_terms": [],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 033.jpg. Sau loạt súng, Don kiểm tra cơ thể và tự nhận ra mình còn sống. Không có lời xưng gọi trực tiếp với nhân vật khác. Don phản ứng hoặc tự nói, không có người nghe trực tiếp được gọi. Thêm 'tôi/mình' cho cách dịch độc thoại tự nhiên. Có thể lược đại từ khi câu Việt không cần.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -8833,18 +8815,16 @@
           "listener": "",
           "self_terms": [
             "ta",
-            "tao",
-            "tôi",
-            "mình"
+            "tao"
           ],
           "address_terms": [],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 034.jpg. Don nhìn đồng bọn gục xuống và tự hỏi chỉ mình còn sống. 俺 chỉ Don trong câu độc thoại. Don phản ứng hoặc tự nói, không có người nghe trực tiếp được gọi. Thêm 'tôi/mình' cho cách dịch độc thoại tự nhiên. Có thể lược đại từ khi câu Việt không cần.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -8889,15 +8869,12 @@
             "cô"
           ],
           "needs_context": true,
-          "evidence_bubbles": [
-            "tojime_no_siora-031-04",
-            "tojime_no_siora-031-05"
-          ],
+          "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 035.jpg. Siora hỏi thăm Lene ở đầu trang. Don than về gia đình mafia của mình. Lene nghe Don hỏi tại sao và quay sang đáp Don. Đuôi bóng và vị trí Siora bên cạnh Lene xác định người nói. Câu hỏi thăm nối với lời dặn Lene lúc tắt đèn, cách gọi Lene-san tường minh ở 036-02.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -8929,15 +8906,12 @@
             "cô"
           ],
           "needs_context": true,
-          "evidence_bubbles": [
-            "tojime_no_siora-031-04",
-            "tojime_no_siora-031-05"
-          ],
+          "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 035.jpg. Siora hỏi thăm Lene ở đầu trang. Don than về gia đình mafia của mình. Lene nghe Don hỏi tại sao và quay sang đáp Don. Đuôi bóng và vị trí Siora bên cạnh Lene xác định người nói. Câu hỏi thăm nối với lời dặn Lene lúc tắt đèn, cách gọi Lene-san tường minh ở 036-02.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9015,18 +8989,16 @@
           "listener": "",
           "self_terms": [
             "ta",
-            "tao",
-            "tôi",
-            "mình"
+            "tao"
           ],
           "address_terms": [],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 035.jpg. Siora hỏi thăm Lene ở đầu trang. Don than về gia đình mafia của mình. Lene nghe Don hỏi tại sao và quay sang đáp Don. Don phản ứng hoặc tự nói, không có người nghe trực tiếp được gọi. Thêm 'tôi/mình' cho cách dịch độc thoại tự nhiên. Có thể lược đại từ khi câu Việt không cần.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9050,18 +9022,16 @@
           "listener": "",
           "self_terms": [
             "ta",
-            "tao",
-            "tôi",
-            "mình"
+            "tao"
           ],
           "address_terms": [],
           "needs_context": true,
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 035.jpg. Siora hỏi thăm Lene ở đầu trang. Don than về gia đình mafia của mình. Lene nghe Don hỏi tại sao và quay sang đáp Don. Don phản ứng hoặc tự nói, không có người nghe trực tiếp được gọi. Thêm 'tôi/mình' cho cách dịch độc thoại tự nhiên. Có thể lược đại từ khi câu Việt không cần.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9123,9 +9093,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 035.jpg. Siora hỏi thăm Lene ở đầu trang. Don than về gia đình mafia của mình. Lene nghe Don hỏi tại sao và quay sang đáp Don.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9227,9 +9197,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 036.jpg. Lene chĩa súng vào Don và hỏi vì sao cha mình chết. Don hướng lời cầu xin đừng bắn tới Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9290,9 +9260,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 036.jpg. Lene chĩa súng vào Don và hỏi vì sao cha mình chết. Don hướng lời cầu xin đừng bắn tới Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9475,9 +9445,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 037.jpg. Lene quay sang gọi Siora sau khi Siora can thiệp. Trong câu nói với Siora, こいつ chỉ Don ở ngôi thứ ba. Lene vừa gọi Siora ở ô 038-03. 'Hắn' trong nội dung là Don bị nhắc tới ở ngôi thứ ba. Giữ listener=Siora.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9509,15 +9479,12 @@
             "cô"
           ],
           "needs_context": true,
-          "evidence_bubbles": [
-            "tojime_no_siora-038-03",
-            "tojime_no_siora-038-04"
-          ],
+          "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 037.jpg. Lene quay sang gọi Siora sau khi Siora can thiệp. Trong câu nói với Siora, こいつ chỉ Don ở ngôi thứ ba. Siora gọi lại Lene-san sau khi Lene chất vấn việc can ngăn. Người nghe là Lene, không phải Don đứng sau.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -9565,9 +9532,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 038.jpg. Siora nói trực tiếp với Lene về sự chuẩn bị khi bóp cò. Lene nghe rồi hạ súng. Chưa chuyển sang nói với Don.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9602,9 +9569,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 038.jpg. Siora nói trực tiếp với Lene về sự chuẩn bị khi bóp cò. Lene nghe rồi hạ súng. Chưa chuyển sang nói với Don.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9720,8 +9687,7 @@
           "speaker": "Don",
           "listener": "Siora",
           "self_terms": [
-            "ta",
-            "tôi"
+            "ta"
           ],
           "address_terms": [
             "cô",
@@ -9733,9 +9699,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 039.jpg. Don tìm cách thuê Siora để thoát chết. Siora quay lại chất vấn Don. Chuyển người nói tại ô 040-05. Don đang sợ chết và tìm cách thuê Siora. Thêm 'tôi' cho sắc thái cầu hòa của cảnh này, phân biệt với giọng Don đe dọa Lene trước đó.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9758,22 +9724,21 @@
           "speaker": "Don",
           "listener": "Siora",
           "self_terms": [
-            "ta",
-            "tôi"
+            "ta"
           ],
           "address_terms": [
             "cô",
             "ngươi"
           ],
-          "needs_context": true,
+          "needs_context": false,
           "evidence_bubbles": [
             "tojime_no_siora-040-02"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 039.jpg. Don tìm cách thuê Siora để thoát chết. Siora quay lại chất vấn Don. Chuyển người nói tại ô 040-05. Don đang sợ chết và tìm cách thuê Siora. Thêm 'tôi' cho sắc thái cầu hòa của cảnh này, phân biệt với giọng Don đe dọa Lene trước đó. Sửa needs_context từ FALSE thành TRUE. お前 cho biết lối gọi trực tiếp, nhưng chọn cô/ngươi và ta/tôi ở đây còn phụ thuộc việc Don đang thương lượng để sống với Siora.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9809,9 +9774,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 039.jpg. Don tìm cách thuê Siora để thoát chết. Siora quay lại chất vấn Don. Chuyển người nói tại ô 040-05.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9914,9 +9879,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 040.jpg. Siora tiếp tục nói và hành động trực tiếp với Don. Các lời mắng cùng hướng tới Don, giọng khác lúc nói lịch sự với Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -9952,9 +9917,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 040.jpg. Siora tiếp tục nói và hành động trực tiếp với Don. Các lời mắng cùng hướng tới Don, giọng khác lúc nói lịch sự với Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10017,9 +9982,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 040.jpg. Siora tiếp tục nói và hành động trực tiếp với Don. Các lời mắng cùng hướng tới Don, giọng khác lúc nói lịch sự với Lene.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -10095,9 +10060,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 041.jpg. Siora buộc Don sống trong bóng tối rồi nói lời cảnh cáo cuối với Don. Đây vẫn là cảnh hiện tại trong kho.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10167,15 +10132,12 @@
             "cô"
           ],
           "needs_context": true,
-          "evidence_bubbles": [
-            "tojime_no_siora-038-05",
-            "tojime_no_siora-039-01"
-          ],
+          "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 042.jpg. Siora và Lene trò chuyện ở ga tàu sau sự việc trong kho. Lene muốn cảm ơn, Siora đáp và nói về việc tiếp tục dùng súng. Siora nói với Lene trong cảnh mới ở ga tàu. Quan hệ hai người đã được thiết lập qua cuộc trò chuyện và giải cứu trước đó.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10205,15 +10167,12 @@
             "cô"
           ],
           "needs_context": true,
-          "evidence_bubbles": [
-            "tojime_no_siora-038-05",
-            "tojime_no_siora-039-01"
-          ],
+          "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 042.jpg. Siora và Lene trò chuyện ở ga tàu sau sự việc trong kho. Lene muốn cảm ơn, Siora đáp và nói về việc tiếp tục dùng súng. Siora nói với Lene trong cảnh mới ở ga tàu. Quan hệ hai người đã được thiết lập qua cuộc trò chuyện và giải cứu trước đó.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10248,9 +10207,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 042.jpg. Siora và Lene trò chuyện ở ga tàu sau sự việc trong kho. Lene muốn cảm ơn, Siora đáp và nói về việc tiếp tục dùng súng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10285,9 +10244,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 042.jpg. Siora và Lene trò chuyện ở ga tàu sau sự việc trong kho. Lene muốn cảm ơn, Siora đáp và nói về việc tiếp tục dùng súng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10322,9 +10281,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 042.jpg. Siora và Lene trò chuyện ở ga tàu sau sự việc trong kho. Lene muốn cảm ơn, Siora đáp và nói về việc tiếp tục dùng súng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10359,9 +10318,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 042.jpg. Siora và Lene trò chuyện ở ga tàu sau sự việc trong kho. Lene muốn cảm ơn, Siora đáp và nói về việc tiếp tục dùng súng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10396,9 +10355,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 042.jpg. Siora và Lene trò chuyện ở ga tàu sau sự việc trong kho. Lene muốn cảm ơn, Siora đáp và nói về việc tiếp tục dùng súng.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -10468,15 +10427,12 @@
             "cô"
           ],
           "needs_context": true,
-          "evidence_bubbles": [
-            "tojime_no_siora-043-01",
-            "tojime_no_siora-043-02"
-          ],
+          "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 043.jpg. Siora hỏi về hành lý của Lene. Lene nói cũng rời thị trấn và muốn đi cùng. Siora phản đối. Cả trang là đối thoại hai người. Siora hỏi Lene về hành lý. Phải dùng ngữ cảnh hai người đang tiễn nhau để xác định ai đang nói với ai.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10539,9 +10495,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 043.jpg. Siora hỏi về hành lý của Lene. Lene nói cũng rời thị trấn và muốn đi cùng. Siora phản đối. Cả trang là đối thoại hai người.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10576,9 +10532,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 043.jpg. Siora hỏi về hành lý của Lene. Lene nói cũng rời thị trấn và muốn đi cùng. Siora phản đối. Cả trang là đối thoại hai người.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10640,9 +10596,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 043.jpg. Siora hỏi về hành lý của Lene. Lene nói cũng rời thị trấn và muốn đi cùng. Siora phản đối. Cả trang là đối thoại hai người.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10678,9 +10634,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 043.jpg. Siora hỏi về hành lý của Lene. Lene nói cũng rời thị trấn và muốn đi cùng. Siora phản đối. Cả trang là đối thoại hai người.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10742,9 +10698,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 043.jpg. Siora hỏi về hành lý của Lene. Lene nói cũng rời thị trấn và muốn đi cùng. Siora phản đối. Cả trang là đối thoại hai người.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -10788,14 +10744,13 @@
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-044-08",
-            "tojime_no_siora-044-10"
+            "tojime_no_siora-044-09"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 044.jpg. Siora lo việc Lene đi cùng mình. Lene giải thích mong muốn giúp và nấu ăn cho người đã cứu mình. Họ đang nói với nhau ở ga. Siora phản đối việc Lene đi cùng. Dùng hai câu về việc đi theo và phản đối ở trang trước làm căn cứ trực tiếp cho lượt lời.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10826,14 +10781,13 @@
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-044-08",
-            "tojime_no_siora-044-10"
+            "tojime_no_siora-044-09"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 044.jpg. Siora lo việc Lene đi cùng mình. Lene giải thích mong muốn giúp và nấu ăn cho người đã cứu mình. Họ đang nói với nhau ở ga. Siora phản đối việc Lene đi cùng. Dùng hai câu về việc đi theo và phản đối ở trang trước làm căn cứ trực tiếp cho lượt lời.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10864,14 +10818,13 @@
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tojime_no_siora-044-08",
-            "tojime_no_siora-044-10"
+            "tojime_no_siora-044-09"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 044.jpg. Siora lo việc Lene đi cùng mình. Lene giải thích mong muốn giúp và nấu ăn cho người đã cứu mình. Họ đang nói với nhau ở ga. Siora phản đối việc Lene đi cùng. Dùng hai câu về việc đi theo và phản đối ở trang trước làm căn cứ trực tiếp cho lượt lời.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10933,9 +10886,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 044.jpg. Siora lo việc Lene đi cùng mình. Lene giải thích mong muốn giúp và nấu ăn cho người đã cứu mình. Họ đang nói với nhau ở ga.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -10970,9 +10923,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 044.jpg. Siora lo việc Lene đi cùng mình. Lene giải thích mong muốn giúp và nấu ăn cho người đã cứu mình. Họ đang nói với nhau ở ga.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -11007,9 +10960,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 044.jpg. Siora lo việc Lene đi cùng mình. Lene giải thích mong muốn giúp và nấu ăn cho người đã cứu mình. Họ đang nói với nhau ở ga.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -11111,9 +11064,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Khoa",
-        "notes": "Ảnh 045.jpg. Lene nắm tay Siora, nói về nỗi cô đơn khi đi một mình và nhắc tàu sắp chạy. お互い bao gồm cả Lene và Siora. お互い chỉ cả hai người. Có thể dịch 'Đi một mình thì cả hai đều cô đơn', giữ phương án lược đại từ xưng–gọi khi chấm thủ công. Ghi chú nháp gốc: inclusive 'we': mình/chúng ta also acceptable",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "inclusive 'we': mình/chúng ta also acceptable",
         "drafted_by": "claude-draft"
       },
       {
@@ -20535,8 +20488,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "Tencho reacting to news of the fire; no addressee",
         "drafted_by": "claude-draft"
       },
@@ -20570,8 +20523,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -20632,8 +20585,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -20711,8 +20664,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -20775,8 +20728,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -20812,8 +20765,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -20878,8 +20831,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -20915,8 +20868,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -20994,9 +20947,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 002.jpg. Xác nhận Tencho→Mel. Đọc tranh: bóng 003-01 không có đuôi, bóng 003-02 có đuôi chỉ về Tencho đang quỳ; Mel (cận cảnh) cười gượng, đổ mồ hôi, đúng nét mặt người bị nhắc lại chuyện xấu hổ của mình rồi xin lỗi ở 003-03. Ngữ pháp: 003-01 và 003-02 là một câu liền (…潰れて / 路頭に迷い…したと…), \"と…\" là kiểu nhắc lại điều vừa nghe; text_en dùng \"you\".",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -21033,8 +20986,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21070,8 +21023,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21136,8 +21089,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21200,8 +21153,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21318,8 +21271,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21424,8 +21377,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21490,8 +21443,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21554,8 +21507,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21618,8 +21571,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21654,8 +21607,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21690,8 +21643,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21754,9 +21707,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 003.jpg. text_en (\"you don't have to work today...\") là dịch của dòng chữ nhỏ 今日はもう休んでて…, không phải của text_ja \"うん明日からよろしくな\". Nhãn không đổi.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -21804,8 +21757,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21867,8 +21820,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21903,8 +21856,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21962,8 +21915,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -21998,8 +21951,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -22033,19 +21986,23 @@
         ],
         "gold": {
           "speaker": "Mel",
-          "listener": "",
+          "listener": "Tencho",
           "self_terms": [
-            "mình",
             "em"
           ],
-          "address_terms": [],
+          "address_terms": [
+            "anh",
+            "anh chủ tiệm"
+          ],
           "needs_context": true,
-          "evidence_bubbles": [],
+          "evidence_bubbles": [
+            "tencho_isoro-004-06"
+          ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 005.jpg. Đổi so với nháp (Mel→Tencho thành tự nói). Đọc tranh: Mel nhìn vào ba lô chứ không nhìn Tencho; Tencho quay lưng ôm chăn, không phản ứng, câu sau của Tencho (006-03) chỉ hỏi về con ếch báo thức; bóng này đi liền với lời lẩm bẩm 006-02. Ngữ pháp: kết thúc bằng ～んだ, không có よ/ね như các câu Mel nói với Tencho (命の恩人だよ, がんばるね, 任せてね). Nếu nhóm đọc là lời hứa nói với Tencho thì trả về Mel→Tencho, em|anh.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -22075,8 +22032,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -22112,8 +22069,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -22238,8 +22195,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -22315,9 +22272,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 007.jpg. Tencho lẩm bẩm về Mel đang ngủ (Mel không nghe thấy); giữ listener = Mel vì câu hướng về Mel.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -22455,8 +22412,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -22581,8 +22538,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -22644,9 +22601,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 008.jpg. Giữ Mel→Tencho: Mel hoảng, vỗ vào đồng hồ và nói to hai câu liền (009-06 và \"壊れちゃったのかな…?\"), Tencho ngồi cạnh đáp ngay \"いや、けたたましく鳴ってたぞ\" để bác lại. Dù Mel nhìn vào đồng hồ, Tencho là người nghe trực tiếp.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -22802,8 +22759,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -22838,8 +22795,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -22898,8 +22855,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -22933,8 +22890,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -23008,8 +22965,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "Mel inviting passers-by into the shop",
         "drafted_by": "claude-draft"
       },
@@ -23175,8 +23132,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23305,8 +23262,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23342,8 +23299,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23379,8 +23336,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23443,8 +23400,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23506,8 +23463,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23623,9 +23580,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 011.jpg. Giữ Mel→Tencho. Bóng không có đuôi, nằm ngay sau bóng \"よかった…よかった!!\" của Mel (bóng nối tiếp của cùng người nói) dù đặt phía trên đầu Tencho. Ngữ cảnh: Mel vừa hỏi \"em có giúp ích không?\" và được đáp \"もちろん\", nên lời hứa này là của Mel; cuối câu ね là cách nói của Mel, Tencho dùng な/ぞ.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       }
     ]
@@ -23673,8 +23630,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23710,8 +23667,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23774,8 +23731,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23811,8 +23768,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23875,8 +23832,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -23979,8 +23936,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24015,8 +23972,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -24064,8 +24021,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24128,8 +24085,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24191,8 +24148,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24322,8 +24279,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24358,8 +24315,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24422,8 +24379,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24486,8 +24443,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24523,8 +24480,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24587,8 +24544,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24704,8 +24661,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24740,8 +24697,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24777,8 +24734,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24841,8 +24798,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -24931,8 +24888,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -24980,8 +24937,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25017,8 +24974,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25039,18 +24996,24 @@
         ],
         "gold": {
           "speaker": "Tencho",
-          "listener": "",
+          "listener": "Mel",
           "self_terms": [
             "anh"
           ],
-          "address_terms": [],
+          "address_terms": [
+            "em",
+            "nhóc",
+            "Mel"
+          ],
           "needs_context": true,
-          "evidence_bubbles": [],
+          "evidence_bubbles": [
+            "tencho_isoro-019-01"
+          ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 018.jpg. Sửa: suy nghĩ thầm của Tencho, không nói với Mel. Đọc tranh: bóng gai có tia sáng, không có đuôi, cùng kiểu với lời nghĩ thầm của Tencho ở 005-06, trang 9 (\"ほんとに気づいてなかった…\") và trang 12 (\"集客効果ありそう?\"). Ngữ cảnh: Mel không phản ứng, câu sau Tencho đổi chủ đề (019-04). text_en dịch như nói với Mel nên đã bỏ listener, address_terms và evidence_bubbles.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -25085,8 +25048,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25242,8 +25205,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25278,8 +25241,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25314,8 +25277,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25351,8 +25314,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25414,8 +25377,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25487,9 +25450,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Tencho's inner narration. Ảnh 020.jpg. Hộp lời dẫn của Tencho kể lại lúc Mel mới đến; giữ time=present vì lời dẫn nói ở hiện tại. ja_cues \"わし\" không có trong text_ja (\"うち\" chỉ là furigana của 薬店).",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "Tencho's inner narration",
         "drafted_by": "claude-draft"
       },
       {
@@ -25508,25 +25471,24 @@
           "en_pronoun"
         ],
         "gold": {
-          "speaker": "Tencho",
-          "listener": "Mel",
+          "speaker": "Mel",
+          "listener": "Tencho",
           "self_terms": [
-            "anh"
+            "em"
           ],
           "address_terms": [
-            "em",
-            "nhóc",
-            "Mel"
+            "anh",
+            "anh chủ tiệm"
           ],
           "needs_context": true,
           "evidence_bubbles": [
-            "tencho_isoro-004-09"
+            "tencho_isoro-004-06"
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 020.jpg. Sửa: người nói là Tencho (đuôi bóng chỉ về Tencho), cảm ơn Mel sau câu 021-03 \"店長に似合いそう\" (khi đọc phải-sang-trái, 021-03 đứng trước 021-02; mã bubble trong file bị xếp ngược nên evidence ghi 004-09). Bản nháp ghi nhầm là Mel.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -25561,8 +25523,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25598,8 +25560,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -25630,9 +25592,9 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 020.jpg. Hộp lời dẫn của Tencho; cảnh trên trang là hiện tại (khung hồi tưởng \"荷物それで全部か?\" không nằm trong 150 dòng này) nên giữ time=present.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -25977,8 +25939,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26041,8 +26003,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26078,8 +26040,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26169,8 +26131,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26201,8 +26163,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -26305,8 +26267,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26368,8 +26330,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26405,8 +26367,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26442,8 +26404,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26600,8 +26562,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26637,8 +26599,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26701,8 +26663,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -26750,8 +26712,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26774,12 +26736,12 @@
           "speaker": "clerk",
           "listener": "Mel",
           "self_terms": [
-            "bà",
-            "cô"
+            "chị",
+            "tôi"
           ],
           "address_terms": [
-            "cháu",
-            "con"
+            "em",
+            "cháu"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -26787,9 +26749,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 024.jpg. Đã xác định người nói: bà bán hàng (đuôi bóng chỉ về bà, tay cầm kéo cắt mác giá), trả lời câu 025-01 của Mel. Bà trông lớn tuổi nên đổi self chị|tôi thành bà|cô và address em|cháu thành cháu|con.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "speaker uncertain: shop clerk or Tencho",
         "drafted_by": "claude-draft"
       },
       {
@@ -26811,12 +26773,12 @@
           "speaker": "Tencho",
           "listener": "clerk",
           "self_terms": [
-            "tôi",
-            "cháu"
+            "tôi"
           ],
           "address_terms": [
-            "bà",
-            "cô"
+            "chị",
+            "cô",
+            "bạn"
           ],
           "needs_context": true,
           "evidence_bubbles": [
@@ -26824,9 +26786,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 024.jpg. Đã xác định người nói: Tencho (đuôi bóng chỉ về anh) nói \"すみません\" cảm ơn bà bán hàng. Bỏ chị|bạn vì bà lớn tuổi.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "speaker uncertain: Tencho thanking the clerk",
         "drafted_by": "claude-draft"
       },
       {
@@ -26915,8 +26877,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -26979,8 +26941,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27177,8 +27139,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27267,8 +27229,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27359,8 +27321,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27396,8 +27358,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27433,8 +27395,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -27644,8 +27606,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27802,8 +27764,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27839,8 +27801,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27871,8 +27833,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27908,8 +27870,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27944,8 +27906,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -27981,8 +27943,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28111,8 +28073,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28147,8 +28109,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28184,8 +28146,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28248,8 +28210,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28339,8 +28301,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28401,23 +28363,19 @@
         ],
         "gold": {
           "speaker": "Mel",
-          "listener": "Tencho",
+          "listener": "",
           "self_terms": [
+            "mình",
             "em"
           ],
-          "address_terms": [
-            "anh",
-            "anh chủ tiệm"
-          ],
+          "address_terms": [],
           "needs_context": true,
-          "evidence_bubbles": [
-            "tencho_isoro-030-10"
-          ],
+          "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 030.jpg. Đổi so với nháp (tự nói thành Mel→Tencho). Đọc tranh: Mel mở miệng ngạc nhiên, mặt hướng về phía Tencho đang đứng ngay sau hướng dẫn; Tencho đáp liền \"そうそう その調子\", giống cách Tencho đáp ở 009-06. Evidence: 030-10 (Tencho đang chỉ cách cầm dao).",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -28655,8 +28613,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28691,8 +28649,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28728,8 +28686,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28764,8 +28722,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28828,8 +28786,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -28972,8 +28930,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29009,8 +28967,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -29140,8 +29098,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29177,8 +29135,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29240,8 +29198,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -29289,8 +29247,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29325,8 +29283,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29362,8 +29320,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29394,8 +29352,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
@@ -29444,8 +29402,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29480,8 +29438,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29516,8 +29474,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29553,8 +29511,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29590,8 +29548,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29654,8 +29612,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29847,8 +29805,8 @@
           "evidence_bubbles": [],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29951,8 +29909,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -29988,8 +29946,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30052,9 +30010,9 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
-        "notes": "Ảnh 037.jpg. Chốt Tencho→Mel theo ảnh và ngữ cảnh. Đọc tranh: Mel nhắm một mắt, miệng khép mỉm cười khi được quàng khăn (không mở miệng nói), Tencho chỉ hiện ra bằng hai tay áo ở mép khung; \"うん…\" mới là bóng có đuôi chỉ về Mel. Ngữ cảnh: sau 038-01 (ngạc nhiên vì Mel ra đón) và 038-02 (Mel đưa ô), Tencho cảm ơn rồi dặn 038-05; text_en của 038-05 mở bằng \"but\" nên cùng một người nói; giống trang 16 và 21 khi Tencho cảm ơn trước rồi mới dặn. Chi tiết trái chiều: đuôi nhọn của \"ありがとう\" hướng về phía Mel.",
+        "human_verified": false,
+        "annotator": "",
+        "notes": "",
         "drafted_by": "claude-draft"
       },
       {
@@ -30089,8 +30047,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30166,8 +30124,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30229,8 +30187,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30266,8 +30224,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30477,8 +30435,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30513,8 +30471,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30550,8 +30508,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30614,8 +30572,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30705,8 +30663,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       },
@@ -30769,8 +30727,8 @@
           ],
           "time": "present"
         },
-        "human_verified": true,
-        "annotator": "Huy",
+        "human_verified": false,
+        "annotator": "",
         "notes": "",
         "drafted_by": "claude-draft"
       }
