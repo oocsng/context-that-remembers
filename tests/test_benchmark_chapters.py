@@ -21,3 +21,15 @@ def test_every_series_loads_and_runs_all_pages(tmp_path):
         total += len(runner.results)
         assert all((ROOT / "dataset" / p.image_file).exists() for p in runner.pages)
     assert total == len(gt)
+
+
+def test_narration_labels_reach_tier3_so_flashbacks_are_detected(tmp_path):
+    from src.metrics import flashback_prf
+    from src.mt.translate_mock import MockTranslator
+
+    path = export_series(GT, tmp_path)["UchiNoNyan'sDiary"]
+    runner = ChapterRunner(annotations_path=path, image_dir=ROOT / "dataset", translator=MockTranslator())
+    for pid in runner.sequence:
+        runner.process_page(pid)
+    assert any(b.bubble_type == "narration" for p in runner.pages for b in p.bubbles)
+    assert flashback_prf(runner, runner.results)["tp"] > 0  # was 0 while is_narration was dropped

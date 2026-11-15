@@ -28,7 +28,8 @@ from src.chapter import ChapterRunner
 from src.cli import build_translator
 from src.localai.config import load_dotenv
 from src.metrics import summarize_run
-from src.mt.cache import CachingTranslator
+from src.mt.cache import CachingTranslator, run_cancellable
+from src.mt.translate_mock import MockTranslator
 from src.openmantra import GOLD as OPENMANTRA_GOLD, NAMES as OPENMANTRA_NAMES, export_chapters
 from src.page_image import open_page_image
 
@@ -39,7 +40,8 @@ load_dotenv(ROOT / ".env")
 st.set_page_config(page_title="MVP — Manga Ja→Vi 4 tầng", layout="wide")
 
 
-@st.cache_resource(show_spinner=False)
+# validate: xoá results/ khi app đang chạy thì dựng lại file thay vì giữ đường dẫn cũ
+@st.cache_resource(show_spinner=False, validate=lambda chapters: all(p.exists() for p in chapters.values()))
 def all_chapters() -> dict:
     """2 bộ OpenMantra (đo xưng hô) + 5 bộ Manga109 (đo hồi tưởng), dựng từ nhãn đã kiểm tra."""
     chapters = {f"OpenMantra — {book}": path
@@ -136,6 +138,10 @@ with st.sidebar:
         st.session_state.run_all = True
         st.rerun()
 
+    # Bấm là tự ngắt lượt chạy đang dở; chỉ cần xoá cờ để lượt sau không dịch tiếp.
+    if st.button("Dừng dịch", width="stretch", key="btn_stop"):
+        st.session_state.run_all = False
+
     if st.button("Reset phiên đọc", width="stretch"):
         st.session_state.runner = None
         st.session_state.base_runner = None
@@ -152,11 +158,16 @@ with st.sidebar:
 
 runner, base_runner = st.session_state.runner, st.session_state.base_runner
 mode_key = "live" if mode.startswith("Remote") else "local"
-try:
-    translator = get_translator(mode_key, use_cache)
-except RuntimeError as e:  # thiếu cấu hình mô hình: báo rõ, không giả lập
-    st.error(f"Không dùng được mô hình đã chọn: {e}")
-    st.stop()
+# Chương benchmark chỉ chấm phát hiện hồi tưởng (Tier 1-3, chạy trước bước dịch): không cần gọi mô hình.
+detect_only = chapter_choice.startswith("Benchmark")
+if detect_only:
+    translator = st.session_state.setdefault("detect_translator", MockTranslator())
+else:
+    try:
+        translator = get_translator(mode_key, use_cache)
+    except RuntimeError as e:  # thiếu cấu hình mô hình: báo rõ, không giả lập
+        st.error(f"Không dùng được mô hình đã chọn: {e}")
+        st.stop()
 cfg = (str(ann_path), "ledger", k, grace, timeline_gate, theta, id(translator))
 if runner is None or base_runner is None or runner._cfg != cfg:
     runner = make_runner(translator, "ledger", k, grace, timeline_gate, theta, ann_path)
@@ -168,8 +179,11 @@ if runner is None or base_runner is None or runner._cfg != cfg:
 
 # Dựng runner trước để biểu mẫu khóa có thực thể ngay lần tải đầu.
 with st.sidebar:
-    st.caption(f"Chạy cả bộ ≈ {2 * len(runner.sequence)} lần gọi mô hình "
-               "(có ledger + không ledger; câu trả lời đã cache thì không gọi lại).")
+    if detect_only:
+        st.caption("Chương benchmark: chỉ chạy phát hiện hồi tưởng, không gọi mô hình dịch.")
+    else:
+        st.caption(f"Chạy cả bộ ≈ {2 * len(runner.sequence)} lần gọi mô hình "
+                   "(có ledger + không ledger; câu trả lời đã cache thì không gọi lại).")
     # Expander: Khóa xưng hô (reader lock)
     with st.expander("Khoá xưng hô (reader lock)"):
         active_runner = st.session_state.runner
@@ -251,10 +265,12 @@ if not (translate_clicked or st.session_state.run_all or seq.index(page_id) <= h
 upto = len(seq) - 1 if st.session_state.run_all else max(seq.index(page_id), history_max)
 todo = [pid for pid in seq[:upto + 1] if pid not in runner.results]
 progress = st.progress(0.0, text="Đang dịch...") if len(todo) > 1 else None
+working = st.empty()
 try:
     for i, pid in enumerate(todo):
-        runner.process_page(pid)
-        base_runner.process_page(pid)
+        # Mỗi trang chạy trong luồng riêng; tick là lời gọi UI giúp Streamlit ngắt được khi bấm Dừng dịch.
+        run_cancellable(lambda: (runner.process_page(pid), base_runner.process_page(pid)),
+                        lambda s, pid=pid: working.caption(f"Đang dịch {pid}… {s:.0f}s (bấm Dừng dịch để huỷ)"))
         if pid not in st.session_state.history:
             st.session_state.history.append(pid)
         if progress:
@@ -264,6 +280,11 @@ except Exception as e:  # noqa: BLE001 — lỗi mô hình/mạng: bỏ runner d
     st.session_state.run_all = False
     st.error(f"Lỗi khi dịch trang {pid}: {e}")
     st.stop()
+except BaseException:  # bấm Dừng dịch / đổi cài đặt giữa chừng: trang dở dang bị huỷ cùng file cache của nó
+    st.session_state.runner = st.session_state.base_runner = None
+    st.session_state.run_all = False
+    raise
+working.empty()
 st.session_state.run_all = False
 if progress:
     progress.empty()
@@ -357,8 +378,9 @@ with tabs[0]:
                 display_line = bt.vi_c1 if bt else "…"
             else:
                 display_line = t.display_line if t and hasattr(t, "display_line") else (t.vi_c1 if t else "…")
-            st.markdown(display_line)
-            if ledger_on and g and (g.warnings or not g.ok):
+            if not detect_only:
+                st.markdown(display_line)
+            if ledger_on and not detect_only and g and (g.warnings or not g.ok):
                 st.caption("Guardrail: " + (" · ".join(g.warnings) or "không đạt"))
         if prefetched:
             st.caption(f"Prefetch: đã nạp trước Tier 1–2 cho trang **{prefetched}** "
@@ -454,8 +476,9 @@ with tabs[2]:
 # ----------------------------- Tab số liệu -------------------------------------
 with tabs[3]:
     st.subheader("Số liệu lũy kế toàn phiên")
-    st.caption(f"Mô hình: {mode} · các trang đã dịch: {len(runner.results)}/{len(runner.sequence)}. "
-               "Số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy.")
+    st.caption(("Chương benchmark: không dịch, chỉ phát hiện hồi tưởng" if detect_only else f"Mô hình: {mode}")
+               + f" · các trang đã xử lý: {len(runner.results)}/{len(runner.sequence)}. "
+               "Số liệu chỉ có giá trị cho cấu hình vừa chạy.")
     if isinstance(translator, CachingTranslator):
         st.caption(f"Cache: {translator.calls} lần gọi mô hình mới · {translator.hits} lần lấy từ cache (phiên này).")
 
@@ -497,6 +520,7 @@ with tabs[3]:
         lat = summary["latency_ms"]["total_ms"]
         st.caption(f"Latency/trang p50/p95: {lat['p50']:.0f}/{lat['p95']:.0f} ms (gồm cả thời gian gọi mô hình "
                    "ở lần đầu; lần lấy từ cache gần như bằng 0).")
-        st.caption("Bộ Manga109 chưa có người nói và bảng nhân vật, nên phần này đo hồi tưởng, không đo xưng hô.")
+        st.caption("Bộ Manga109 chưa có người nói và bảng nhân vật, nên phần này đo hồi tưởng, không đo xưng hô. "
+                   "Việc bóng nào là dẫn chuyện lấy từ nhãn người gán (oracle), chưa tự phát hiện.")
         with st.expander("Dữ liệu thô", expanded=False):
             st.json(summary)

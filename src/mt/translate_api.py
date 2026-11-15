@@ -45,6 +45,23 @@ QUY TẮC BẮT BUỘC:
    "confidence_score": 0.0, "notes": "..."}
 ]"""
 
+# Ép model cục bộ trả đúng mảng mà SYSTEM_PROMPT yêu cầu (chosen_pronouns có thể null).
+_ITEM_FIELDS = {
+    "bubble_id": {"type": "string"},
+    "translation_vi": {"type": "string"},
+    "chosen_pronouns": {"type": ["string", "null"]},
+    "confidence_score": {"type": "number"},
+    "notes": {"type": "string"},
+}
+RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {"name": "translations", "strict": True, "schema": {
+        "type": "array",
+        "items": {"type": "object", "properties": _ITEM_FIELDS,
+                  "required": list(_ITEM_FIELDS), "additionalProperties": False},
+    }},
+}
+
 
 def build_dialogues(page: PageInput, order: list[str],
                     assignments: list[SpeakerAssignment],
@@ -98,6 +115,9 @@ def build_request_messages(page: PageInput, order: list[str],
     ]
 
 
+JSON_RETRIES = 2  # số lần hỏi lại khi câu trả lời không phải JSON hợp lệ
+
+
 class ApiTranslator:
     name = "api-live"
 
@@ -119,20 +139,25 @@ class ApiTranslator:
     def translate_page(self, page: PageInput, order: list[str],
                        assignments: list[SpeakerAssignment],
                        drpg: DRPG, pack: ContextPack, decisions=None) -> list[TranslationResult]:
-        resp = requests.post(
-            f"{self.base}/chat/completions",
-            headers={"Authorization": f"Bearer {self.key}"},
-            json={
-                "model": self.model,
-                "temperature": 0.3,
-                "messages": build_request_messages(
-                    page, order, assignments, drpg, pack, decisions=decisions),
-            },
-            timeout=self.timeout_s,
-        )
-        resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
-        parsed = json.loads(_extract_json(content))
+        body = {
+            "model": self.model,
+            "temperature": 0.3,
+            "messages": build_request_messages(
+                page, order, assignments, drpg, pack, decisions=decisions),
+        }
+        for attempt in range(1 + JSON_RETRIES):
+            resp = requests.post(
+                f"{self.base}/chat/completions",
+                headers={"Authorization": f"Bearer {self.key}"},
+                json=body, timeout=self.timeout_s)
+            resp.raise_for_status()
+            content = resp.json()["choices"][0]["message"]["content"]
+            try:
+                parsed = json.loads(_extract_json(content), strict=False)  # chấp nhận xuống dòng thật trong chuỗi
+                break
+            except ValueError:  # model viết JSON hỏng (thiếu dấu, quote chưa escape...): hỏi lại
+                if attempt == JSON_RETRIES:
+                    raise
 
         results = []
         for item in parsed:

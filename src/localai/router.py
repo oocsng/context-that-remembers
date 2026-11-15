@@ -20,6 +20,7 @@ from pathlib import Path
 from .backends import BackendError, OpenAICompatBackend
 from .config import LocalAIConfig
 from .quality import check_content, parse_user_payload
+from ..mt.translate_api import RESPONSE_FORMAT
 
 
 @dataclass
@@ -69,7 +70,9 @@ class LocalFirstRouter:
 
         t0 = time.perf_counter()
         try:
-            content = self.local.chat(messages, temperature)
+            content = self.local.chat(
+                messages, temperature,
+                response_format=RESPONSE_FORMAT if expected else None)
         except BackendError as e:
             dec = RouteDecision("external" if self.external else "error",
                                 reasons=[f"local {e.reason}"])

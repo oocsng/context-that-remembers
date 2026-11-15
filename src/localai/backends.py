@@ -27,15 +27,18 @@ class OpenAICompatBackend:
         self.timeout_s = timeout_s
 
     def chat(self, messages: list[dict], temperature: float = 0.3,
-             model: str | None = None) -> str:
+             model: str | None = None, response_format: dict | None = None) -> str:
         """Gửi messages, trả về chuỗi content của choices[0].message."""
+        body = {"model": model or self.model,
+                "temperature": temperature,
+                "messages": messages}
+        if response_format is not None:
+            body["response_format"] = response_format
         try:
             resp = requests.post(
                 f"{self.base}/chat/completions",
                 headers={"Authorization": f"Bearer {self.key}"},
-                json={"model": model or self.model,
-                      "temperature": temperature,
-                      "messages": messages},
+                json=body,
                 timeout=self.timeout_s,
             )
         except requests.exceptions.Timeout as e:

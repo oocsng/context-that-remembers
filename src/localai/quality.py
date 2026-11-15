@@ -61,7 +61,7 @@ def check_content(content: str, cfg: LocalAIConfig,
     reasons: list[str] = []
 
     try:
-        parsed = json.loads(_extract_json(content))
+        parsed = json.loads(_extract_json(content), strict=False)  # chấp nhận xuống dòng thật trong chuỗi
     except (ValueError, SyntaxError):
         return GateVerdict(False, ["JSON: model trả về không phải JSON hợp lệ"])
     if not isinstance(parsed, list) or not parsed:

@@ -167,3 +167,36 @@ def test_typo_in_model_bubble_id_is_mapped_back_by_position():
     assert out[1].vi_c1 == "tojime_no_sora-001-02"            # the translation itself is kept
     out = _repair_bubble_ids([tr("garbage")], ["a", "b"])        # nothing placeable is lost silently
     assert [t.bubble_id for t in out] == ["a", "b"] and out[1].notes.startswith("THIẾU")
+
+
+def test_malformed_model_json_is_asked_again(monkeypatch):
+    from types import SimpleNamespace
+    from src.mt import translate_api
+
+    replies = iter(['[{"bubble_id" "a", "translation_vi": "x"}]',          # missing ':' like the live error
+                    '[{"bubble_id": "a", "translation_vi": "xin chào"}]'])
+    calls = []
+
+    def fake_post(*a, **k):
+        calls.append(1)
+        body = {"choices": [{"message": {"content": next(replies)}}]}
+        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: body)
+
+    monkeypatch.setattr(translate_api.requests, "post", fake_post)
+    monkeypatch.setattr(translate_api, "build_request_messages", lambda *a, **k: [])
+    tr = translate_api.ApiTranslator(base="http://x", key="k")
+    out = tr.translate_page(None, ["a"], [], None, None)
+    assert len(calls) == 2 and out[0].vi_c1 == "xin chào"
+
+
+def test_raw_newline_inside_model_string_is_accepted(monkeypatch):
+    from types import SimpleNamespace
+    from src.mt import translate_api
+
+    content = '[{"bubble_id": "a", "translation_vi": "dòng một\ndòng hai"}]'   # raw newline: "Invalid control character"
+    body = {"choices": [{"message": {"content": content}}]}
+    monkeypatch.setattr(translate_api.requests, "post",
+                        lambda *a, **k: SimpleNamespace(raise_for_status=lambda: None, json=lambda: body))
+    monkeypatch.setattr(translate_api, "build_request_messages", lambda *a, **k: [])
+    out = translate_api.ApiTranslator(base="http://x", key="k").translate_page(None, ["a"], [], None, None)
+    assert out[0].vi_c1 == "dòng một\ndòng hai"

@@ -6,6 +6,7 @@ import pytest
 from src.localai.backends import BackendError
 from src.localai.config import LocalAIConfig
 from src.localai.router import LocalFirstRouter
+from src.mt.translate_api import RESPONSE_FORMAT
 
 GOOD = json.dumps([
     {"bubble_id": "b01", "translation_vi": "Mày là ai thế?",
@@ -18,9 +19,11 @@ class FakeBackend:
     def __init__(self, content=GOOD, error=None, model="fake-model"):
         self.content, self.error, self.model = content, error, model
         self.calls = 0
+        self.response_format = None
 
-    def chat(self, messages, temperature=0.3, model=None):
+    def chat(self, messages, temperature=0.3, model=None, response_format=None):
         self.calls += 1
+        self.response_format = response_format
         if self.error:
             raise BackendError(*self.error)
         return self.content
@@ -95,3 +98,28 @@ def test_cost_tracking(tmp_path):
     rt.handle(MSGS)
     saved = rt.stats.saved_cost_usd
     assert saved == pytest.approx(len(GOOD) / 1000)
+
+
+def test_local_gets_schema(tmp_path):
+    local = FakeBackend(GOOD)
+    LocalFirstRouter(local, None, make_cfg(tmp_path)).handle(MSGS)
+    assert local.response_format == RESPONSE_FORMAT
+
+
+def test_external_never_gets_schema(tmp_path):
+    local, ext = FakeBackend(BAD), FakeBackend(GOOD)
+    LocalFirstRouter(local, ext, make_cfg(tmp_path)).handle(MSGS)
+    assert ext.calls == 1 and ext.response_format is None
+
+
+def test_non_translation_request_gets_no_schema(tmp_path):
+    local = FakeBackend("xin chào")
+    LocalFirstRouter(local, None, make_cfg(tmp_path)).handle([{"role": "user", "content": "hello"}])
+    assert local.response_format is None
+
+
+def test_schema_allows_null_pronouns():
+    item = RESPONSE_FORMAT["json_schema"]["schema"]["items"]
+    assert RESPONSE_FORMAT["json_schema"]["schema"]["type"] == "array"
+    assert "null" in item["properties"]["chosen_pronouns"]["type"]
+    assert set(item["required"]) == {"bubble_id", "translation_vi", "chosen_pronouns", "confidence_score", "notes"}

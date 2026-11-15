@@ -37,6 +37,8 @@ def _page(p: dict, frames: list[dict]) -> dict:
             "bubble_id": b["bubble_id"], "reading_order_truth": b["reading_order"],
             "bbox": b["bbox"], "ja": b["ja_text"], "vi_gold": b["vi_gold_trans"],
             "speaker": None, "addressee": None, "speaker_confidence": 0.0,
+            # nhãn người gán (oracle, như người nói của OpenMantra): Tier 3 chưa tự phân biệt được dẫn chuyện
+            "bubble_type": {True: "narration", False: "speech"}.get(b.get("is_narration")),
         } for b in p["bubbles"]],
     }
 
