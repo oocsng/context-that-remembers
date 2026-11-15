@@ -22,9 +22,11 @@ class FakeBackend:
                  base="http://fake/v1"):
         self.content, self.error, self.model, self.base = content, error, model, base
         self.calls = 0
+        self.response_format = None
 
-    def chat(self, messages, temperature=0.3, model=None):
+    def chat(self, messages, temperature=0.3, model=None, response_format=None):
         self.calls += 1
+        self.response_format = response_format
         if self.error:
             raise BackendError(*self.error)
         return self.content

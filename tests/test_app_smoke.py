@@ -184,3 +184,31 @@ EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BF
 
 def test_app_source_has_no_emoji():
     assert not EMOJI.findall(Path(APP_PATH).read_text(encoding="utf-8"))
+
+def test_new_session_recovers_when_results_folder_was_deleted(monkeypatch):
+    at = make_app(monkeypatch).run()
+    assert not at.exception
+    for f in (REPO_ROOT / "results" / "openmantra_chapters").glob("*.json"):
+        f.unlink()  # all_chapters() is cached, so it must notice the files are gone
+    assert not make_app(monkeypatch).run().exception  # new session, same process-wide cache
+
+
+def test_benchmark_chapter_detects_flashbacks_without_calling_the_model(monkeypatch):
+    def no_model(mode):
+        raise AssertionError("the model must not be built for a benchmark chapter")
+
+    at = make_app(monkeypatch, no_model).run()
+    box = at.sidebar.selectbox(key="chapter_select")
+    box.select(next(o for o in box.options if o.startswith("Benchmark — "))).run()
+    translate(at)
+    assert not at.exception and not at.error
+    assert at.session_state.runner.results  # Tier 1-3 ran and produced scene labels
+
+
+def test_stop_button_cancels_a_run_all(monkeypatch):
+    at = make_app(monkeypatch).run()
+    at.session_state["run_all"] = True  # as left behind by an interrupted "Chạy cả bộ"
+    at.sidebar.button(key="btn_stop").click().run()
+    assert not at.exception
+    assert at.session_state.run_all is False
+    assert at.session_state.runner.results == {}  # nothing was translated

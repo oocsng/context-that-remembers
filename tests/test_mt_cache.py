@@ -59,3 +59,67 @@ def test_errors_are_not_cached(chapter, tmp_path):
     ok = CountingStub()
     run_page(chapter, CachingTranslator(ok, cache_dir))
     assert ok.calls == 1
+
+
+def _blocked_translator(tmp_path, gate):
+    class Slow(CountingStub):
+        def translate_page(self, *a, **k):
+            gate.wait(5)  # the model "is still answering"
+            return super().translate_page(*a, **k)
+
+    return CachingTranslator(Slow(), tmp_path / "cache")
+
+
+class Interrupt(BaseException):
+    """Stands in for Streamlit's rerun/stop exception."""
+
+
+def test_stop_mid_translation_writes_no_cache_file(chapter, tmp_path):
+    import threading
+    from src.mt.cache import run_cancellable
+
+    gate = threading.Event()
+    tr = _blocked_translator(tmp_path, gate)
+    ticks = []
+
+    def tick(_):
+        ticks.append(1)
+        if len(ticks) == 2:
+            raise Interrupt  # the user clicked Stop
+
+    with pytest.raises(Interrupt):
+        run_cancellable(lambda: run_page(chapter, tr), tick, poll_s=0.01)
+    gate.set()  # the abandoned request now "returns"
+    for t in threading.enumerate():
+        if t is not threading.current_thread() and t.daemon:
+            t.join(2)
+    assert list((tmp_path / "cache").glob("*.json")) == []
+
+
+def test_stop_deletes_files_the_page_already_wrote(chapter, tmp_path):
+    import threading
+    from src.mt.cache import run_cancellable
+
+    tr = CachingTranslator(CountingStub(), tmp_path / "cache")
+    seen = []
+
+    def work():
+        run_page(chapter, tr)          # first call of the page: written
+        seen.append(len(list((tmp_path / "cache").glob("*.json"))))
+        threading.Event().wait(0.3)    # the second call is "still running" when Stop lands
+
+    def tick(_):
+        if seen:
+            raise Interrupt
+
+    with pytest.raises(Interrupt):
+        run_cancellable(work, tick, poll_s=0.01)
+    assert seen == [1] and list((tmp_path / "cache").glob("*.json")) == []
+
+
+def test_run_cancellable_returns_value_and_reraises_errors():
+    from src.mt.cache import run_cancellable
+
+    assert run_cancellable(lambda: 7, lambda _: None, poll_s=0.01) == 7
+    with pytest.raises(ValueError):
+        run_cancellable(lambda: (_ for _ in ()).throw(ValueError("x")), lambda _: None, poll_s=0.01)
