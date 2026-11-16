@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import altair as alt
+import pandas as pd
 import streamlit as st
 
 from scripts.score_address import score as score_address
@@ -38,6 +40,104 @@ CACHE_DIR = ROOT / "results" / "cache"
 load_dotenv(ROOT / ".env")
 
 st.set_page_config(page_title="MVP — Manga Ja→Vi 4 tầng", layout="wide")
+
+
+# ----------------------------- Hiển thị (chỉ trình bày, không đổi logic) -----------------------------
+# Nguồn của cặp xưng hô, đúng thứ tự Thuật toán 2B. Màu là thang kim loại trong .streamlit/config.toml:
+# càng sáng càng chắc. Cột cuối là mã màu vẽ trên ảnh trang và đồ thị sổ xưng hô.
+SOURCE_STYLE = {
+    "locked": ("green", "1 · người đọc khóa", "#E9E4D8"),
+    "ledger": ("blue", "2 · theo sổ", "#D2BC92"),
+    "inferred": ("violet", "3 · suy luận", "#A88E68"),
+    "neutral": ("red", "4 · trung tính, cần xem lại", "#E07A5F"),
+}
+SCENE_STYLE = {"present": ("gray", "Hiện tại"), "flashback": ("orange", "Hồi tưởng"),
+               "return": ("green", "Trở về hiện tại")}
+BRASS = "#C9A46A"
+
+
+def source_kind(source: str | None) -> str | None:
+    """Nguồn trong quyết định/DRPG -> một trong bốn bậc của Thuật toán 2B (seed, quan sát = theo sổ)."""
+    if not source or source == "none":
+        return None
+    if source in SOURCE_STYLE:
+        return source
+    if "lock" in source:
+        return "locked"
+    if "infer" in source:
+        return "inferred"
+    return "ledger"
+
+
+def source_badge(source: str | None) -> str:
+    kind = source_kind(source)
+    if not kind:
+        return ""
+    color, label, _ = SOURCE_STYLE[kind]
+    return f":{color}-badge[{label}]"
+
+
+def source_legend() -> str:
+    return " ".join(f":{c}-badge[{label}]" for c, label, _ in SOURCE_STYLE.values())
+
+
+@st.cache_resource(show_spinner=False)
+def label_font(size: int):
+    """Phông có dấu tiếng Việt để vẽ nhãn lên ảnh trang; máy không có thì dùng phông mặc định của Pillow."""
+    from PIL import ImageFont
+    for path in ("C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf",
+                 "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/Library/Fonts/Arial Unicode.ttf",
+                 "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def scene_timeline(seq: list, results: dict, page_by_id: dict, current: str | None, with_truth: bool):
+    """Dải trang của chương: cảnh hệ thống gán cho từng trang, kèm nhãn người gán ở chương benchmark."""
+    rows = []
+    for i, pid in enumerate(seq, 1):
+        r = results.get(pid)
+        here = pid == current
+        rows.append({"page": i, "page_id": pid, "row": "Hệ thống", "here": here,
+                     "scene": SCENE_STYLE.get(r.scene_label, ("", r.scene_label))[1] if r else "Chưa xử lý"})
+        if with_truth:
+            rows.append({"page": i, "page_id": pid, "row": "Nhãn người gán", "here": here,
+                         "scene": "Hồi tưởng" if page_by_id[pid].is_flashback_truth else "Hiện tại"})
+    domain = ["Hiện tại", "Hồi tưởng", "Trở về hiện tại", "Chưa xử lý"]
+    return alt.Chart(alt.Data(values=rows)).mark_rect(cornerRadius=2).encode(
+        x=alt.X("page:O", title=None, axis=alt.Axis(labelAngle=0, ticks=False, domain=False,
+                                                     labelExpr="datum.value % 5 == 0 || datum.value == 1 ? datum.label : ''")),
+        y=alt.Y("row:N", title=None, sort=["Hệ thống", "Nhãn người gán"], axis=alt.Axis(ticks=False, domain=False)),
+        color=alt.Color("scene:N", title=None, scale=alt.Scale(domain=domain, range=["#4A4A52", BRASS, "#E9E4D8", "#1C1C20"]),
+                        legend=alt.Legend(orient="top", direction="horizontal")),
+        stroke=alt.condition("datum.here", alt.value("#ECE9E2"), alt.value("#0B0B0C")),
+        strokeWidth=alt.condition("datum.here", alt.value(2.5), alt.value(1.5)),
+        tooltip=[alt.Tooltip("page_id:N", title="trang"), alt.Tooltip("row:N", title="dòng"),
+                 alt.Tooltip("scene:N", title="cảnh")]).properties(height=alt.Step(26))
+
+
+def ledger_dot(edges: list[dict], nodes: dict) -> str:
+    """Sổ xưng hô dưới dạng đồ thị có hướng: mỗi mũi tên A → B mang cặp (A tự xưng – A gọi B)."""
+    def name(n):
+        return nodes[n].name_vi if n in nodes else str(n)
+
+    def q(s):
+        return '"' + str(s).replace('"', "'") + '"'
+    out = ["digraph G {", 'bgcolor="transparent"; rankdir=LR; nodesep=0.4; ranksep=1.1;',
+           'node [shape=box, style="rounded,filled", fillcolor="#17171A", color="#3A3A40", fontcolor="#ECE9E2", '
+           'fontname="Helvetica", fontsize=13, margin="0.2,0.1"];',
+           'edge [fontname="Helvetica", fontsize=11, arrowsize=0.7, penwidth=1.5];']
+    for e in edges:
+        color = SOURCE_STYLE[source_kind(e.get("source")) or "ledger"][2]
+        style = "dashed" if e.get("time_scope") == "flashback" else "solid"
+        label = f"{e.get('self') or '?'} – {e.get('target') or '?'}"
+        out.append(f"{q(name(e['speaker']))} -> {q(name(e['addressee']))} "
+                   f"[label={q(label)}, color={q(color)}, fontcolor={q(color)}, style={style}];")
+    out.append("}")
+    return "\n".join(out)
 
 
 # validate: xoá results/ khi app đang chạy thì dựng lại file thay vì giữ đường dẫn cũ
@@ -120,20 +220,24 @@ with st.sidebar:
         st.session_state.runner = None
         st.session_state.base_runner = None
 
+    st.divider()
     mode = st.radio("Mô hình dịch", ["Remote API (cần .env)", "Local model (Local AI gateway)"],
                     help="Cả hai đều là mô hình thật. Remote: MVP_API_* trong .env. "
                          "Local: python3 -m src.localai (docs/local_ai_guide.md).")
     use_cache = st.checkbox("Cache câu trả lời của mô hình", value=True, key="cb_cache",
                             help="Lưu mỗi câu trả lời vào results/cache; chạy lại cùng ngữ cảnh thì không gọi lại mô hình.")
+    st.divider()
     ledger_on = st.checkbox("Xem kết quả CÓ ledger", value=True, key="cb_ledger",
                             help="Cả hai lần chạy đều là mô hình thật. Bỏ chọn = xem lần chạy không có ledger "
                                  "(không biết ai nói với ai, thời điểm nào). Không làm mất tiến trình đọc.")
     timeline_gate = st.checkbox("Timeline gate (cô lập hồi tưởng)", value=True, key="cb_timeline_gate")
+    st.caption("Tham số thuật toán")
     theta = st.slider("θ — ngưỡng tin cậy xưng hô", 0.5, 0.9, 0.7, step=0.05, key="slider_theta")
     k = st.slider("k — kích thước FIFO Tier 4 (đơn vị nội dung)", 4, 40, 12,
                   help="Chưa chốt giá trị tối ưu — tham số để quét thực nghiệm (proposal 4.4).")
     grace = st.slider("Số trang làm mượt trước khi thoát flashback", 1, 4, 2)
 
+    st.divider()
     if st.button("Chạy cả bộ (điền cache)", width="stretch", key="btn_run_all"):
         st.session_state.run_all = True
         st.rerun()
@@ -212,9 +316,12 @@ with st.sidebar:
         "(không chạy OCR hay mô hình nhận diện); bản dịch do mô hình thật tạo ra. "
         "Chi tiết: `docs/mvp_finetune_log.md`.")
 
-st.title("Smart Manga Reading Assistant — MVP")
-st.caption("Pipeline: Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng "
-           "→ Tier 4 FIFO/tóm tắt → dịch → guardrails")
+st.title("Context that Remembers")
+st.markdown("Quản lý ngữ cảnh khi dịch manga Nhật → Việt: **xưng hô có hướng** (A → B khác B → A) và "
+            "**hồi tưởng** không làm lệch xưng hô của hiện tại.")
+st.caption("Smart Manga Reading Assistant — MVP · Pipeline: :gray-badge[Tier 1 · thứ tự đọc] → "
+           ":gray-badge[Tier 2 · người nói] → :orange-badge[Tier 3 · sổ xưng hô + hồi tưởng] → "
+           ":gray-badge[Tier 4 · FIFO + tóm tắt] → :gray-badge[dịch] → :gray-badge[guardrails]")
 
 # ----------------------------- Chọn trang -------------------------------------
 seq = runner.sequence
@@ -254,10 +361,12 @@ if not (translate_clicked or st.session_state.run_all or seq.index(page_id) <= h
         except FileNotFoundError:
             st.warning(f"Không thấy ảnh {page.image_file}")
     with right:
-        st.markdown(f"**{page.source_title}**")
-        for b in page.bubbles:
-            st.markdown(b.text_ja)
+        st.markdown(f"**{page.source_title}** · {len(page.bubbles)} bóng thoại · :gray-badge[chưa dịch]")
         st.caption("Bấm **Dịch trang này** để dịch (các trang trước đó cũng được dịch theo thứ tự để giữ ngữ cảnh).")
+        with st.container(height=720, border=False):
+            for i, b in enumerate(page.bubbles, 1):
+                with st.container(border=True):
+                    st.markdown(f":gray[{i}.] {b.text_ja}")
     st.stop()
 
 # Xử lý tuần tự tới trang được chọn (đảm bảo ngữ cảnh tích lũy đúng thứ tự); mỗi trang chạy
@@ -293,35 +402,58 @@ result = runner.results[page_id]
 base_result = base_runner.results[page_id]
 prefetched = runner.prefetch(page_id)
 
+# Mỗi tầng làm gì trên trang này: một hàng thẻ ngay trên các tab.
+scene_color, scene_name = SCENE_STYLE.get(result.scene_label, ("gray", result.scene_label))
+fb_now = result.flashback_score
+kinds = [source_kind(d.source) for d in result.decisions]
+m1, m2, m3, m4, m5 = st.columns(5)
+m1.metric("Tier 1 · thứ tự đọc", f"τ {result.tau:+.2f}", border=True,
+          help="Kendall τ so với thứ tự người gán (1 = khớp hoàn toàn).")
+m2.metric("Tier 2 · người nói", f"{sum(1 for a in result.speakers if a.speaker)}/{len(result.speakers)}",
+          border=True, help="Số bóng đã biết người nói / tổng số bóng (người nói lấy từ nhãn đã kiểm tra).")
+m3.metric("Tier 3 · cảnh", scene_name, f"điểm {fb_now.score} / ngưỡng 3" if fb_now else None,
+          delta_color="off", delta_arrow="off", border=True)
+m4.metric("Tier 4 · FIFO", f"{len(runner.tier4.buffer)}/{runner.k}", border=True,
+          help="Đơn vị nội dung giữ nguyên văn; phần bị đẩy ra được nén vào tóm tắt.")
+if detect_only:
+    m5.metric("Nhãn người gán", "Hồi tưởng" if page.is_flashback_truth else "Hiện tại", border=True,
+              help="Nhãn is_flashback nhóm đã kiểm tra; chỉ dùng để chấm, pipeline không đọc.")
+elif ledger_on:
+    m5.metric("Xưng hô trang này", f"{kinds.count('locked') + kinds.count('ledger')} theo sổ",
+              f"{kinds.count('neutral')} cần xem lại", delta_color="off", delta_arrow="off", border=True,
+              help=f"Theo sổ = khóa + tra sổ; suy luận: {kinds.count('inferred')}; "
+                   "cần xem lại = cặp trung tính kèm [Needs Review].")
+else:
+    m5.metric("Xưng hô trang này", "không sổ", border=True)
+
 tabs = st.tabs(["Đọc truyện", "Bốn tầng ngữ cảnh", "C0 vs C1", "Số liệu"])
 
 # ----------------------------- Tab đọc truyện ---------------------------------
 with tabs[0]:
-    badge_map = {
-        "present": "present",
-        "flashback": "flashback",
-        "return": "return to present",
-    }
-    badge_text = badge_map.get(result.scene_label, result.scene_label)
     if not ledger_on:
         st.warning("Đang xem lần chạy **KHÔNG có ledger** — cùng mô hình thật, nhưng mỗi câu được dịch khi "
                    "không biết ai nói với ai, hiện tại hay hồi tưởng, và không có ngữ cảnh các trang trước.")
     elif result.scene_label == "flashback":
-        st.caption(f"Cảnh hiện tại: **{badge_text}** — Ngữ cảnh DRPG đã đóng băng (không ghi đè quan hệ hiện tại).")
+        st.caption(f"Cảnh: :{scene_color}-badge[{scene_name}] Ngữ cảnh DRPG đã đóng băng: trang này dùng sổ tạm "
+                   "của hồi tưởng, không ghi đè quan hệ hiện tại.")
     elif result.scene_label == "return":
-        st.caption(f"Cảnh hiện tại: **{badge_text}** — Thoát hồi tưởng, khôi phục sổ hiện tại và xả bộ đệm hồi tưởng.")
+        st.caption(f"Cảnh: :{scene_color}-badge[{scene_name}] Thoát hồi tưởng, khôi phục sổ hiện tại và xả bộ "
+                   "đệm hồi tưởng.")
     else:
-        st.caption(f"Cảnh hiện tại: `{badge_text}`")
+        st.caption(f"Cảnh: :{scene_color}-badge[{scene_name}]")
 
     if ledger_on and result.flashback_score:
         fb_s = result.flashback_score
         sigs = ", ".join(f"{name} ({val:+d})" for name, val in fb_s.signals) or "không có tín hiệu"
         st.caption(f"Flashback score ({fb_s.kind}): **{fb_s.score}** (kích hoạt: {fb_s.fired}) · Tín hiệu: `{sigs}`")
+    # Dải trang chỉ hiện khi chương có hồi tưởng để xem (chương benchmark, hoặc đã có trang không phải hiện tại).
+    if ledger_on and (detect_only or any(r_.scene_label != "present" for r_ in runner.results.values())):
+        st.altair_chart(scene_timeline(seq, runner.results, runner.page_by_id, page_id, detect_only), width="stretch")
 
     left, right = st.columns([1.05, 1])
     with left:
         try:
-            from PIL import Image, ImageDraw, ImageFont
+            from PIL import ImageDraw
             img = open_page_image(IMG_DIR, page).convert("RGB")
             draw = ImageDraw.Draw(img)
             speaker_colors = {}
@@ -334,17 +466,40 @@ with tabs[0]:
             for i, spk in enumerate(speakers_seen):
                 speaker_colors[spk] = palette[i % len(palette)]
             order_index = {bid: i + 1 for i, bid in enumerate(result.order)}
-            font = ImageFont.load_default(size=22)
+            # Cỡ chữ theo bề rộng ảnh để nhãn còn đọc được khi ảnh thu nhỏ trên màn hình.
+            unit = max(16, img.width // 40)
+            num_font, tag_font = label_font(unit), label_font(unit - 2)
+            decision_by_bid = {d.bubble_id: d for d in result.decisions}
             for b in page.bubbles:
                 color = speaker_colors.get(
                     next((a.speaker for a in result.speakers
                           if a.bubble_id == b.bubble_id), None), "#555555")
                 draw.rectangle([b.x, b.y, b.x + b.w, b.y + b.h], outline=color, width=3)
+                # Thứ tự đọc: chấm tròn màu người nói ở góc phải trên của hộp.
                 tag = str(order_index.get(b.bubble_id, "?"))
-                xr = b.x + b.w
-                draw.text((xr - 20, b.y + 2), tag, fill=color, font=font)
+                rad = unit * 0.7
+                cx, cy = b.x + b.w - rad, b.y + rad
+                draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=color)
+                draw.text((cx, cy), tag, fill="#FFFFFF", font=num_font, anchor="mm")
+                # Cặp xưng hô của bóng (lần chạy có ledger): nhãn tối, màu theo nguồn của cặp.
+                d = decision_by_bid.get(b.bubble_id)
+                if ledger_on and not detect_only and d and d.pair:
+                    ink = SOURCE_STYLE[source_kind(d.source) or "ledger"][2]
+                    text = d.pair_text()
+                    pad, bar = unit * 0.35, unit * 0.22
+                    w_, h_ = draw.textlength(text, font=tag_font) + bar + 2 * pad, unit + pad
+                    x0 = min(max(b.x, 0), img.width - w_)
+                    y0 = b.y - h_ - 4 if b.y - h_ - 4 >= 0 else min(b.y + b.h + 4, img.height - h_)
+                    draw.rounded_rectangle([x0, y0, x0 + w_, y0 + h_], radius=unit * 0.25, fill="#0B0B0C")
+                    draw.rectangle([x0, y0, x0 + bar, y0 + h_], fill=ink)
+                    draw.text((x0 + bar + pad, y0 + h_ / 2), text, fill=ink, font=tag_font, anchor="lm")
+            if ledger_on and result.scene_label == "flashback":
+                draw.rectangle([0, 0, img.width - 1, img.height - 1], outline=BRASS, width=max(6, img.width // 90))
             st.image(img, caption=f"{page.page_id} — số thứ tự = thứ tự đọc Tier 1 "
                                   f"(màu = người nói)", width="stretch")
+            if ledger_on and not detect_only:
+                st.caption("Nhãn trên tranh = cặp xưng hô của bóng (tự xưng – gọi người nghe), màu theo nguồn: "
+                           + source_legend())
         except FileNotFoundError:
             st.warning(f"Không thấy ảnh {page.image_file}")
 
@@ -356,6 +511,7 @@ with tabs[0]:
         guard = {g.bubble_id: g for g in result.guardrails}
         trans = {t.bubble_id: t for t in result.translations}
         base_trans = {t.bubble_id: t for t in base_result.translations}
+        lines_box = st.container(height=760, border=False)
         for i, bid in enumerate(result.order, 1):
             b = next(x for x in page.bubbles if x.bubble_id == bid)
             a = assign.get(bid)
@@ -367,21 +523,28 @@ with tabs[0]:
             spk_vi = runner.drpg.nodes[spk].name_vi if spk in runner.drpg.nodes else spk
             adr_vi = runner.drpg.nodes[adr].name_vi if adr in runner.drpg.nodes else adr
             pair_text = d.pair_text() if d and d.pair else "—"
-            src_text = f", nguồn: {d.source}" if d and d.source else ""
+            card = lines_box.container(border=True)
             if ledger_on:
-                st.markdown(f"**{i}. {spk_vi} → {adr_vi} · Cặp: `{pair_text}`{src_text}**")
+                kind = source_kind(d.source) if d else None
+                pair_badge = f":{SOURCE_STYLE[kind][0]}-badge[{pair_text}]" if kind and d.pair else f"`{pair_text}`"
+                label = f" :gray[{SOURCE_STYLE[kind][1]}]" if kind else ""
+                card.markdown(f"**{i}.** {spk_vi} → {adr_vi} · {pair_badge}{label}")
             else:
-                st.markdown(f"**{i}.**")
-            st.caption(b.text_ja)
+                card.markdown(f"**{i}.**")
+            card.caption(b.text_ja)
             if not ledger_on:
                 bt = base_trans.get(bid)
                 display_line = bt.vi_c1 if bt else "…"
             else:
                 display_line = t.display_line if t and hasattr(t, "display_line") else (t.vi_c1 if t else "…")
             if not detect_only:
-                st.markdown(display_line)
+                card.markdown(display_line)
+            # Cùng câu ở lần chạy không ledger, chỉ hiện khi khác, để thấy ngay ledger đổi được gì.
+            bt = base_trans.get(bid)
+            if ledger_on and not detect_only and t and bt and bt.vi_c1 != t.vi_c1:
+                card.caption(f"Không ledger: {bt.vi_c1}")
             if ledger_on and not detect_only and g and (g.warnings or not g.ok):
-                st.caption("Guardrail: " + (" · ".join(g.warnings) or "không đạt"))
+                card.caption("Guardrail: " + (" · ".join(g.warnings) or "không đạt"))
         if prefetched:
             st.caption(f"Prefetch: đã nạp trước Tier 1–2 cho trang **{prefetched}** "
                        "(Bước 9 — độ trễ lật trang ≈ 0 với phần tiền xử lý).")
@@ -407,6 +570,10 @@ with tabs[1]:
 
     st.subheader("Tier 3 — DRPG & bộ lọc hồi tưởng")
     lv = runner.drpg.ledger_view()
+    if lv["active"]:
+        st.graphviz_chart(ledger_dot(lv["active"], runner.drpg.nodes), width="stretch")
+        st.caption("Mỗi mũi tên A → B là một chiều xưng hô (A tự xưng – A gọi B); chiều ngược lại là một mũi tên "
+                   "riêng, không tự suy ra. Nét đứt = cạnh của hồi tưởng. " + source_legend())
     st.markdown("**Sổ xưng hô hoạt động (Active ledger):**")
     if lv["active"]:
         st.dataframe(lv["active"], width="stretch", hide_index=True)
@@ -467,9 +634,22 @@ with tabs[2]:
         rows.append({"bóng": bid, "Nhật": b.text_ja[:40], "C1 (có ledger)": t.vi_c1,
                      "C0 (không ledger)": c0_line, "cặp chốt": " / ".join(toks) if toks else "—",
                      "khác biệt": diff})
-    st.dataframe(rows, width="stretch", hide_index=True)
     n_tok = sum(1 for r_ in result.translations
                 if result.pronoun_tokens.get(r_.bubble_id))
+    if rows:
+        n_diff = sum(1 for r_ in rows if r_["khác biệt"])
+        c_a, c_b = st.columns(2)
+        c_a.metric("Câu khác nhau giữa C0 và C1", f"{n_diff}/{len(rows)}", border=True)
+        c_b.metric("Bóng có cặp xưng hô chốt từ DRPG", f"{n_tok}/{len(result.translations)}", border=True)
+        # Tô dòng mà ledger làm đổi bản dịch.
+        table = pd.DataFrame(rows).style.apply(
+            lambda r_: ["background-color: rgba(201, 164, 106, 0.16)" if r_["khác biệt"] else "" for _ in r_], axis=1)
+        st.dataframe(table, width="stretch", hide_index=True,
+                     column_config={"Nhật": st.column_config.TextColumn(width="medium"),
+                                    "C1 (có ledger)": st.column_config.TextColumn(width="large"),
+                                    "C0 (không ledger)": st.column_config.TextColumn(width="large")})
+    else:
+        st.dataframe(rows, width="stretch", hide_index=True)
     st.caption(f"{n_tok}/{len(result.translations)} bóng có cặp xưng hô chốt từ DRPG "
                "trên trang này; các bóng còn lại là dẫn chuyện/độc thoại không có người nghe.")
 
@@ -492,14 +672,39 @@ with tabs[3]:
 
         def pct(rate: dict) -> str:
             return f"{rate['accuracy'] * 100:.1f}% (n={rate['n']})" if rate.get("n") else "—"
+        metrics = (
+            ("Địa chỉ đúng — tất cả", lambda sc: sc["address_accuracy"]["all"]),
+            ("Địa chỉ đúng — cần ngữ cảnh", lambda sc: sc["address_accuracy"]["needs_context"]),
+            ("Địa chỉ đúng — không cần ngữ cảnh", lambda sc: sc["address_accuracy"]["no_context"]),
+            ("Tự xưng đúng — tất cả", lambda sc: sc["self_accuracy"]["all"]),
+            ("Nhất quán theo cặp người nói→người nghe", lambda sc: sc["consistency"]),
+            ("Giữ đúng tên riêng", lambda sc: sc["names_kept"]))
+
+        # Ba con số chính: lần có ledger, kèm chênh lệch so với lần không ledger.
+        for col, (metric, get) in zip(st.columns(3), (metrics[1], metrics[0], metrics[5])):
+            on, off = get(scores["Có ledger"]), get(scores["Không ledger"])
+            if on.get("n"):
+                diff = f"{(on['accuracy'] - off['accuracy']) * 100:+.1f} điểm so với không ledger" if off.get("n") else None
+                col.metric(metric, f"{on['accuracy'] * 100:.1f}%", diff, border=True, help=f"n = {on['n']} dòng")
+            else:
+                col.metric(metric, "—", border=True)
+
+        bars = [{"metric": metric, "run": label, "pct": round(get(sc)["accuracy"] * 100, 1)}
+                for metric, get in metrics for label, sc in scores.items() if get(sc).get("n")]
+        if bars:
+            enc = dict(y=alt.Y("metric:N", title=None, sort=[m for m, _ in metrics], axis=alt.Axis(labelLimit=320)),
+                       yOffset=alt.YOffset("run:N", sort=["Có ledger", "Không ledger"]),
+                       x=alt.X("pct:Q", title="% đúng", scale=alt.Scale(domain=[0, 100])))
+            bar = alt.Chart(alt.Data(values=bars)).mark_bar(cornerRadiusEnd=3).encode(
+                color=alt.Color("run:N", title=None, scale=alt.Scale(domain=["Có ledger", "Không ledger"],
+                                                                      range=[BRASS, "#55524D"]),
+                                legend=alt.Legend(orient="top")),
+                tooltip=["metric:N", "run:N", "pct:Q"], **enc)
+            text = alt.Chart(alt.Data(values=bars)).mark_text(align="left", dx=4, fontSize=11, color="#ECE9E2").encode(
+                text=alt.Text("pct:Q", format=".1f"), **enc)
+            st.altair_chart(bar + text, width="stretch", height=56 * len(metrics) + 70)
         rows = []
-        for metric, get in (
-                ("Địa chỉ đúng — tất cả", lambda sc: sc["address_accuracy"]["all"]),
-                ("Địa chỉ đúng — cần ngữ cảnh", lambda sc: sc["address_accuracy"]["needs_context"]),
-                ("Địa chỉ đúng — không cần ngữ cảnh", lambda sc: sc["address_accuracy"]["no_context"]),
-                ("Tự xưng đúng — tất cả", lambda sc: sc["self_accuracy"]["all"]),
-                ("Nhất quán theo cặp người nói→người nghe", lambda sc: sc["consistency"]),
-                ("Giữ đúng tên riêng", lambda sc: sc["names_kept"])):
+        for metric, get in metrics:
             rows.append({"chỉ số": metric, **{label: pct(get(sc)) for label, sc in scores.items()}})
         st.dataframe(rows, width="stretch", hide_index=True)
         st.caption(f"Chấm trên {scores['Có ledger']['rows_scored']} dòng đã kiểm tra thuộc các trang đã dịch. "
@@ -512,11 +717,14 @@ with tabs[3]:
         fb = summary["flashback_detection"]
         st.markdown("#### Phát hiện hồi tưởng (nhãn is_flashback đã kiểm tra)")
         c1, c2, c3 = st.columns(3)
-        c1.metric("Flashback F1", f"{fb['f1'] * 100:.0f}%", f"P {fb['precision'] * 100:.0f}% · R {fb['recall'] * 100:.0f}%")
-        c2.metric("TP / FP / FN", f"{fb['tp']} / {fb['fp']} / {fb['fn']}")
+        c1.metric("Flashback F1", f"{fb['f1'] * 100:.0f}%", f"P {fb['precision'] * 100:.0f}% · R {fb['recall'] * 100:.0f}%",
+                  delta_color="off", delta_arrow="off", border=True)
+        c2.metric("TP / FP / FN", f"{fb['tp']} / {fb['fp']} / {fb['fn']}", border=True)
         kt = summary["kendall_tau"]
         c3.metric("Kendall τ (Tier 1, trung bình)", f"{kt['mean_ours']:+.3f}",
-                  f"baseline naive {kt['mean_naive_baseline']:+.3f}")
+                  f"baseline naive {kt['mean_naive_baseline']:+.3f}", delta_color="off", delta_arrow="off", border=True)
+        st.markdown("**Từng trang: hệ thống chấm và nhãn người gán**")
+        st.altair_chart(scene_timeline(seq, runner.results, runner.page_by_id, page_id, True), width="stretch")
         lat = summary["latency_ms"]["total_ms"]
         st.caption(f"Latency/trang p50/p95: {lat['p50']:.0f}/{lat['p95']:.0f} ms (gồm cả thời gian gọi mô hình "
                    "ở lần đầu; lần lấy từ cache gần như bằng 0).")
