@@ -13,6 +13,7 @@ docs/mvp_finetune_log.md.
 from __future__ import annotations
 
 import json
+import random
 import os
 
 import requests
@@ -131,6 +132,7 @@ class ApiTranslator:
                       else os.environ.get("MVP_API_MODEL", "deepseek-chat"))
         self.timeout_s = timeout_s
         self.source = source
+        self.refresh: set[str] = set()  # page ids being translated again
         if not (self.base and self.key):
             raise RuntimeError(
                 "Chưa cấu hình MVP_API_BASE / MVP_API_KEY trong .env — "
@@ -139,9 +141,11 @@ class ApiTranslator:
     def translate_page(self, page: PageInput, order: list[str],
                        assignments: list[SpeakerAssignment],
                        drpg: DRPG, pack: ContextPack, decisions=None) -> list[TranslationResult]:
+        # Cùng prompt + cùng temperature thì mô hình (hoặc proxy cache) trả lại y hệt: trang dịch lại phải đổi tham số.
+        temperature = round(random.uniform(0.5, 0.9), 2) if self.refresh and page.page_id in self.refresh else 0.3
         body = {
             "model": self.model,
-            "temperature": 0.3,
+            "temperature": temperature,
             "messages": build_request_messages(
                 page, order, assignments, drpg, pack, decisions=decisions),
         }

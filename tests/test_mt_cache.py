@@ -24,6 +24,16 @@ class CountingStub:
                                   source="stub", address_pair=("chị", "em")) for bid in order]
 
 
+class NumberedStub(CountingStub):
+    """Like CountingStub, but each answer carries the call number, so a test can tell old from new."""
+
+    def translate_page(self, page, order, assignments, drpg, pack, decisions=None):
+        results = super().translate_page(page, order, assignments, drpg, pack, decisions=decisions)
+        for r in results:
+            r.vi_c1 = f"call {self.calls}"
+        return results
+
+
 @pytest.fixture
 def chapter(tmp_path):
     return export_chapters(tmp_path / "chapters", books=("tojime_no_siora",))["tojime_no_siora"]
@@ -123,3 +133,140 @@ def test_run_cancellable_returns_value_and_reraises_errors():
     assert run_cancellable(lambda: 7, lambda _: None, poll_s=0.01) == 7
     with pytest.raises(ValueError):
         run_cancellable(lambda: (_ for _ in ()).throw(ValueError("x")), lambda _: None, poll_s=0.01)
+
+
+def test_refreshed_page_misses_and_overwrites(chapter, tmp_path):
+    inner = NumberedStub()
+    cached = CachingTranslator(inner, tmp_path / "cache")
+    run_page(chapter, cached)  # call 1, stored
+    cached.refresh = {"OM-tojime_no_siora-002"}
+    run_page(chapter, cached)  # call 2, overwrites
+    assert inner.calls == 2 and cached.hits == 0
+    cached.refresh = set()
+    again = run_page(chapter, cached)  # hit on the NEW answer
+    assert inner.calls == 2 and cached.hits == 1
+    assert all(t.vi_c1 == "call 2" for t in again)
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 1  # overwritten, not duplicated
+
+
+def test_refresh_of_another_page_does_not_bypass_the_cache(chapter, tmp_path):
+    inner = CountingStub()
+    cached = CachingTranslator(inner, tmp_path / "cache")
+    run_page(chapter, cached)
+    cached.refresh = {"OM-tojime_no_siora-003"}
+    run_page(chapter, cached)
+    assert inner.calls == 1 and cached.hits == 1
+
+
+def test_refreshed_page_samples_with_a_different_temperature(chapter, tmp_path, monkeypatch):
+    """Same prompt at the same temperature gives the same text (or a proxy replays it); a re-translate must not."""
+    from src.mt.translate_api import ApiTranslator
+    bodies = []
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": "[]"}}]}
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        bodies.append(json)
+        return Resp()
+
+    monkeypatch.setattr("src.mt.translate_api.requests.post", fake_post)
+    cached = CachingTranslator(ApiTranslator(base="http://x", key="k", model="m"), tmp_path / "cache")
+    run_page(chapter, cached)
+    cached.refresh = {"OM-tojime_no_siora-002"}
+    run_page(chapter, cached)
+    assert len(bodies) == 2
+    assert bodies[0]["temperature"] == 0.3
+    assert 0.5 <= bodies[1]["temperature"] <= 0.9
+
+
+def test_refresh_moves_the_old_answer_to_the_backup_folder(chapter, tmp_path):
+    cached = CachingTranslator(NumberedStub(), tmp_path / "cache", backup_dir=tmp_path / "backup")
+    run_page(chapter, cached)  # "call 1" stored
+    live = next((tmp_path / "cache").glob("*.json"))
+    old_text = live.read_text(encoding="utf-8")
+    cached.refresh = {"OM-tojime_no_siora-002"}
+    run_page(chapter, cached)
+    backups = list((tmp_path / "backup").rglob("*.json"))
+    assert len(backups) == 1 and backups[0].name == live.name
+    assert backups[0].read_text(encoding="utf-8") == old_text and "call 1" in old_text
+    assert "call 2" in live.read_text(encoding="utf-8")  # the live file now holds the fresh answer
+
+
+def test_a_page_that_is_not_refreshed_is_never_backed_up(chapter, tmp_path):
+    cached = CachingTranslator(CountingStub(), tmp_path / "cache", backup_dir=tmp_path / "backup")
+    run_page(chapter, cached)
+    run_page(chapter, cached)  # plain hit
+    assert not (tmp_path / "backup").exists()
+
+
+PAGE2, PAGE3 = "OM-tojime_no_siora-002", "OM-tojime_no_siora-003"
+
+
+def test_cache_files_are_named_after_their_page(chapter, tmp_path):
+    cached = CachingTranslator(CountingStub(), tmp_path / "cache")
+    run_page(chapter, cached)
+    names = [p.name for p in (tmp_path / "cache").glob("*.json")]
+    assert names and all(n.startswith(PAGE2 + "__") for n in names)
+
+
+def test_a_legacy_file_without_a_page_id_still_hits(chapter, tmp_path):
+    inner = CountingStub()
+    cached = CachingTranslator(inner, tmp_path / "cache")
+    run_page(chapter, cached)
+    live = next((tmp_path / "cache").glob("*.json"))
+    live.rename(live.with_name(live.name.split("__", 1)[1]))  # what an old cache file looks like
+    run_page(chapter, cached)
+    assert inner.calls == 1 and cached.hits == 1
+
+
+def test_evict_moves_every_version_of_the_page_into_one_backup_folder(chapter, tmp_path):
+    cached = CachingTranslator(CountingStub(), tmp_path / "cache", backup_dir=tmp_path / "backup")
+    run_page(chapter, cached)
+    run_page(chapter, cached, address_mode="none")  # a second context for the same page
+    run_page(chapter, cached, page=PAGE3)
+    assert len(list((tmp_path / "cache").glob(PAGE2 + "__*.json"))) == 2
+    cached.evict({PAGE2})
+    folders = list((tmp_path / "backup").iterdir())
+    assert len(folders) == 1 and len(list(folders[0].glob("*.json"))) == 2
+    left = [p.name for p in (tmp_path / "cache").glob("*.json")]
+    assert len(left) == 1 and left[0].startswith(PAGE3 + "__")
+
+
+def test_a_legacy_file_of_a_refreshed_page_joins_the_same_backup_folder(chapter, tmp_path, monkeypatch):
+    cached = CachingTranslator(CountingStub(), tmp_path / "cache", backup_dir=tmp_path / "backup")
+    run_page(chapter, cached)
+    run_page(chapter, cached, address_mode="none")
+    live = next(p for p in (tmp_path / "cache").glob("*.json"))
+    live.rename(live.with_name(live.name.split("__", 1)[1]))  # one of the two becomes a legacy file
+    ticks = iter(range(100))
+    monkeypatch.setattr("src.mt.cache.time.strftime", lambda fmt: f"T{next(ticks)}")  # every call is a new "second"
+    cached.refresh = {PAGE2}
+    cached.evict({PAGE2})  # moves the file that has a page id and opens the folder
+    run_page(chapter, cached)  # the legacy file is found by its hash and moved too
+    run_page(chapter, cached, address_mode="none")
+    assert len(list((tmp_path / "backup").iterdir())) == 1
+
+
+def test_a_refreshed_page_gets_a_new_temperature_even_without_a_cache(chapter, monkeypatch):
+    from src.mt.translate_api import ApiTranslator
+    bodies = []
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": "[]"}}]}
+
+    monkeypatch.setattr("src.mt.translate_api.requests.post",
+                        lambda url, headers=None, json=None, timeout=None: bodies.append(json) or Resp())
+    api = ApiTranslator(base="http://x", key="k", model="m")
+    run_page(chapter, api)
+    api.refresh = {PAGE2}
+    run_page(chapter, api)
+    assert bodies[0]["temperature"] == 0.3 and 0.5 <= bodies[1]["temperature"] <= 0.9

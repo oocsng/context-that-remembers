@@ -212,3 +212,141 @@ def test_stop_button_cancels_a_run_all(monkeypatch):
     assert not at.exception
     assert at.session_state.run_all is False
     assert at.session_state.runner.results == {}  # nothing was translated
+
+
+def test_unlock_removes_one_lock_and_restores_inferred_pronouns(monkeypatch):
+    at = make_app(monkeypatch).run()
+    for _ in range(8):
+        at.button(key="btn_next").click().run()
+    translate(at)
+    for spk, adr, self_p, target_p in (("Lene", "Siora", "chị", "em ơi"), ("Siora", "Lene", "em", "chị ơi")):
+        at.selectbox(key="lock_spk").select(spk)
+        at.selectbox(key="lock_adr").select(adr)
+        at.text_input(key="lock_self").set_value(self_p)
+        at.text_input(key="lock_target").set_value(target_p)
+        at.button(key="btn_apply_lock").click().run()
+    assert len(at.session_state.locks) == 2
+
+    at.button(key="btn_unlock_Lene_Siora_present").click().run()
+    assert not at.exception
+    assert at.session_state.locks == {("Siora", "Lene", "present"): ("em", "chị ơi")}
+    restored = next(d for d in at.session_state.runner.results[PAGE9].decisions
+                    if d.speaker == "Lene" and d.addressee == "Siora")
+    assert restored.source != "locked"
+
+
+class FlakyStub(StubTranslator):
+    fail = False
+
+    def translate_page(self, *args, **kwargs):
+        if self.fail:
+            raise RuntimeError("API down")
+        return super().translate_page(*args, **kwargs)
+
+
+def test_retranslate_page_drops_later_pages_and_replays(monkeypatch):
+    at = make_app(monkeypatch).run()
+    for _ in range(8):
+        at.button(key="btn_next").click().run()
+    translate(at)  # pages 1..9 translated
+    for _ in range(4):
+        at.button(key="btn_prev").click().run()  # now on page 5
+    page5 = at.session_state.page_idx
+    at.button(key="btn_retranslate").click().run()
+    assert not at.exception
+    assert page5 in at.session_state.runner.results
+    assert PAGE9 not in at.session_state.runner.results
+    assert at.session_state.history[-1] == page5
+    assert "refresh_pages" not in at.session_state
+
+
+def test_retranslate_first_page_works(monkeypatch):
+    at = translate(make_app(monkeypatch).run())
+    at.button(key="btn_retranslate").click().run()
+    assert not at.exception
+    assert at.session_state.page_idx in at.session_state.runner.results
+
+
+def test_retranslate_all_runs_every_page(monkeypatch):
+    at = translate(make_app(monkeypatch).run())
+    at.button(key="btn_retranslate_all").click().run()
+    assert not at.exception
+    assert set(at.session_state.runner.results) == set(at.session_state.runner.sequence)
+    assert "refresh_pages" not in at.session_state
+
+
+def test_retranslate_model_error_discards_runners_and_flag(monkeypatch):
+    stub = FlakyStub()
+    at = translate(make_app(monkeypatch, build=lambda mode: stub).run())
+    stub.fail = True
+    at.button(key="btn_retranslate").click().run()
+    assert at.session_state.runner is None and "refresh_pages" not in at.session_state
+    assert at.error  # the failure is shown, not swallowed
+
+
+def test_benchmark_chapter_has_no_retranslate_buttons(monkeypatch):
+    at = make_app(monkeypatch).run()
+    bench = next(c for c in at.selectbox(key="chapter_select").options if c.startswith("Benchmark"))
+    at.selectbox(key="chapter_select").select(bench).run()
+    assert not at.exception
+    keys = {b.key for b in at.button}
+    assert "btn_retranslate" not in keys and "btn_retranslate_all" not in keys
+
+
+class LoggingStub(StubTranslator):
+    def __init__(self):
+        self.log = []
+
+    def translate_page(self, page, order, assignments, drpg, pack, decisions=None):
+        self.log.append(page.page_id)
+        return super().translate_page(page, order, assignments, drpg, pack, decisions=decisions)
+
+
+def make_cached_app(monkeypatch, tmp_path, stub):
+    """The real cache and backup logic, pointed at a temp folder so test answers stay out of results/."""
+    import src.mt.cache as cache_mod
+
+    class TmpCache(cache_mod.CachingTranslator):
+        def __init__(self, inner, cache_dir, backup_dir=None):
+            super().__init__(inner, tmp_path / "cache", tmp_path / "backup")
+
+    monkeypatch.setattr(cache_mod, "CachingTranslator", TmpCache)
+    at = make_app(monkeypatch, build=lambda mode: stub)
+    at.session_state["cb_cache"] = True
+    return at.run()
+
+
+def test_retranslate_page_with_cache_on_calls_the_model_only_for_that_page(monkeypatch, tmp_path):
+    stub = LoggingStub()
+    at = make_cached_app(monkeypatch, tmp_path, stub)
+    for _ in range(2):
+        at.button(key="btn_next").click().run()
+    translate(at)  # pages 1..3, ledger + no-ledger run each
+    page3, before = at.session_state.page_idx, len(stub.log)
+    assert not at.button(key="btn_retranslate").disabled  # enabled right after the page was translated
+    at.button(key="btn_retranslate").click().run()
+    assert not at.exception
+    assert stub.log[before:] == [page3, page3]  # pages 1-2 replay from cache; page 3 is called for both runs
+    assert at.session_state.translator.refresh == set()
+    assert not at.button(key="btn_retranslate").disabled  # and again right after the retranslate
+
+
+def test_translate_button_is_disabled_right_after_the_page_is_translated(monkeypatch):
+    at = translate(make_app(monkeypatch).run())
+    assert at.button(key="btn_translate").disabled  # no extra interaction needed
+    assert not at.button(key="btn_retranslate").disabled
+
+
+def test_retranslate_all_backs_up_every_old_answer_in_one_folder(monkeypatch, tmp_path):
+    stub = LoggingStub()
+    at = make_cached_app(monkeypatch, tmp_path, stub)
+    for _ in range(2):
+        at.button(key="btn_next").click().run()
+    translate(at)  # pages 1..3 -> 6 cache files (ledger + no-ledger each)
+    old = sorted(p.name for p in (tmp_path / "cache").glob("*.json"))
+    assert len(old) == 6
+    at.button(key="btn_retranslate_all").click().run()
+    assert not at.exception
+    folders = list((tmp_path / "backup").iterdir())
+    assert len(folders) == 1  # one folder for the whole action, however long it took
+    assert sorted(p.name for p in folders[0].glob("*.json")) == old  # every old answer, ledger files of pages 2+ too

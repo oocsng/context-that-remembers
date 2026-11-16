@@ -37,6 +37,7 @@ from src.page_image import open_page_image
 
 IMG_DIR = ROOT / "dataset"
 CACHE_DIR = ROOT / "results" / "cache"
+CACHE_BACKUP_DIR = ROOT / "results" / "cache_backup"  # câu trả lời cũ bị thay khi dịch lại
 load_dotenv(ROOT / ".env")
 
 st.set_page_config(page_title="MVP — Manga Ja→Vi 4 tầng", layout="wide")
@@ -173,7 +174,7 @@ def get_translator(mode: str, use_cache: bool):
     cfg = (mode, use_cache)
     if st.session_state.get("translator_cfg") != cfg:
         translator = build_translator(mode)
-        st.session_state.translator = CachingTranslator(translator, CACHE_DIR) if use_cache else translator
+        st.session_state.translator = CachingTranslator(translator, CACHE_DIR, CACHE_BACKUP_DIR) if use_cache else translator
         st.session_state.translator_cfg = cfg
     return st.session_state.translator
 
@@ -288,6 +289,15 @@ with st.sidebar:
     else:
         st.caption(f"Chạy cả bộ ≈ {2 * len(runner.sequence)} lần gọi mô hình "
                    "(có ledger + không ledger; câu trả lời đã cache thì không gọi lại).")
+        with st.popover("Dịch lại cả bộ"):
+            st.caption(f"Bỏ cache và dịch lại cả {len(runner.sequence)} trang "
+                       f"≈ {2 * len(runner.sequence)} lần gọi mô hình.")
+            if st.button("Xác nhận dịch lại cả bộ", key="btn_retranslate_all"):
+                st.session_state.refresh_pages = set(runner.sequence)
+                st.session_state.history = []
+                st.session_state.run_all = True
+                st.session_state.runner = st.session_state.base_runner = None
+                st.rerun()
     # Expander: Khóa xưng hô (reader lock)
     with st.expander("Khoá xưng hô (reader lock)"):
         active_runner = st.session_state.runner
@@ -305,8 +315,12 @@ with st.sidebar:
                 st.rerun()
             if st.session_state.locks:
                 st.caption("Các khóa đang áp dụng:")
-                for (s, a, sc), (sp, tp) in st.session_state.locks.items():
+                for (s, a, sc), (sp, tp) in list(st.session_state.locks.items()):
                     st.caption(f"- {s} → {a}: {sp} - {tp} ({sc})")
+                    if st.button("Bỏ khóa", key=f"btn_unlock_{s}_{a}_{sc}", width="stretch"):
+                        st.session_state.locks.pop((s, a, sc), None)
+                        st.session_state.runner = None  # dựng lại runner: cặp này về xưng hô hệ thống suy ra
+                        st.rerun()
         else:
             st.caption("(Chưa có thực thể trong DRPG)")
 
@@ -328,6 +342,8 @@ seq = runner.sequence
 if st.session_state.get("page_idx") not in seq:
     st.session_state.page_idx = seq[0]
 cur_idx = seq.index(st.session_state.page_idx)
+if st.session_state.get("sel_page") != st.session_state.page_idx:
+    st.session_state.sel_page = st.session_state.page_idx  # đổi chương: bỏ nhãn trang cũ còn kẹt ở selectbox
 c_prev, c_sel, c_next = st.columns([1, 3, 1])
 with c_prev:
     if st.button("Trang trước", disabled=cur_idx == 0, width="stretch", key="btn_prev"):
@@ -346,12 +362,23 @@ with c_sel:
                  key="sel_page")
 page_id = st.session_state.page_idx
 page = runner.page_by_id[page_id]
-translate_clicked = st.button("Dịch trang này", type="primary", key="btn_translate",
-                              disabled=page_id in runner.results)
+history_max = max((seq.index(p) for p in st.session_state.history if p in seq), default=-1)
+c_translate, c_retranslate, _ = st.columns([1.2, 1.2, 3])
+with c_translate:
+    translate_clicked = st.button("Dịch trang này", type="primary", key="btn_translate",
+                                  disabled=page_id in runner.results)
+with c_retranslate:
+    # Bỏ câu trả lời đã cache của trang này, dịch lại từ đầu; các trang sau bị bỏ (ngữ cảnh đã đổi), bấm tới đâu dịch tới đó.
+    if not detect_only and st.button("Dịch lại trang này", key="btn_retranslate",
+                                     disabled=not (translate_clicked or st.session_state.run_all
+                                                   or seq.index(page_id) <= history_max)):
+        st.session_state.refresh_pages = {page_id}
+        st.session_state.history = [p for p in st.session_state.history if seq.index(p) <= seq.index(page_id)]
+        st.session_state.runner = st.session_state.base_runner = None
+        st.rerun()
 
 # Chỉ gọi mô hình khi người đọc bấm Dịch (hoặc Chạy cả bộ), hoặc để phát lại phần đã dịch trước đó
 # (runner dựng lại sau khi đổi cấu hình). Chưa dịch thì xem trước trang gốc.
-history_max = max((seq.index(p) for p in st.session_state.history if p in seq), default=-1)
 if not (translate_clicked or st.session_state.run_all or seq.index(page_id) <= history_max):
     left, right = st.columns([1.05, 1])
     with left:
@@ -375,6 +402,11 @@ upto = len(seq) - 1 if st.session_state.run_all else max(seq.index(page_id), his
 todo = [pid for pid in seq[:upto + 1] if pid not in runner.results]
 progress = st.progress(0.0, text="Đang dịch...") if len(todo) > 1 else None
 working = st.empty()
+refresh = st.session_state.pop("refresh_pages", set())  # lấy luôn cả khi không cache, để cờ không tồn đọng
+if hasattr(translator, "refresh"):
+    translator.refresh = refresh
+    if isinstance(translator, CachingTranslator):
+        translator.evict(refresh)  # cả các phiên bản cũ của trang (mọi ngữ cảnh) sang thư mục sao lưu, một thư mục
 try:
     for i, pid in enumerate(todo):
         # Mỗi trang chạy trong luồng riêng; tick là lời gọi UI giúp Streamlit ngắt được khi bấm Dừng dịch.
@@ -393,10 +425,15 @@ except BaseException:  # bấm Dừng dịch / đổi cài đặt giữa chừng
     st.session_state.runner = st.session_state.base_runner = None
     st.session_state.run_all = False
     raise
+finally:
+    if hasattr(translator, "refresh"):
+        translator.refresh = set()
 working.empty()
 st.session_state.run_all = False
 if progress:
     progress.empty()
+if todo:
+    st.rerun()  # vẽ lại với trạng thái mới: các nút phía trên được vẽ trước khi dịch nên còn trạng thái cũ
 
 result = runner.results[page_id]
 base_result = base_runner.results[page_id]
