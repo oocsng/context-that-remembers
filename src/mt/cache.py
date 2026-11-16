@@ -82,6 +82,7 @@ class CachingTranslator:
         self.name = f"cached-{getattr(inner, 'name', 'translator')}"
         self.hits = 0
         self.calls = 0
+        self.refresh: set[str] = set()  # page ids that skip the cache read and overwrite their answer
 
     def _path(self, page, order, assignments, drpg, pack, decisions) -> Path:
         messages = build_request_messages(page, order, assignments, drpg, pack, decisions=decisions)
@@ -94,7 +95,7 @@ class CachingTranslator:
         token = cancel_token.get()
         if token and token.cancelled:
             raise Cancelled()
-        if path.exists():
+        if path.exists() and page.page_id not in self.refresh:
             self.hits += 1
             items = json.loads(path.read_text(encoding="utf-8"))
             return [TranslationResult(**{**d, "address_pair": tuple(d["address_pair"]) if d["address_pair"] else None})

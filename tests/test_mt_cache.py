@@ -24,6 +24,16 @@ class CountingStub:
                                   source="stub", address_pair=("chị", "em")) for bid in order]
 
 
+class NumberedStub(CountingStub):
+    """Like CountingStub, but each answer carries the call number, so a test can tell old from new."""
+
+    def translate_page(self, page, order, assignments, drpg, pack, decisions=None):
+        results = super().translate_page(page, order, assignments, drpg, pack, decisions=decisions)
+        for r in results:
+            r.vi_c1 = f"call {self.calls}"
+        return results
+
+
 @pytest.fixture
 def chapter(tmp_path):
     return export_chapters(tmp_path / "chapters", books=("tojime_no_siora",))["tojime_no_siora"]
@@ -123,3 +133,26 @@ def test_run_cancellable_returns_value_and_reraises_errors():
     assert run_cancellable(lambda: 7, lambda _: None, poll_s=0.01) == 7
     with pytest.raises(ValueError):
         run_cancellable(lambda: (_ for _ in ()).throw(ValueError("x")), lambda _: None, poll_s=0.01)
+
+
+def test_refreshed_page_misses_and_overwrites(chapter, tmp_path):
+    inner = NumberedStub()
+    cached = CachingTranslator(inner, tmp_path / "cache")
+    run_page(chapter, cached)  # call 1, stored
+    cached.refresh = {"OM-tojime_no_siora-002"}
+    run_page(chapter, cached)  # call 2, overwrites
+    assert inner.calls == 2 and cached.hits == 0
+    cached.refresh = set()
+    again = run_page(chapter, cached)  # hit on the NEW answer
+    assert inner.calls == 2 and cached.hits == 1
+    assert all(t.vi_c1 == "call 2" for t in again)
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 1  # overwritten, not duplicated
+
+
+def test_refresh_of_another_page_does_not_bypass_the_cache(chapter, tmp_path):
+    inner = CountingStub()
+    cached = CachingTranslator(inner, tmp_path / "cache")
+    run_page(chapter, cached)
+    cached.refresh = {"OM-tojime_no_siora-003"}
+    run_page(chapter, cached)
+    assert inner.calls == 1 and cached.hits == 1
