@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextvars
 import hashlib
 import json
+import re
 import threading
 import time
 from dataclasses import asdict
@@ -19,6 +20,11 @@ from pathlib import Path
 
 from ..data_model import TranslationResult
 from .translate_api import build_request_messages
+
+
+def _safe(page_id: str) -> str:
+    """Page id as a file-name stem (no path or glob characters)."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", page_id)
 
 
 class Cancelled(RuntimeError):
@@ -75,31 +81,72 @@ def run_cancellable(fn, tick, poll_s: float = 0.25):
 
 
 class CachingTranslator:
-    def __init__(self, inner, cache_dir: str | Path) -> None:
+    def __init__(self, inner, cache_dir: str | Path, backup_dir: str | Path | None = None) -> None:
         self.inner = inner
         self.dir = Path(cache_dir)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.name = f"cached-{getattr(inner, 'name', 'translator')}"
         self.hits = 0
         self.calls = 0
-        self.refresh: set[str] = set()  # page ids that skip the cache read and overwrite their answer
+        self.backup_dir = Path(backup_dir) if backup_dir else None  # nơi cất câu trả lời cũ khi dịch lại
+        self._stamp: str | None = None  # thư mục sao lưu của lần dịch lại đang chạy: mỗi lần dịch lại chỉ một thư mục
+        self._refresh: set[str] = set()
 
-    def _path(self, page, order, assignments, drpg, pack, decisions) -> Path:
+    @property
+    def refresh(self) -> set[str]:
+        """Page ids translated again from scratch: no cache read, the old answers go to the backup folder."""
+        return self._refresh
+
+    @refresh.setter
+    def refresh(self, pages) -> None:
+        self._refresh = set(pages)
+        if not self._refresh:
+            self._stamp = None  # the next re-translate opens a new backup folder
+        if hasattr(self.inner, "refresh"):
+            self.inner.refresh = self._refresh  # the API translator samples these pages at a new temperature
+
+    def _paths(self, page, order, assignments, drpg, pack, decisions) -> tuple[Path, Path]:
+        """(current path named after the page, legacy path = hash only). Old files are still read, but only
+        files that carry a page id can be found again by page."""
         messages = build_request_messages(page, order, assignments, drpg, pack, decisions=decisions)
         model = getattr(self.inner, "model", self.inner.name)
         blob = json.dumps({"model": model, "messages": messages}, ensure_ascii=False, sort_keys=True)
-        return self.dir / (hashlib.sha256(blob.encode("utf-8")).hexdigest() + ".json")
+        digest = hashlib.sha256(blob.encode("utf-8")).hexdigest()
+        return self.dir / f"{_safe(page.page_id)}__{digest}.json", self.dir / f"{digest}.json"
+
+    def _backup(self, file: Path) -> None:
+        if not (self.backup_dir and file.exists()):
+            return
+        self._stamp = self._stamp or time.strftime("%Y%m%d-%H%M%S")
+        dest = self.backup_dir / self._stamp / file.name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        n = 0
+        while dest.exists():  # never overwrite an earlier backup
+            n += 1
+            dest = dest.with_name(f"{file.stem}.{n}.json")
+        file.replace(dest)
+
+    def evict(self, pages) -> None:
+        """Move every cached answer of these pages (any context, any model) to the backup folder."""
+        for pid in pages:
+            for file in sorted(self.dir.glob(f"{_safe(pid)}__*.json")):
+                self._backup(file)
 
     def translate_page(self, page, order, assignments, drpg, pack, decisions=None):
-        path = self._path(page, order, assignments, drpg, pack, decisions)
+        path, legacy = self._paths(page, order, assignments, drpg, pack, decisions)
         token = cancel_token.get()
         if token and token.cancelled:
             raise Cancelled()
-        if path.exists() and page.page_id not in self.refresh:
-            self.hits += 1
-            items = json.loads(path.read_text(encoding="utf-8"))
-            return [TranslationResult(**{**d, "address_pair": tuple(d["address_pair"]) if d["address_pair"] else None})
-                    for d in items]
+        if page.page_id in self._refresh:
+            for file in (path, legacy):  # evict() already took the files that carry a page id
+                self._backup(file)
+        else:
+            found = next((f for f in (path, legacy) if f.exists()), None)
+            if found:
+                self.hits += 1
+                items = json.loads(found.read_text(encoding="utf-8"))
+                return [TranslationResult(**{**d, "address_pair": tuple(d["address_pair"]) if d["address_pair"] else None})
+                        for d in items]
         results = self.inner.translate_page(page, order, assignments, drpg, pack, decisions=decisions)
         self.calls += 1
         data = json.dumps([asdict(r) for r in results], ensure_ascii=False)
