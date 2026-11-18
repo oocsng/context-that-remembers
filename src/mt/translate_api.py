@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import os
 
 import requests
@@ -119,14 +120,23 @@ def build_request_messages(page: PageInput, order: list[str],
 JSON_RETRIES = 2  # số lần hỏi lại khi câu trả lời không phải JSON hợp lệ
 
 
+def normalize_api_base(url: str) -> str:
+    """Strip trailing slash or endpoint suffix so /chat/completions appends cleanly."""
+    base = url.strip().rstrip("/")
+    for suffix in ("/chat/completions", "/responses"):
+        if base.endswith(suffix):
+            return base[: -len(suffix)]
+    return base
+
+
 class ApiTranslator:
     name = "api-live"
 
     def __init__(self, timeout_s: float = 60.0, base: str | None = None,
                  key: str | None = None, model: str | None = None,
                  source: str = "api") -> None:
-        self.base = (base if base is not None
-                     else os.environ.get("MVP_API_BASE", "")).rstrip("/")
+        self.base = normalize_api_base(base if base is not None
+                                       else os.environ.get("MVP_API_BASE", ""))
         self.key = key if key is not None else os.environ.get("MVP_API_KEY", "")
         self.model = (model if model is not None
                       else os.environ.get("MVP_API_MODEL", "deepseek-chat"))
@@ -183,9 +193,16 @@ class ApiTranslator:
 
 
 def _extract_json(text: str) -> str:
-    """Bóc khối JSON đầu tiên trong câu trả lời (chịu ```json ... ```)."""
-    start = text.find("[")
-    end = text.rfind("]")
+    """Bóc danh sách bong bóng trong câu trả lời: chịu ```json ... ``` và chữ thừa như "[]" hay "[ghi chú]" trước đó."""
+    dec = json.JSONDecoder(strict=False)
+    for m in re.finditer(r"\[", text):
+        try:
+            val, end = dec.raw_decode(text, m.start())
+        except ValueError:
+            continue
+        if isinstance(val, list) and val and all(isinstance(v, dict) and "bubble_id" in v for v in val):
+            return text[m.start():end]
+    start, end = text.find("["), text.rfind("]")
     if start == -1 or end == -1:
         raise ValueError(f"API trả về không chứa JSON: {text[:200]}")
     return text[start:end + 1]
