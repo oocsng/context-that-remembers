@@ -200,3 +200,45 @@ def test_raw_newline_inside_model_string_is_accepted(monkeypatch):
     monkeypatch.setattr(translate_api, "build_request_messages", lambda *a, **k: [])
     out = translate_api.ApiTranslator(base="http://x", key="k").translate_page(None, ["a"], [], None, None)
     assert out[0].vi_c1 == "dòng một\ndòng hai"
+
+
+def test_api_base_strips_endpoint_suffix():
+    from src.mt.translate_api import ApiTranslator
+    from src.localai.backends import OpenAICompatBackend
+
+    for raw in ("https://openrouter.ai/api/v1/responses",
+                "https://openrouter.ai/api/v1/chat/completions/",
+                "https://openrouter.ai/api/v1/"):
+        assert ApiTranslator(base=raw, key="k").base == "https://openrouter.ai/api/v1"
+        assert OpenAICompatBackend("x", raw, "k", "m").base == "https://openrouter.ai/api/v1"
+
+
+def test_load_dotenv_reloads_own_changes_without_overriding_external_env(tmp_path, monkeypatch):
+    import os
+    from src.localai import config
+
+    env_file = tmp_path / ".env"
+    monkeypatch.delenv("MVP_API_BASE", raising=False)
+    monkeypatch.setenv("MVP_API_MODEL", "external-model")
+    monkeypatch.setattr(config, "_DOTENV_VALUES", {})
+
+    env_file.write_text("MVP_API_BASE=https://openrouter.ai/api/v1/responses\nMVP_API_MODEL=file-model\n",
+                        encoding="utf-8")
+    config.load_dotenv(env_file)
+    assert os.environ["MVP_API_BASE"] == "https://openrouter.ai/api/v1/responses"
+    assert os.environ["MVP_API_MODEL"] == "external-model"  # external env var preserved
+
+    env_file.write_text("MVP_API_BASE=https://openrouter.ai/api/v1\nMVP_API_MODEL=file-model\n",
+                        encoding="utf-8")
+    config.load_dotenv(env_file)
+    assert os.environ["MVP_API_BASE"] == "https://openrouter.ai/api/v1"
+    assert os.environ["MVP_API_MODEL"] == "external-model"
+
+
+def test_extract_json_skips_stray_brackets_before_the_list():
+    import json
+    from src.mt.translate_api import _extract_json
+
+    good = '[{"bubble_id": "a", "translation_vi": "x [y]"}]'
+    for text in (f"[]\n{good}", f"[ghi chú] đây là kết quả:\n```json\n{good}\n```\n[hết]", good):
+        assert json.loads(_extract_json(text), strict=False)[0]["bubble_id"] == "a"

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import requests
 
+from ..mt.translate_api import normalize_api_base
+
 
 class BackendError(RuntimeError):
     """Lỗi gọi backend — kèm reason để router quyết định escalate/huỷ."""
@@ -21,7 +23,7 @@ class OpenAICompatBackend:
     def __init__(self, name: str, base: str, key: str, model: str,
                  timeout_s: float = 90.0) -> None:
         self.name = name
-        self.base = base.rstrip("/")
+        self.base = normalize_api_base(base)
         self.key = key
         self.model = model
         self.timeout_s = timeout_s

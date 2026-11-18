@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -171,7 +172,14 @@ for key, default in (("runner", None), ("base_runner", None), ("history", []), (
 
 def get_translator(mode: str, use_cache: bool):
     """Mô hình thật (Remote API hoặc Local) — thiếu cấu hình thì báo lỗi rõ ràng, không giả lập."""
-    cfg = (mode, use_cache)
+    env_sig = (
+        (os.environ.get("MVP_API_BASE", ""), os.environ.get("MVP_API_KEY", ""),
+         os.environ.get("MVP_API_MODEL", ""))
+        if mode == "live" else
+        (os.environ.get("LOCALAI_GATEWAY_URL", ""), os.environ.get("LOCALAI_GATEWAY_HOST", ""),
+         os.environ.get("LOCALAI_GATEWAY_PORT", ""), os.environ.get("LOCALAI_MODEL", ""))
+    )
+    cfg = (mode, use_cache, env_sig)
     if st.session_state.get("translator_cfg") != cfg:
         translator = build_translator(mode)
         st.session_state.translator = CachingTranslator(translator, CACHE_DIR, CACHE_BACKUP_DIR) if use_cache else translator

@@ -12,8 +12,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+_DOTENV_VALUES: dict[str, str] = {}
+
+
 def load_dotenv(path: str | Path = ".env") -> None:
-    """Nạp .env tối giản bằng stdlib — biến môi trường đã có thì KHÔNG ghi đè."""
+    """Nạp .env tối giản bằng stdlib — biến môi trường đặt sẵn từ ngoài thì KHÔNG ghi đè."""
     p = Path(path)
     if not p.exists():
         return
@@ -23,8 +26,11 @@ def load_dotenv(path: str | Path = ".env") -> None:
             continue
         key, _, val = line.partition("=")
         key, val = key.strip(), val.strip().strip('"').strip("'")
-        if key and key not in os.environ:
+        if not key:
+            continue
+        if key not in os.environ or (key in _DOTENV_VALUES and os.environ[key] == _DOTENV_VALUES[key]):
             os.environ[key] = val
+            _DOTENV_VALUES[key] = val
 
 
 @dataclass
