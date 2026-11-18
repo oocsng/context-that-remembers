@@ -39,8 +39,15 @@ This project addresses these challenges by designing a state-aware dynamic memor
 ### 3. Repository Structure
 
 ```text
-├── FINAL GROUP PROPOSAL.pdf               # Official 15-page project presentation slide deck
 ├── README.md                              # Project overview and repository documentation
+│
+├── official docs/                         # Official project documents (PDF)
+│   ├── FINAL GROUP PROPOSAL.pdf           # Official 15-page project presentation slide deck
+│   ├── Co_che_hoat_dong_du_an.pdf         # Plain-language explainer of how the whole system works (Vietnamese)
+│   ├── Huong_dan_chay_app.pdf             # Vietnamese guide to running the app (remote and local model)
+│   ├── JapaneseVietnameseLinguisticSpecifics.pdf # Linguistic foundation survey (Yoshimoto 1988)
+│   ├── Deep research.pdf                  # In-depth technical report on manga grammar & Yakuwarigo
+│   └── Manga_Page_Input_Specification.pdf # Geometric specifications for Manga109 page layouts
 │
 ├── problem/                               # Formal scientific problem definition (2-page PDF + Markdown)
 │   ├── problem.pdf                        # Formatted monochrome publication-ready PDF
@@ -51,10 +58,6 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │   ├── input_output.pdf                   # Compact I/O data flow table and concrete example
 │   ├── input_output.md                    # Synchronized Markdown documentation
 │   └── input_output.typ                   # Typst layout source file
-│
-├── JapaneseVietnameseLinguisticSpecifics.pdf # Linguistic foundation survey (Yoshimoto 1988)
-├── deep research.pdf                      # In-depth technical report on manga grammar & Yakuwarigo
-├── Manga_Page_Input_Specification.pdf     # Geometric specifications for Manga109 page layouts
 │
 ├── dataset/                               # Two hand-labelled gold sets (see section 5)
 │   ├── Manga109/                          # Everything from Manga109
@@ -247,7 +250,7 @@ streamlit run src/app.py
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
 python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 
-# 3) Unit test 4 tầng + Local AI (136 test, không cần model/mạng)
+# 3) Unit test 4 tầng + Local AI + cache + giao diện (189 test, không cần model/mạng)
 python3 -m pytest tests/ -q
 ```
 
@@ -257,7 +260,7 @@ Demo không còn chế độ offline hay bản dịch giả lập. Mọi dòng t
 
 ```bash
 cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_API_MODEL
-                           # Local: chạy `python3 -m src.localai` (docs/local_ai_guide.md)
+                           # Local: chạy `python3 -m src.localai` (official docs/local_ai_guide.md)
 streamlit run src/app.py   # chọn mô hình ở thanh bên (Remote API hoặc Local model)
 ```
 
@@ -267,6 +270,18 @@ Trên Windows nếu lệnh `streamlit` không nhận: `py -m pip install -r requ
 2. Bấm "▶ Chạy cả bộ" để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang). Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
 3. Tick/bỏ tick **Xem kết quả CÓ ledger** để xem hai lần chạy; tab "C0 vs C1" xếp hai bản cạnh nhau.
 4. Tab "Số liệu": OpenMantra hiện độ chính xác địa chỉ/tự xưng, độ nhất quán và tên riêng của hai lần chạy (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra); Manga109 hiện precision/recall/F1 hồi tưởng.
+
+#### Khóa xưng hô, dịch lại và bộ nhớ đệm
+
+- **Bỏ khóa:** mỗi khóa xưng hô của người đọc có nút "Bỏ khóa" riêng ở thanh bên. Gỡ một khóa thì đôi nhân vật đó quay về cặp do sổ hoặc suy luận quyết định, các khóa khác giữ nguyên.
+- **Dịch lại trang này:** bỏ câu trả lời đã cache của trang đang xem và dịch mới hoàn toàn. Các trang phía sau bị cắt khỏi lịch sử (ngữ cảnh của chúng đã đổi) và dịch lại khi bấm tới. Nút chỉ bật sau khi trang đã được dịch.
+- **Dịch lại cả bộ:** như trên cho mọi trang của chương đang chọn, có hộp xác nhận ở thanh bên (≈ 2 lần gọi mô hình mỗi trang).
+- **Bản cũ không bị xóa.** Mọi tệp cache của các trang dịch lại được chuyển vào `results/cache_backup/<ngày-giờ>/`, mỗi lần bấm một thư mục, không ghi đè bản sao lưu đã có. Muốn lấy lại thì chép các tệp đó về `results/cache/`.
+- **Dịch mới thật sự.** Trang dịch lại dùng nhiệt độ lấy mẫu ngẫu nhiên 0,5 đến 0,9 (các trang khác 0,3), để cùng một lời nhắc không trả lại bản y hệt. Việc này áp dụng cả khi tắt cache.
+- **Tên tệp cache** là `<mã trang>__<băm>.json`, nên tìm lại được mọi bản của một trang. Tệp cache cũ chỉ có `<băm>.json` vẫn được dùng nhưng không tìm ra theo trang (không được sao lưu khi dịch lại theo trang).
+- **Đổi `.env`** (địa chỉ, khóa hoặc tên mô hình) thì ứng dụng tự dựng lại translator ở lần chạy kế tiếp, không cần khởi động lại.
+
+Giải thích đầy đủ cơ chế, từ ngữ cảnh 4 tầng đến cache, nằm trong **`official docs/Co_che_hoat_dong_du_an.pdf`**.
 
 Giới hạn cần nêu khi báo cáo: người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 chưa có người nói nên không đo xưng hô.
 
@@ -283,7 +298,7 @@ python3 -m src.cli --mode local # terminal 2: MVP qua Local AI
 ```
 
 Chi tiết (quality gate, LoRA tri thức xưng hô, thống kê chi phí):
-**`docs/local_ai_guide.md`**.
+**`official docs/local_ai_guide.md`**.
 
 ### Cấu trúc
 
@@ -304,6 +319,7 @@ src/
   mt/
     translate_mock.py   # offline-deterministic (gold + giả lập C0)
     translate_api.py    # adapter API tương thích OpenAI (đọc .env)
+    cache.py            # cache đĩa theo trang, sao lưu bản cũ khi dịch lại, hủy trang đang dịch
   localai/              # Local AI Gateway: local-first + fallback + train LoRA
     gateway.py          #   server FastAPI tương thích OpenAI (:8001)
     router.py           #   định tuyến local → quality gate → API ngoài
@@ -313,10 +329,12 @@ dataset/
   Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
   openmantra/           # ảnh + annotation OpenMantra, address_gold.json, address_names.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
-tests/                  # 136 test (36 cho Local AI: chạy không cần model)
+tests/                  # 189 test (chạy không cần model hay mạng)
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
-docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
-docs/local_ai_guide.md    # hướng dẫn Local AI: cài đặt, fallback, LoRA
+  cache/                #   câu trả lời của mô hình, tên tệp <mã trang>__<băm>.json (git bỏ qua)
+  cache_backup/<giờ>/   #   câu trả lời cũ bị thay khi bấm "Dịch lại" (git bỏ qua)
+official docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
+official docs/local_ai_guide.md    # hướng dẫn Local AI: cài đặt, fallback, LoRA
 scripts/build_annotations.py  # tái sinh annotations_mvp.json
 scripts/setup_local_ai.sh     # cài Ollama + model (lần đầu)
 scripts/train_lora.sh         # LoRA mlx-lm + fuse (Apple Silicon)
@@ -327,14 +345,14 @@ scripts/train_lora.sh         # LoRA mlx-lm + fuse (Apple Silicon)
 - Tier 1-2 dùng annotation thay mô hình thị giác (quyết định scoping Plan C);
   trọng tâm AI nằm ở Tier 3-4 + prompt dịch.
 - Không fine-tune trọng số mô hình nào trong MVP: chi tiết đầy đủ trong
-  `docs/mvp_finetune_log.md` (kể cả mọi tham số đã tinh chỉnh và số đo trước/sau).
+  `official docs/mvp_finetune_log.md` (kể cả mọi tham số đã tinh chỉnh và số đo trước/sau).
 
 ---
 
 ## Quản lý xưng hô & Hồi tưởng (Address Terms & Flashbacks MVP)
 
 Tài liệu chi tiết về thuật toán điểm hồi tưởng, cổng thời gian cô lập quá khứ và bộ ánh xạ xưng hô (Algorithm 2B):
-**[`docs/address_flashback_mvp.md`](docs/address_flashback_mvp.md)**
+**[`official docs/address_flashback_mvp.md`](official%20docs/address_flashback_mvp.md)**
 
 Hai lệnh chính:
 

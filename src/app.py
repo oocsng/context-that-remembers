@@ -3,7 +3,7 @@
 Chạy:  streamlit run src/app.py
 Mọi bản dịch đều do mô hình thật tạo ra (không có chế độ offline/giả lập):
   - Remote API: cần .env với MVP_API_BASE / MVP_API_KEY / MVP_API_MODEL.
-  - Local model: qua Local AI Gateway (python3 -m src.localai), xem docs/local_ai_guide.md.
+  - Local model: qua Local AI Gateway (python3 -m src.localai), xem official docs/local_ai_guide.md.
 Mỗi trang được dịch hai lần: có ledger (đầy đủ ngữ cảnh) và không có ledger (baseline thật,
 address_mode="none"). Câu trả lời của mô hình được lưu cache trên đĩa (results/cache).
 Người nói/người nghe lấy từ nhãn đã kiểm tra (oracle) và chữ/hộp thoại từ annotation (không chạy OCR).
@@ -232,7 +232,7 @@ with st.sidebar:
     st.divider()
     mode = st.radio("Mô hình dịch", ["Remote API (cần .env)", "Local model (Local AI gateway)"],
                     help="Cả hai đều là mô hình thật. Remote: MVP_API_* trong .env. "
-                         "Local: python3 -m src.localai (docs/local_ai_guide.md).")
+                         "Local: python3 -m src.localai (official docs/local_ai_guide.md).")
     use_cache = st.checkbox("Cache câu trả lời của mô hình", value=True, key="cb_cache",
                             help="Lưu mỗi câu trả lời vào results/cache; chạy lại cùng ngữ cảnh thì không gọi lại mô hình.")
     st.divider()
@@ -336,7 +336,7 @@ with st.sidebar:
     st.markdown(
         "**Minh bạch:** chữ, hộp thoại và người nói/người nghe lấy từ annotation đã kiểm tra "
         "(không chạy OCR hay mô hình nhận diện); bản dịch do mô hình thật tạo ra. "
-        "Chi tiết: `docs/mvp_finetune_log.md`.")
+        "Chi tiết: `official docs/mvp_finetune_log.md`.")
 
 st.title("Context that Remembers")
 st.markdown("Quản lý ngữ cảnh khi dịch manga Nhật → Việt: **xưng hô có hướng** (A → B khác B → A) và "

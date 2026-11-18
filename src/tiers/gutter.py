@@ -7,7 +7,7 @@ Cài đặt lại từ mô tả thí nghiệm trong proposal (Bảng 7):
   giữa panel; C = diện tích dải tối / tổng diện tích dải phân cách.
   Lưu ý thích nghi: XY-cut gốc tìm dải TRẮNG làm gutter nên không thể phát
   hiện gutter đen (tự mâu thuẫn); bản MVP đo dải đồng nhất BOTH lớp —
-  ghi nhận trong docs/mvp_finetune_log.md.
+  ghi nhận trong official docs/mvp_finetune_log.md.
   Cờ đen = A > tau_a (0.3) VÀ C > tau_c (0.5) — theo quyết định thiết kế A+C.
 
 Quyết định thiết kế quan trọng (proposal mục 4.3.3): KHÔNG kết luận hồi tưởng

@@ -30,5 +30,5 @@ Hoàn tất! Khởi động theo thứ tự:
   1) python3 -m src.localai                 # gateway trên :8001
   2) python3 -m src.cli --mode local        # MVP dịch qua Local AI
 
-Xem docs/local_ai_guide.md để train LoRA và tinh chỉnh ngưỡng fallback.
+Xem official docs/local_ai_guide.md để train LoRA và tinh chỉnh ngưỡng fallback.
 EOF

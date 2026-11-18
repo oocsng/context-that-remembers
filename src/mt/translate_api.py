@@ -8,7 +8,7 @@ Key đọc từ biến môi trường (.env), KHÔNG nhúng trong code:
 System prompt kế thừa đặc tả docs/context_translator_spec.md (mục 3), bổ sung
 khối ngữ cảnh 4 tầng: mốc thời gian, tóm tắt, hồ sơ nhân vật, quan hệ xưng hô
 (DRPG), thoại gần đây (FIFO) — đây là phần "tinh chỉnh prompt" được ghi trong
-docs/mvp_finetune_log.md.
+official docs/mvp_finetune_log.md.
 """
 from __future__ import annotations
 

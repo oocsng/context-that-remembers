@@ -5,7 +5,7 @@ Ba mảng chính:
   - Quality  : bộ cổng chất lượng quyết định khi nào cần đẩy lên API ngoài.
   - train/   : pipeline sinh dữ liệu + fine-tune LoRA (mlx-lm, Apple Silicon).
 
-Xem docs/local_ai_guide.md để vận hành đầy đủ.
+Xem official docs/local_ai_guide.md để vận hành đầy đủ.
 """
 from .config import LocalAIConfig, load_dotenv
 from .router import LocalFirstRouter, RouteDecision, RouterStats
