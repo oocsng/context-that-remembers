@@ -3,7 +3,7 @@
 Độ dài: heuristic chars-vs-diện-tích. Hằng số gốc trong scripts/mock_pipeline_test.py
 là 800 px²/ký tự (ước lượng cho hộp giả lập); trên ảnh Manga109 thật (827x1170) với
 font Việt ~20px nó quá gắt, được TINH CHỈNH còn 300 px²/ký tự (ghi nhận trong
-docs/mvp_finetune_log.md mục Guardrails).
+official docs/mvp_finetune_log.md mục Guardrails).
 """
 from __future__ import annotations
 

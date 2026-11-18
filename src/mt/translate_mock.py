@@ -1,6 +1,6 @@
 """Bước dịch — chế độ offline-deterministic (không cần mạng).
 
-Nguyên tắc minh bạch (ghi rõ trong docs/mvp_finetune_log.md):
+Nguyên tắc minh bạch (ghi rõ trong official docs/mvp_finetune_log.md):
   - vi_c1 = bản dịch gold do nhóm chuẩn bị trong annotation (Tier 3–4 đã góp
     cặp xưng hô / mốc thời gian để BẮT BUỘC hiển thị trong UI).
   - vi_c0 = GIẢ LẬP bản dịch không ngữ cảnh: trung hòa hóa các đại từ xưng hô
