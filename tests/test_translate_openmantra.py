@@ -49,3 +49,16 @@ def test_character_tables_cover_the_speakers():
 def test_table_makes_the_ledger_pick_a_pair_the_baseline_cannot(tmp_path):
     ledger = tom.translate(["tojime_no_siora"], EchoPairTranslator(), "ledger", "gold", tmp_path)
     assert "em - chị" in ledger.values() and "chị - em" in ledger.values()
+
+
+def test_page_flashback_truth_follows_bubble_time():
+    page = lambda *times: {"page_id": "p", "page_index": 0, "image_file": "x", "image_size": {},
+                           "reading_direction": "RTL", "book_title": "b",
+                           "bubbles": [{"bubble_id": f"b{i}", "reading_order": i, "bbox": [0, 0, 1, 1],
+                                        "text_ja": "", "human_verified": False,
+                                        "gold": {"speaker": "", "listener": "", "time": t}}
+                                       for i, t in enumerate(times)]}
+    truth = lambda *t: tom.to_chapter([page(*t)], "b", "gold")["pages"][0]["is_flashback_truth"]
+    assert truth("present", "flashback") is True
+    assert truth("present", "") is False
+    assert truth("", "") is None
