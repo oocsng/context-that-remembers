@@ -1,13 +1,21 @@
 import { BookOpen, Settings } from 'lucide-react'
-import { api, unwrap, useApi } from '../api'
 import type { components } from '../schema'
 
 type SeriesOut = components['schemas']['SeriesOut']
+type StatusOut = components['schemas']['StatusOut']
 
 const NO_SPEAKERS = 'Chưa có nhãn người nói: chỉ chạy phát hiện'
 
-export function Sidebar({ series, seriesId, onSelect, open }: { series: { data?: SeriesOut[]; error?: string }; seriesId: string | null; onSelect: (id: string) => void; open: boolean }) {
-  const status = useApi(() => unwrap(api.GET('/api/status')), [])
+interface Props {
+  series: { data?: SeriesOut[]; error?: string }
+  status: { data?: StatusOut; error?: string }
+  seriesId: string | null
+  open: boolean
+  onSelect(id: string): void
+  onSettings(): void
+}
+
+export function Sidebar({ series, status, seriesId, onSelect, open, onSettings }: Props) {
   const groups = new Map<string, NonNullable<typeof series.data>>()
   for (const it of series.data ?? []) groups.set(it.group, [...(groups.get(it.group) ?? []), it])
   const s = status.data
@@ -40,7 +48,7 @@ export function Sidebar({ series, seriesId, onSelect, open }: { series: { data?:
         <span className="st" title={s?.model_error ?? undefined}>
           {s ? `${s.settings.model === 'live' ? 'Remote API' : 'Local'} · ${s.settings.cache ? 'có cache' : 'không cache'}` : status.error ? 'Mất kết nối' : 'Đang tải'}
         </span>
-        <button className="icon-btn" aria-label="Mở cài đặt" title="Cài đặt">
+        <button className="icon-btn" aria-label="Mở cài đặt" title="Cài đặt (Ctrl+,)" onClick={onSettings}>
           <Settings size={16} strokeWidth={1.6} aria-hidden />
         </button>
       </div>

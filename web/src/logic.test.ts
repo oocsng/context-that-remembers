@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callsLabel, keyAction, mainLabel, progressLabel, sceneLabel, sourceLabel, stepLine } from './logic'
+import { applyLabel, callsLabel, lockLabel, keyAction, mainLabel, progressLabel, sceneLabel, sourceLabel, stepLine } from './logic'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
   ({ key: k, ctrlKey: false, metaKey: false, target, ...extra })
@@ -73,5 +73,14 @@ describe('translate labels', () => {
   it('counts two model calls per page', () => {
     expect(callsLabel(5)).toBe('≈ 10 lượt gọi')
     expect(callsLabel(0)).toBe('≈ 0 lượt gọi')
+  })
+})
+
+describe('applyLabel and lockLabel', () => {
+  it('name the replay only when pages are translated', () => {
+    expect(applyLabel(0)).toBe('Áp dụng')
+    expect(applyLabel(3)).toBe('Áp dụng · dịch lại 3 trang')
+    expect(lockLabel(0)).toBe('Khoá')
+    expect(lockLabel(1)).toBe('Khoá · dịch lại 1 trang')
   })
 })

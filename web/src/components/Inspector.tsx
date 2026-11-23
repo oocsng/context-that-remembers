@@ -1,5 +1,6 @@
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { LockPopover } from './LockPopover'
 import { inReadingOrder, sourceLabel, who } from '../logic'
 import type { components } from '../schema'
 
@@ -14,7 +15,18 @@ const Chip = ({ l }: { l: Line }) => {
   return kind && <span className={'chip src-' + kind}>{sourceLabel(kind)}</span>
 }
 
-export function Inspector({ page, error, ledgerOn, selected, onSelect }: { page?: Page; error?: string; ledgerOn: boolean; selected: string | null; onSelect(id: string): void }) {
+interface Props {
+  page?: Page
+  error?: string
+  ledgerOn: boolean
+  selected: string | null
+  sid: string | null
+  translated: number // pages in the series that a new lock replays
+  onSelect(id: string): void
+  onLocked(): void
+}
+
+export function Inspector({ page, error, ledgerOn, selected, sid, translated, onSelect, onLocked }: Props) {
   const sel = useRef<HTMLLIElement>(null)
   useEffect(() => {
     sel.current?.scrollIntoView({ block: 'nearest' })
@@ -51,7 +63,7 @@ export function Inspector({ page, error, ledgerOn, selected, onSelect }: { page?
                           {l.warnings.map((w) => (
                             <p key={w} className="warn"><TriangleAlert size={13} strokeWidth={1.6} aria-hidden />{w}</p>
                           ))}
-                          <button className="btn-quiet">Khoá cặp…</button>
+                          {sid && <LockPopover sid={sid} line={l} scene={page.scene} translated={translated} onLocked={onLocked} />}
                         </div>
                       )}
                     </div>

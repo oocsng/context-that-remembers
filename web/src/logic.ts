@@ -62,3 +62,7 @@ export const progressLabel = (job: { done: number; total: number; elapsed_s: num
 
 /** the pipeline makes two model calls per page (ledger run and no-ledger run) */
 export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`
+
+const withReplay = (verb: string, translatedPages: number) => (translatedPages ? `${verb} · dịch lại ${translatedPages} trang` : verb)
+export const applyLabel = (translatedPages: number) => withReplay('Áp dụng', translatedPages)
+export const lockLabel = (translatedPages: number) => withReplay('Khoá', translatedPages)

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Inspector } from './components/Inspector'
 import { PageCanvas } from './components/PageCanvas'
 import { PageStrip } from './components/PageStrip'
+import { SettingsSheet } from './components/SettingsSheet'
 import { Sidebar } from './components/Sidebar'
 import { Toolbar, type View } from './components/Toolbar'
 import { TranslateButton, type Act } from './components/TranslateButton'
@@ -27,6 +28,7 @@ export default function App() {
     seriesId: null, pageIndex: new Map(), selected: null, view: 'read', ledgerOn: true, inspectorOpen: true,
   })
   const [sidebarOpen, setSidebarOpen] = useState(false) // overlay mode only
+  const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
     if (!sidebarOpen) return
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setSidebarOpen(false)
@@ -39,6 +41,7 @@ export default function App() {
 
   const sid = st.seriesId
   const series = useApi(() => unwrap(api.GET('/api/series')), [])
+  const status = useApi(() => unwrap(api.GET('/api/status')), [])
   const info = series.data?.find((s) => s.id === sid)
   const state = useApi(
     () => (sid ? unwrap(api.GET('/api/series/{sid}', { params: { path: { sid } } })) : Promise.resolve(null)),
@@ -80,7 +83,8 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const a = keyAction(e as KeyboardEvent & { target: HTMLElement | null }, !!document.querySelector('dialog[open]'))
+      const dialogOpen = !!document.querySelector('dialog[open]')
+      const a = keyAction(e as KeyboardEvent & { target: HTMLElement | null }, dialogOpen)
       if (a?.kind === 'page') {
         e.preventDefault()
         goto(index + a.delta)
@@ -91,8 +95,10 @@ export default function App() {
       } else if (a?.kind === 'translate' && pid && !pageTranslated && !running) {
         e.preventDefault()
         act('page')
+      } else if (a?.kind === 'settings' && !dialogOpen) {
+        e.preventDefault()
+        setSettingsOpen(true)
       }
-      // settings: wired with the settings sheet
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
@@ -103,8 +109,10 @@ export default function App() {
     <div className={'app' + (st.inspectorOpen ? '' : ' no-inspector')}>
       <Sidebar
         series={series}
+        status={status}
         seriesId={sid}
         open={sidebarOpen}
+        onSettings={() => setSettingsOpen(true)}
         onSelect={(seriesId) => {
           setSt((s) => ({ ...s, seriesId, selected: null }))
           setSidebarOpen(false)
@@ -147,7 +155,18 @@ export default function App() {
           {sid && st.view === 'read' && strip && <PageStrip strip={strip} index={index} labels={!!info?.flashback_labels} onJump={goto} />}
         </main>
       </div>
-      {st.inspectorOpen && <Inspector page={page} error={loaded.error ?? state.error} ledgerOn={st.ledgerOn} selected={st.selected} onSelect={select} />}
+      {st.inspectorOpen && <Inspector page={page} error={loaded.error ?? state.error} ledgerOn={st.ledgerOn} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} />}
+      <SettingsSheet
+        open={settingsOpen}
+        status={status.data}
+        sid={sid}
+        translated={state.data?.translated ?? 0}
+        onClose={() => setSettingsOpen(false)}
+        onApplied={() => {
+          status.reload()
+          jobs.refresh()
+        }}
+      />
     </div>
   )
 }

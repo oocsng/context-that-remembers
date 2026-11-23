@@ -78,22 +78,48 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .menu .hint { color: var(--ink2); }
 .menu button:hover:not(:disabled) .hint, .menu button:focus-visible .hint { color: inherit; }
 .menu hr { margin: 4px 8px; border: 0; border-top: 1px solid var(--sep); }
-.confirm { width: 360px; max-width: calc(100vw - 48px); padding: 18px; border: 1px solid var(--sep); border-radius: 12px; background: var(--win); color: var(--ink); box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .45); }
-.confirm:modal { overscroll-behavior: contain; }
-.confirm::backdrop { background: var(--scrim); overflow: hidden; overscroll-behavior: contain; }
+.confirm, .sheet { width: 360px; max-width: calc(100vw - 48px); padding: 18px; border: 1px solid var(--sep); border-radius: 12px; background: var(--win); color: var(--ink); box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .45); }
+.confirm:modal, .sheet:modal { overscroll-behavior: contain; }
+.confirm::backdrop, .sheet::backdrop { background: var(--scrim); overflow: hidden; overscroll-behavior: contain; }
 .confirm h2 { margin: 0 0 6px; font-size: var(--fs); font-weight: 600; }
 .confirm p { margin: 0 0 16px; color: var(--ink2); }
 .confirm form { display: flex; justify-content: flex-end; gap: 8px; }
 /* fade in and out (exit about 20% shorter); display and overlay keep the top layer until the exit ends */
-.menu, .confirm { opacity: 0; transition: opacity, scale, display, overlay; transition-duration: .144s; transition-behavior: allow-discrete; }
-.menu:popover-open, .confirm[open] { opacity: 1; transition-duration: .18s; }
-@starting-style { .menu:popover-open, .confirm[open] { opacity: 0; } }
+.menu, .confirm, .sheet, .lock { opacity: 0; transition: opacity, scale, display, overlay; transition-duration: .144s; transition-behavior: allow-discrete; }
+.menu:popover-open, .lock:popover-open, .confirm[open], .sheet[open] { opacity: 1; transition-duration: .18s; }
+@starting-style { .menu:popover-open, .lock:popover-open, .confirm[open], .sheet[open] { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .menu, .confirm { scale: .95; }
+  .menu, .confirm, .sheet, .lock { scale: .95; }
   .menu { transform-origin: top right; }
-  .menu:popover-open, .confirm[open] { scale: 1; }
-  @starting-style { .menu:popover-open, .confirm[open] { scale: .95; } }
+  .menu:popover-open, .lock:popover-open, .confirm[open], .sheet[open] { scale: 1; }
+  @starting-style { .menu:popover-open, .lock:popover-open, .confirm[open], .sheet[open] { scale: .95; } }
 }
+
+/* settings sheet and lock popover */
+.sheet { width: 440px; }
+.sheet h2 { margin: 0 0 4px; font-size: var(--fs); font-weight: 600; }
+.sheet fieldset, .lock fieldset { display: grid; justify-items: start; gap: 8px; margin: 0; padding: 12px 0 0; border: 0; }.sheet legend, .lock legend { float: left; width: 100%; padding: 0; font-size: 11px; font-weight: 600; color: var(--ink2); } /* floated: a plain legend straddles the fieldset's top border */
+.sheet fieldset + fieldset { margin-top: 4px; border-top: 1px solid var(--sep); }
+.field { display: grid; gap: 4px; width: 100%; }
+.sheet .field { grid-template-columns: 1fr minmax(0, 150px) 40px; align-items: center; gap: 12px; }
+.sheet output { text-align: end; color: var(--ink2); }
+.sheet input[type="range"] { width: 100%; margin: 0; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
+.check input { margin: 0; }
+.field input[type="text"] { min-height: 26px; padding: 0 8px; border: 1px solid var(--sep); border-radius: 6px; background: var(--win); color: var(--ink); font: inherit; }
+.err { margin: 0; color: var(--c-rev); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.btn-primary:disabled { opacity: .45; cursor: default; }
+.btn-primary:disabled:active { transform: none; }
+.lock {
+  position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  inset: auto; margin: 4px 0; width: 280px; padding: 12px;
+  border: 1px solid var(--sep); border-radius: 8px; background: var(--win); color: var(--ink);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, .28);
+}
+.lock form { display: grid; gap: 10px; }
+.lock .pair { margin: 0; font-weight: 600; }
+.lock .actions { margin-top: 2px; }
 
 /* page */
 .stage { position: relative; margin: 16px 16px 8px; min-height: 0; }
