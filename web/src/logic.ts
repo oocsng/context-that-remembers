@@ -3,6 +3,9 @@ import type { components } from './schema'
 type Line = components['schemas']['LineOut']
 type Page = components['schemas']['PageOut']
 type Scene = Page['scene']
+type Edge = components['schemas']['EdgeOut']
+
+export const UNTRANSLATED = 'Trang này chưa dịch. Bấm Dịch trang: các trang trước cũng được dịch theo thứ tự để giữ ngữ cảnh.'
 
 export type Action =
   | { kind: 'page'; delta: -1 | 1 }
@@ -66,3 +69,45 @@ export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`
 const withReplay = (verb: string, translatedPages: number) => (translatedPages ? `${verb} · dịch lại ${translatedPages} trang` : verb)
 export const applyLabel = (translatedPages: number) => withReplay('Áp dụng', translatedPages)
 export const lockLabel = (translatedPages: number) => withReplay('Khoá', translatedPages)
+export const unlockLabel = (translatedPages: number) => withReplay('Bỏ khoá', translatedPages)
+
+/** header counters of the compare view: lines the ledger changed, lines with a locked pair */
+export const compareStats = (lines: Line[]) => ({
+  n: lines.length,
+  diff: lines.filter((l) => l.vi !== l.vi_base).length,
+  paired: lines.filter((l) => l.tokens.length > 0).length,
+})
+
+const NODE_R = 5 // arrows stop at the node's rim
+
+/**
+ * Ledger graph geometry. Nodes sit evenly on a circle (34% of the shorter side) from the top, clockwise.
+ * Edge A to B is a quadratic curve whose control point `c` is 18% of the chord to the right of A to B (screen, y down),
+ * so B to A bends the other way. `label` is the drawn curve's midpoint.
+ */
+export function ledgerLayout(edges: Edge[], w: number, h: number) {
+  const names = [...new Set(edges.flatMap((e) => [e.speaker_name, e.addressee_name]))]
+  const r = Math.min(w, h) * 0.34
+  const nodes = names.map((name, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / names.length
+    return { name, x: w / 2 + r * Math.cos(a), y: h / 2 + r * Math.sin(a) }
+  })
+  const at = new Map(nodes.map((n) => [n.name, n]))
+  const toward = (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    const d = Math.hypot(to.x - from.x, to.y - from.y) || 1
+    return { x: from.x + ((to.x - from.x) / d) * NODE_R, y: from.y + ((to.y - from.y) / d) * NODE_R }
+  }
+  const curves = edges.map((edge) => {
+    const a = at.get(edge.speaker_name)!
+    const b = at.get(edge.addressee_name)!
+    const c = { x: (a.x + b.x) / 2 - 0.18 * (b.y - a.y), y: (a.y + b.y) / 2 + 0.18 * (b.x - a.x) }
+    const s = toward(a, c)
+    const e = toward(b, c)
+    return {
+      edge, c,
+      d: `M${s.x} ${s.y}Q${c.x} ${c.y} ${e.x} ${e.y}`,
+      label: { x: 0.25 * s.x + 0.5 * c.x + 0.25 * e.x, y: 0.25 * s.y + 0.5 * c.y + 0.25 * e.y },
+    }
+  })
+  return { nodes, curves }
+}

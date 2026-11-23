@@ -1,13 +1,12 @@
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { LockPopover } from './LockPopover'
-import { inReadingOrder, sourceLabel, who } from '../logic'
+import { UNTRANSLATED, inReadingOrder, sourceLabel, who } from '../logic'
 import type { components } from '../schema'
 
 type Page = components['schemas']['PageOut']
 type Line = components['schemas']['LineOut']
 
-const UNTRANSLATED = 'Trang này chưa dịch. Bấm Dịch trang: các trang trước cũng được dịch theo thứ tự để giữ ngữ cảnh.'
 const NO_LEDGER = 'Đang xem lần chạy không có sổ xưng hô: cùng mô hình thật, nhưng mỗi câu được dịch khi không biết ai nói với ai, hiện tại hay hồi tưởng, và không có ngữ cảnh các trang trước.'
 
 const Chip = ({ l }: { l: Line }) => {

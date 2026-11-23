@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyLabel, callsLabel, lockLabel, keyAction, mainLabel, progressLabel, sceneLabel, sourceLabel, stepLine } from './logic'
+import { applyLabel, callsLabel, compareStats, ledgerLayout, lockLabel, keyAction, mainLabel, progressLabel, sceneLabel, sourceLabel, stepLine, unlockLabel } from './logic'
+import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
   ({ key: k, ctrlKey: false, metaKey: false, target, ...extra })
@@ -82,5 +83,46 @@ describe('applyLabel and lockLabel', () => {
     expect(applyLabel(3)).toBe('Áp dụng · dịch lại 3 trang')
     expect(lockLabel(0)).toBe('Khoá')
     expect(lockLabel(1)).toBe('Khoá · dịch lại 1 trang')
+    expect(unlockLabel(0)).toBe('Bỏ khoá')
+    expect(unlockLabel(2)).toBe('Bỏ khoá · dịch lại 2 trang')
+  })
+})
+
+type Line = components['schemas']['LineOut']
+const ln = (vi: string, vi_base: string, tokens: string[]) => ({ vi, vi_base, tokens }) as Line
+
+describe('compareStats', () => {
+  it('counts differing lines and lines with a pair', () => {
+    const s = compareStats([ln('a', 'a', []), ln('b', 'x', ['em', 'anh']), ln('c', 'c', ['tôi', 'cậu'])])
+    expect(s).toEqual({ n: 3, diff: 1, paired: 2 })
+    expect(compareStats([])).toEqual({ n: 0, diff: 0, paired: 0 })
+  })
+})
+
+const edge = (a: string, b: string, flashback = false) =>
+  ({ speaker_name: a, addressee_name: b, self_term: 'x', target_term: 'y', source: 'ledger', flashback }) as components['schemas']['EdgeOut']
+
+describe('ledgerLayout', () => {
+  it('puts nodes on a circle of 34% of the shorter side, first at the top, clockwise', () => {
+    const { nodes } = ledgerLayout([edge('A', 'B'), edge('B', 'C')], 200, 100)
+    expect(nodes.map((n) => n.name)).toEqual(['A', 'B', 'C'])
+    expect(nodes[0].x).toBeCloseTo(100)
+    expect(nodes[0].y).toBeCloseTo(50 - 34)
+    expect(nodes[1].x).toBeGreaterThan(100) // clockwise from the top is to the right first
+    for (const n of nodes) expect(Math.hypot(n.x - 100, n.y - 50)).toBeCloseTo(34)
+  })
+
+  it('bends A to B to the right of its direction, and B to A the other way', () => {
+    const { curves } = ledgerLayout([edge('A', 'B'), edge('B', 'A')], 100, 100) // A (50,16), B (50,84)
+    const [ab, ba] = curves
+    expect(ab.c.x).toBeCloseTo(50 - 0.18 * 68) // heading down, right is the screen's left
+    expect(ab.c.y).toBeCloseTo(50)
+    expect(ba.c.x).toBeCloseTo(50 + 0.18 * 68)
+    expect(ab.label.x).toBeLessThan(50)
+    expect(ba.label.x).toBeGreaterThan(50)
+  })
+
+  it('has no nodes without edges', () => {
+    expect(ledgerLayout([], 100, 100)).toEqual({ nodes: [], curves: [] })
   })
 })
