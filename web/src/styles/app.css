@@ -68,6 +68,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 @media (prefers-reduced-motion: reduce) {
   .icon-btn:active { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 1199.98px) {
   .sidebar { transform: none; opacity: 0; transition: opacity 100ms linear, visibility 0s 100ms; }
   .sidebar.open { opacity: 1; transition: opacity 100ms linear; }
 }
