@@ -35,6 +35,7 @@ from src.mt.cache import CachingTranslator, run_cancellable
 from src.mt.translate_mock import MockTranslator
 from src.openmantra import GOLD as OPENMANTRA_GOLD, NAMES as OPENMANTRA_NAMES, export_chapters
 from src.page_image import open_page_image
+from src import pair_history
 
 IMG_DIR = ROOT / "dataset"
 CACHE_DIR = ROOT / "results" / "cache"
@@ -163,7 +164,8 @@ def openmantra_gold() -> tuple[list, dict]:
 CHAPTERS = all_chapters()
 
 # ----------------------------- Trạng thái phiên -----------------------------
-for key, default in (("runner", None), ("base_runner", None), ("history", []), ("locks", {}),
+for key, default in (("runner", None), ("base_runner", None), ("history", []), ("locks", {}), ("locks_from", {}),
+                     ("override_pending", None), ("override_view", None),
                      ("translator", None), ("run_all", False),
                      ("current_chapter", list(CHAPTERS.keys())[0])):
     if key not in st.session_state:
@@ -226,6 +228,8 @@ with st.sidebar:
         if "sel_page" in st.session_state:
             del st.session_state.sel_page
         st.session_state.locks = {}
+        st.session_state.locks_from = {}
+        st.session_state.override_pending = st.session_state.override_view = None
         st.session_state.runner = None
         st.session_state.base_runner = None
 
@@ -260,6 +264,8 @@ with st.sidebar:
         st.session_state.base_runner = None
         st.session_state.history = []
         st.session_state.locks = {}
+        st.session_state.locks_from = {}
+        st.session_state.override_pending = st.session_state.override_view = None
         if "page_idx" in st.session_state:
             del st.session_state.page_idx
         if "sel_page" in st.session_state:
@@ -287,7 +293,8 @@ if runner is None or base_runner is None or runner._cfg != cfg:
     base_runner = make_runner(translator, "none", k, grace, timeline_gate, theta, ann_path)
     # Re-apply reader locks (chỉ có nghĩa với lần chạy có ledger)
     for (spk, adr, sc), (s_p, t_p) in st.session_state.locks.items():
-        runner.lock_pair(spk, adr, s_p, t_p, time_scope=sc)
+        start = st.session_state.locks_from.get((spk, adr, sc))  # khóa "từ trang này": các trang trước giữ nguyên
+        runner.lock_pair(spk, adr, s_p, t_p, time_scope=sc, from_page=start if start in runner.sequence else None)
     st.session_state.runner, st.session_state.base_runner = runner, base_runner
 
 # Dựng runner trước để biểu mẫu khóa có thực thể ngay lần tải đầu.
@@ -324,9 +331,12 @@ with st.sidebar:
             if st.session_state.locks:
                 st.caption("Các khóa đang áp dụng:")
                 for (s, a, sc), (sp, tp) in list(st.session_state.locks.items()):
-                    st.caption(f"- {s} → {a}: {sp} - {tp} ({sc})")
+                    start = st.session_state.locks_from.get((s, a, sc))
+                    where = f", từ {start}" if start else ""
+                    st.caption(f"- {s} → {a}: {sp} - {tp} ({sc}{where})")
                     if st.button("Bỏ khóa", key=f"btn_unlock_{s}_{a}_{sc}", width="stretch"):
                         st.session_state.locks.pop((s, a, sc), None)
+                        st.session_state.locks_from.pop((s, a, sc), None)
                         st.session_state.runner = None  # dựng lại runner: cặp này về xưng hô hệ thống suy ra
                         st.rerun()
         else:
@@ -427,11 +437,13 @@ try:
 except Exception as e:  # noqa: BLE001 — lỗi mô hình/mạng: bỏ runner dở dang, lần sau phát lại từ cache
     st.session_state.runner = st.session_state.base_runner = None
     st.session_state.run_all = False
+    st.session_state.override_pending = None
     st.error(f"Lỗi khi dịch trang {pid}: {e}")
     st.stop()
 except BaseException:  # bấm Dừng dịch / đổi cài đặt giữa chừng: trang dở dang bị huỷ cùng file cache của nó
     st.session_state.runner = st.session_state.base_runner = None
     st.session_state.run_all = False
+    st.session_state.override_pending = None
     raise
 finally:
     if hasattr(translator, "refresh"):
@@ -446,6 +458,113 @@ if todo:
 result = runner.results[page_id]
 base_result = base_runner.results[page_id]
 prefetched = runner.prefetch(page_id)
+
+# ----------------------------- Đổi xưng hô trang này (khóa từ trang này, dịch lại đúng trang) -------------
+# Cặp xưng hô gợi ý: (người nói tự xưng, người nói gọi người nghe).
+PAIR_PRESETS = [("chị", "em"), ("em", "chị"), ("anh", "em"), ("em", "anh"), ("tớ", "cậu"), ("tao", "mày"),
+                ("tôi", "bạn"), ("tôi", "anh"), ("tôi", "cô")]
+
+
+def node_name(n: str) -> str:
+    return runner.drpg.nodes[n].name_vi if n in runner.drpg.nodes else str(n)
+
+
+def decision_for(res, spk: str, adr: str):
+    return next((d for d in res.decisions if (d.speaker, d.addressee) == (spk, adr) and d.pair), None)
+
+
+def apply_override(spk: str, adr: str, scope: str, self_p: str, target_p: str) -> None:
+    """Khóa cặp mới từ trang này trở đi rồi dịch lại: các trang trước phát lại từ cache, chỉ trang này gọi model."""
+    d0 = decision_for(result, spk, adr)
+    st.session_state.override_pending = {
+        "chapter": chapter_choice, "page_id": page_id, "speaker": spk, "listener": adr, "scope": scope,
+        "before": {"pair": d0.pair_text() if d0 else "", "source": d0.source if d0 else "",
+                   "lines": {t.bubble_id: t.vi_c1 for t in result.translations}},
+        "new_pair": [self_p, target_p]}
+    st.session_state.locks[(spk, adr, scope)] = (self_p, target_p)
+    st.session_state.locks_from[(spk, adr, scope)] = page_id
+    st.session_state.history = [p for p in st.session_state.history if seq.index(p) <= seq.index(page_id)]
+    st.session_state.runner = st.session_state.base_runner = None
+    st.rerun()
+
+
+# Trang vừa được dịch lại với cặp mới: ghi vào lịch sử và giữ để so sánh Trước/Sau.
+pending = st.session_state.override_pending
+if pending and pending["page_id"] == page_id:
+    d1 = decision_for(result, pending["speaker"], pending["listener"])
+    st.session_state.override_view = pair_history.add({
+        **{k: pending[k] for k in ("chapter", "page_id", "speaker", "listener", "scope", "before")},
+        "after": {"pair": d1.pair_text() if d1 else " - ".join(pending["new_pair"]), "source": d1.source if d1 else "",
+                  "self": pending["new_pair"][0], "target": pending["new_pair"][1],
+                  "lines": {t.bubble_id: t.vi_c1 for t in result.translations}}})
+    st.session_state.override_pending = None
+
+
+def override_panel() -> None:
+    """Chọn cặp A -> B và cặp xưng hô mới, dịch lại đúng trang này, xem Trước/Sau và lịch sử của trang."""
+    scope = "flashback" if result.scene_label == "flashback" else "present"
+    pairs = {}
+    for d in result.decisions:
+        if d.speaker and d.addressee and d.speaker != "narrator" and d.pair and (d.speaker, d.addressee) not in pairs:
+            pairs[(d.speaker, d.addressee)] = d
+    if not pairs:
+        st.caption("Trang này chưa có cặp người nói → người nghe nào để đổi.")
+    else:
+        st.caption("Mỗi cặp ghi là: người nói tự xưng – người nói gọi người nghe. Chỉ trang này và các trang sau "
+                   "đổi theo; các trang trước giữ nguyên. Bản cũ vẫn nằm trong lịch sử để dùng lại.")
+        spk, adr = st.selectbox(
+            "Cặp A → B", list(pairs), key="ov_pair",
+            format_func=lambda k: f"{node_name(k[0])} → {node_name(k[1])}  (đang dùng: {pairs[k].pair_text()})")
+        options = [f"{a} – {b}" for a, b in PAIR_PRESETS] + ["Tự nhập"]
+        choice = st.pills("Cặp xưng hô mới", options, key="ov_preset")
+        new = None
+        if choice == "Tự nhập":
+            c1, c2 = st.columns(2)
+            self_p = c1.text_input("Tự xưng", value="tôi", key="ov_self")
+            target_p = c2.text_input("Gọi người nghe", value="bạn", key="ov_target")
+            new = (self_p.strip(), target_p.strip()) if self_p.strip() and target_p.strip() else None
+        elif choice:
+            new = PAIR_PRESETS[options.index(choice)]
+        same = new is not None and " - ".join(new) == pairs[(spk, adr)].pair_text()
+        if st.button("Dịch lại trang này với cặp mới", type="primary", key="btn_pair_override",
+                     disabled=new is None or same, width="stretch"):
+            apply_override(spk, adr, scope, new[0], new[1])
+        if (spk, adr, scope) in st.session_state.locks:
+            start = st.session_state.locks_from.get((spk, adr, scope))
+            where = f"từ trang {seq.index(start) + 1}" if start in seq else "cả chương"
+            st.caption(f"Đang khóa {' - '.join(st.session_state.locks[(spk, adr, scope)])} ({where}).")
+            if st.button("Bỏ khóa, về như hệ thống suy ra", key="btn_pair_revert", width="stretch"):
+                st.session_state.locks.pop((spk, adr, scope), None)
+                st.session_state.locks_from.pop((spk, adr, scope), None)
+                st.session_state.override_view = None
+                st.session_state.history = [p for p in st.session_state.history if seq.index(p) <= seq.index(page_id)]
+                st.session_state.runner = st.session_state.base_runner = None
+                st.rerun()
+
+    view = st.session_state.override_view
+    if view and view.get("page_id") == page_id:
+        changed = pair_history.changed_lines(view)
+        st.markdown(f"**Trước → Sau** · {node_name(view['speaker'])} → {node_name(view['listener'])}: "
+                    f"`{view['before']['pair']}` → `{view['after']['pair']}` · "
+                    f"{len(changed)}/{len(view['after']['lines'])} câu đổi")
+        text_ja = {b.bubble_id: b.text_ja for b in page.bubbles}
+        if changed:
+            st.dataframe([{"bóng": bid, "Nhật": text_ja.get(bid, "")[:40], "Trước": before, "Sau": after}
+                          for bid, before, after in changed], width="stretch", hide_index=True)
+        else:
+            st.caption("Không câu nào đổi: model giữ nguyên bản dịch với cặp mới.")
+
+    past = pair_history.for_page(chapter_choice, page_id)
+    if past:
+        st.markdown(f"**Lịch sử trang này** ({len(past)})")
+        for i, e in enumerate(past[:6]):
+            n = len(pair_history.changed_lines(e))
+            c1, c2 = st.columns([3, 1])
+            c1.caption(f"{e['at'][5:16]} · {node_name(e['speaker'])} → {node_name(e['listener'])}: "
+                       f"{e['before']['pair']} → {e['after']['pair']} · {n} câu đổi")
+            if c2.button("Dùng lại", key=f"btn_pair_reuse_{i}", width="stretch",
+                         help="Áp dụng lại cặp này từ trang này; bản dịch đã có thì lấy từ cache, không gọi model."):
+                apply_override(e["speaker"], e["listener"], e["scope"], e["after"]["self"], e["after"]["target"])
 
 # Mỗi tầng làm gì trên trang này: một hàng thẻ ngay trên các tab.
 scene_color, scene_name = SCENE_STYLE.get(result.scene_label, ("gray", result.scene_label))
@@ -556,7 +675,11 @@ with tabs[0]:
         guard = {g.bubble_id: g for g in result.guardrails}
         trans = {t.bubble_id: t for t in result.translations}
         base_trans = {t.bubble_id: t for t in base_result.translations}
-        lines_box = st.container(height=760, border=False)
+        if ledger_on and not detect_only:
+            with st.expander("Đổi xưng hô trang này và so sánh",
+                             expanded=(st.session_state.override_view or {}).get("page_id") == page_id):
+                override_panel()
+        lines_box = st.container(height=700, border=False)
         for i, bid in enumerate(result.order, 1):
             b = next(x for x in page.bubbles if x.bubble_id == bid)
             a = assign.get(bid)

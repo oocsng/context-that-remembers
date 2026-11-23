@@ -5,7 +5,8 @@ Metrics (over gold rows that have a speaker; human-verified only unless --includ
   address_accuracy  line contains one of the accepted address_terms (rows with a listener)
   self_accuracy     line contains one of the accepted self_terms (rows that list any)
   consistency       share of speaker->listener pairs (2+ lines) that always use the same address term
-  names_kept        line keeps an accepted spelling of every name in the Japanese (dataset/openmantra/address_names.json)
+  names_kept        line keeps an accepted spelling of every name in the Japanese (dataset/openmantra/address_names.json);
+                    when the name is the listener, an accepted address term counts too ("Mel" -> "em" is a right translation)
 Each accuracy is also split by needs_context, the subset where the ledger is supposed to help.
 
 Usage: python scripts/score_address.py output.json [--include-drafts] [--json report.json]
@@ -58,9 +59,14 @@ def score(output: dict[str, str], gold_pages: list[dict], names: dict, include_d
     consistent = [len(set(t)) == 1 and t[0] is not None for t in pairs]
     kept = []
     for book, b in rows:
+        g, line = b["gold"], output[b["bubble_id"]]
         for ja, vi in names.get(book, {}).items():
             if ja in b["text_ja"]:
-                kept.append(find_term(output[b["bubble_id"]], vi) is not None)
+                hit = find_term(line, vi) is not None
+                # Tên chính là người nghe: dịch đúng là gọi người đó bằng từ xưng hô ("Mel" -> "em"), không phải làm mất tên.
+                if not hit and g["listener"] and g["listener"].lower() in {v.lower() for v in vi}:
+                    hit = bool(g["address_terms"]) and find_term(line, g["address_terms"]) is not None
+                kept.append(hit)
     return {
         "rows_scored": len(rows),
         "address_accuracy": {k: _rate(v) for k, v in addr.items()},

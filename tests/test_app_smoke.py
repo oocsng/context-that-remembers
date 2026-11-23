@@ -350,3 +350,77 @@ def test_retranslate_all_backs_up_every_old_answer_in_one_folder(monkeypatch, tm
     folders = list((tmp_path / "backup").iterdir())
     assert len(folders) == 1  # one folder for the whole action, however long it took
     assert sorted(p.name for p in folders[0].glob("*.json")) == old  # every old answer, ledger files of pages 2+ too
+
+
+def go_to_page9(at):
+    for _ in range(8):
+        at.button(key="btn_next").click().run()
+    return translate(at)
+
+
+def pick_pair(at, prefix):
+    box = at.selectbox(key="ov_pair")
+    box.select_index(next(i for i, o in enumerate(box.options) if o.startswith(prefix))).run()
+
+
+def page9_lines(at):
+    res = at.session_state.runner.results[PAGE9]
+    return {t.bubble_id: t.vi_c1 for t in res.translations}
+
+
+def test_override_pair_calls_the_model_only_for_this_page_and_records_history(monkeypatch, tmp_path):
+    hist = tmp_path / "history.json"
+    monkeypatch.setenv("MVP_PAIR_HISTORY", str(hist))
+    stub = LoggingStub()
+    at = go_to_page9(make_cached_app(monkeypatch, tmp_path, stub))
+    assert at.session_state.page_idx == PAGE9
+    old = page9_lines(at)
+    before_calls = len(stub.log)
+
+    pick_pair(at, "Lene → Siora")
+    assert at.button(key="btn_pair_override").disabled  # nothing chosen yet
+    at.pills(key="ov_preset").set_value("tao – mày").run()
+    at.button(key="btn_pair_override").click().run()
+    assert not at.exception
+    assert stub.log[before_calls:] == [PAGE9]  # pages 1-8 replay from cache; only page 9 (ledger run) calls the model
+    assert at.session_state.locks_from[("Lene", "Siora", "present")] == PAGE9
+    new = page9_lines(at)
+    changed = [b for b in new if new[b] != old[b]]
+    assert changed and all("tao - mày" in new[b] for b in changed)
+
+    saved = [e for e in __import__("src.pair_history", fromlist=["x"]).load(hist)]
+    assert len(saved) == 1 and saved[0]["page_id"] == PAGE9
+    assert saved[0]["before"]["pair"] == "chị - em" and saved[0]["after"]["pair"] == "tao - mày"
+    assert saved[0]["before"]["lines"] == old and saved[0]["after"]["lines"] == new
+    assert at.session_state.override_view["after"]["pair"] == "tao - mày"
+
+
+def test_override_history_reuse_and_revert_cost_no_model_calls(monkeypatch, tmp_path):
+    monkeypatch.setenv("MVP_PAIR_HISTORY", str(tmp_path / "history.json"))
+    stub = LoggingStub()
+    at = go_to_page9(make_cached_app(monkeypatch, tmp_path, stub))
+    original = page9_lines(at)
+    pick_pair(at, "Lene → Siora")
+    at.pills(key="ov_preset").set_value("tao – mày").run()
+    at.button(key="btn_pair_override").click().run()
+    changed = page9_lines(at)
+    calls = len(stub.log)
+
+    at.button(key="btn_pair_revert").click().run()  # back to what the system inferred: cached original answer
+    assert not at.exception
+    assert page9_lines(at) == original and len(stub.log) == calls
+    assert ("Lene", "Siora", "present") not in at.session_state.locks
+
+    at.button(key="btn_pair_reuse_0").click().run()  # use the history entry again: cached too
+    assert not at.exception
+    assert page9_lines(at) == changed and len(stub.log) == calls
+
+
+def test_override_is_disabled_for_the_pair_already_in_use_and_hidden_without_ledger(monkeypatch, tmp_path):
+    monkeypatch.setenv("MVP_PAIR_HISTORY", str(tmp_path / "history.json"))
+    at = go_to_page9(make_cached_app(monkeypatch, tmp_path, LoggingStub()))
+    pick_pair(at, "Lene → Siora")  # Lene -> Siora currently uses chị - em
+    at.pills(key="ov_preset").set_value("chị – em").run()
+    assert at.button(key="btn_pair_override").disabled
+    at.checkbox(key="cb_ledger").uncheck().run()
+    assert not any(b.key == "btn_pair_override" for b in at.button)  # the panel needs the ledger run

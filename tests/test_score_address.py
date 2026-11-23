@@ -46,3 +46,21 @@ def test_wrong_pair_and_drafts_flag():
     r = sa.score(out, GOLD, NAMES, include_drafts=True)
     assert r["rows_scored"] == 3
     assert r["address_accuracy"]["all"]["accuracy"] == round(1 / 3, 4)  # only the draft row is right
+
+
+def test_a_name_that_is_the_listener_may_become_an_address_term():
+    # b1: Siora speaks to Lene and says her name; "Chị đợi em với" addresses Lene correctly without writing "Lene".
+    r = sa.score({"b1": "Chị đợi em với!", "b2": "Cảm ơn cô."}, GOLD, NAMES)
+    assert r["names_kept"] == {"n": 1, "accuracy": 1.0}
+
+
+def test_a_listener_name_is_still_lost_when_no_address_term_replaces_it():
+    r = sa.score({"b1": "Đợi tôi với!", "b2": "Cảm ơn cô."}, GOLD, NAMES)
+    assert r["names_kept"] == {"n": 1, "accuracy": 0.0}
+
+
+def test_a_name_that_is_not_the_listener_must_still_be_written():
+    gold = [{"book_title": "s", "bubbles": [
+        box("b9", "レーネが来た", "Siora", "Don", ["em"], ["anh"])]}]
+    assert sa.score({"b9": "Anh Don, cô ấy đến rồi"}, gold, NAMES)["names_kept"]["accuracy"] == 0.0
+    assert sa.score({"b9": "Anh Don, Lene đến rồi"}, gold, NAMES)["names_kept"]["accuracy"] == 1.0
