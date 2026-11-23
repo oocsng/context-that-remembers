@@ -4,11 +4,14 @@ import type { paths } from './schema'
 
 export const api = createClient<paths>({ baseUrl: '' })
 
-/** openapi-fetch result -> data, or throw with the server's message */
+/** openapi-fetch result -> data, or throw with the server's message (FastAPI's `detail` when it sent one) */
 export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   const r = await p
-  if (r.data === undefined) throw new Error(`${r.response.status} ${r.response.statusText}`)
-  return r.data
+  if (r.error !== undefined) {
+    const detail = (r.error as { detail?: unknown } | null)?.detail
+    throw new Error(typeof detail === 'string' ? detail : `${r.response.status} ${r.response.statusText}`)
+  }
+  return r.data as T // undefined for an empty 204
 }
 
 export function useApi<T>(load: () => Promise<T>, deps: unknown[]): { data?: T; error?: string; reload(): void } {

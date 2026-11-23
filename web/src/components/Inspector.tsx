@@ -1,0 +1,72 @@
+import { TriangleAlert } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { inReadingOrder, sourceLabel, who } from '../logic'
+import type { components } from '../schema'
+
+type Page = components['schemas']['PageOut']
+type Line = components['schemas']['LineOut']
+
+const UNTRANSLATED = 'Trang này chưa dịch. Bấm Dịch trang: các trang trước cũng được dịch theo thứ tự để giữ ngữ cảnh.'
+const NO_LEDGER = 'Đang xem lần chạy không có sổ xưng hô: cùng mô hình thật, nhưng mỗi câu được dịch khi không biết ai nói với ai, hiện tại hay hồi tưởng, và không có ngữ cảnh các trang trước.'
+
+const Chip = ({ l }: { l: Line }) => {
+  const kind = l.needs_review ? 'neutral' : l.source
+  return kind && <span className={'chip src-' + kind}>{sourceLabel(kind)}</span>
+}
+
+export function Inspector({ page, error, ledgerOn, selected, onSelect }: { page?: Page; error?: string; ledgerOn: boolean; selected: string | null; onSelect(id: string): void }) {
+  const sel = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    sel.current?.scrollIntoView({ block: 'nearest' })
+  }, [selected, page])
+  const lines = page?.lines
+  const sub = !page ? '' : lines
+    ? `${lines.length} bóng · ${lines.filter((l) => l.pair).length} có cặp · ${lines.filter((l) => l.needs_review).length} cần xem lại`
+    : `${page.bubbles.length} bóng`
+  return (
+    <aside className="inspector" aria-label="Lời thoại">
+      <div className="head">
+        <h2>Lời thoại</h2>
+        <span className="sub num">{sub}</span>
+      </div>
+      {!page && <p className="empty">{error ? `Không tải được trang: ${error}` : 'Chưa có trang nào được mở.'}</p>}
+      {page && !lines && <p className="note">{UNTRANSLATED}</p>}
+      {lines && !ledgerOn && <p className="note">{NO_LEDGER}</p>}
+      {page && (
+        <ul className="lines" role="listbox" tabIndex={0} aria-label="Lời thoại" aria-activedescendant={selected ? 'line-' + selected : undefined}>
+          {lines
+            ? lines.map((l) => {
+                const on = l.bubble_id === selected
+                const vi = ledgerOn ? l.vi : l.vi_base
+                return (
+                  <li key={l.bubble_id} id={'line-' + l.bubble_id} ref={on ? sel : undefined} role="option" aria-selected={on} className="line" onClick={() => onSelect(l.bubble_id)}>
+                    <span className="n num">{l.n}</span>
+                    <div className="body">
+                      <div className="who"><span>{who(l)}</span><Chip l={l} /></div>
+                      <p className={'vi' + (l.missing ? ' missing' : '')}>{l.missing ? 'Mô hình không trả về câu này' : vi}</p>
+                      <p className="ja" lang="ja">{l.ja}</p>
+                      {on && (
+                        <div className="more">
+                          {ledgerOn && l.vi_base !== l.vi && <p className="base">Không có sổ: {l.vi_base}</p>}
+                          {l.warnings.map((w) => (
+                            <p key={w} className="warn"><TriangleAlert size={13} strokeWidth={1.6} aria-hidden />{w}</p>
+                          ))}
+                          <button className="btn-quiet">Khoá cặp…</button>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                )
+              })
+            : inReadingOrder(page).map((b) => (
+                <li key={b.id} id={'line-' + b.id} ref={b.id === selected ? sel : undefined} role="option" aria-selected={b.id === selected} className="line" onClick={() => onSelect(b.id)}>
+                  <span className="n num">{b.n}</span>
+                  <div className="body"><p className="ja" lang="ja">{b.ja}</p></div>
+                </li>
+              ))}
+        </ul>
+      )}
+      {page?.prefetched && <p className="foot-note">Đã nạp trước thứ tự đọc và người nói cho trang {page.prefetched}.</p>}
+    </aside>
+  )
+}

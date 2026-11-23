@@ -1,10 +1,12 @@
 import { BookOpen, Settings } from 'lucide-react'
 import { api, unwrap, useApi } from '../api'
+import type { components } from '../schema'
+
+type SeriesOut = components['schemas']['SeriesOut']
 
 const NO_SPEAKERS = 'Chưa có nhãn người nói: chỉ chạy phát hiện'
 
-export function Sidebar({ seriesId, onSelect, open }: { seriesId: string | null; onSelect: (id: string) => void; open: boolean }) {
-  const series = useApi(() => unwrap(api.GET('/api/series')), [])
+export function Sidebar({ series, seriesId, onSelect, open }: { series: { data?: SeriesOut[]; error?: string }; seriesId: string | null; onSelect: (id: string) => void; open: boolean }) {
   const status = useApi(() => unwrap(api.GET('/api/status')), [])
   const groups = new Map<string, NonNullable<typeof series.data>>()
   for (const it of series.data ?? []) groups.set(it.group, [...(groups.get(it.group) ?? []), it])
