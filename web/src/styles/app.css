@@ -208,8 +208,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ctx nav a:hover { background: var(--fill); }
 .ctx section { padding: 20px 20px 8px; scroll-margin-top: 42px; }
 .ctx section + section { border-top: 1px solid var(--sep); }
-.ctx h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
-.ctx h3 { margin: 18px 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink2); }
+.ctx h2, .met h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+.ctx h3, .met h3 { margin: 18px 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink2); }
 .ctx .legend { margin-top: 8px; color: var(--ink2); font-size: var(--fs-sm); }
 .ctx .legend .chip { margin-inline-start: 8px; }
 .ctx .err { margin-top: 6px; }
@@ -218,7 +218,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ctx .kv dd { margin: 0; }
 .ctx .plain { margin: 0; padding: 0; list-style: none; }
 .ctx .ents { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.ctx .prompt { margin: 0 0 12px; padding: 10px 12px; overflow: auto; border: 1px solid var(--sep); border-radius: 8px; background: var(--bar); font: 12px / 1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; }
+.ctx .prompt, .met .prompt { margin: 0 0 12px; padding: 10px 12px; overflow: auto; border: 1px solid var(--sep); border-radius: 8px; background: var(--bar); font: 12px / 1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; }
 .graph { display: block; width: 100%; height: auto; border: 1px solid var(--sep); border-radius: 8px; }
 .graph .edge path { fill: none; stroke: var(--d); stroke-width: 1.75; }
 .graph marker path { fill: var(--d); }
@@ -226,7 +226,35 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .graph .node circle { fill: var(--ink2); }
 .graph .node text { font-size: 12px; font-weight: 600; fill: var(--ink); }
 
-/* sidebar */
+/* metrics view */
+.met { padding: 14px 20px 20px; }
+.met > *, .met section > * { max-width: 880px; }
+.met section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--sep); }
+.met code { font-size: 12px; }
+.met .heads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 18px; }
+.met .heads dt { color: var(--ink2); }
+.met .heads dd { margin: 0; }
+.met .heads .big { font-size: 22px; font-weight: 600; line-height: 1.3; }
+.met .heads .sub { color: var(--ink2); font-size: var(--fs-sm); }
+.met .tbl-wrap { margin-top: 18px; }
+.met .tbl th[scope="row"] { font-weight: 400; }
+.met details { margin-top: 12px; }
+.met details + p { margin-top: 12px; }
+.met summary { cursor: pointer; color: var(--ink2); }
+.met .strip { padding: 0; margin-bottom: 8px; }
+.met > p:last-child { margin-top: 16px; }
+.bars { margin: 0; }
+.bars figcaption { display: flex; gap: 16px; margin-bottom: 8px; color: var(--ink2); font-size: var(--fs-sm); }
+.bars figcaption span:last-child { margin-inline-start: auto; }
+.bars .key::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 2px; background: var(--bar-c); }
+.bars .on { --bar-c: var(--ac); }
+.bars .off { --bar-c: color-mix(in srgb, var(--ink2) 55%, transparent); }
+.brow { margin-bottom: 12px; }
+.brow p { margin: 0 0 3px; }
+.b { position: relative; display: flex; align-items: center; height: 12px; margin: 0 48px 2px 0; border-inline-start: 1px solid var(--sep); }
+.b i { display: block; width: var(--w); height: 100%; border-radius: 0 4px 4px 0; background: var(--bar-c); }
+.b span { position: absolute; inset-inline-start: calc(var(--w) + 6px); color: var(--ink); font-size: var(--fs-sm); line-height: 1; }
+
 .sidebar { background: var(--side); border-right: 1px solid var(--sep); display: flex; flex-direction: column; min-height: 0; }
 .sidebar .name { font-weight: 600; padding: 14px 18px 4px; }
 .sidebar .list { flex: 1; overflow-y: auto; padding: 0 10px; }

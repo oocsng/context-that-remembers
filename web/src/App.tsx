@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CompareView } from './components/CompareView'
 import { ContextView } from './components/ContextView'
 import { Inspector } from './components/Inspector'
+import { MetricsView } from './components/MetricsView'
 import { PageCanvas } from './components/PageCanvas'
 import { PageStrip } from './components/PageStrip'
 import { SettingsSheet } from './components/SettingsSheet'
@@ -151,7 +152,7 @@ export default function App() {
         <div className="notice" role="alert">{notice && <p>{notice}</p>}</div>
         <main className="canvas">
           {!sid && <p className="msg">Chọn một bộ truyện ở thanh bên.</p>}
-          {sid && st.view === 'metrics' && <p className="msg">Chế độ xem này chưa có.</p>}
+          {sid && st.view === 'metrics' && <MetricsView sid={sid} strip={strip} version={jobs.version} />}
           {sid && st.view !== 'metrics' && !page && <p className="msg">{loaded.error ?? state.error ?? 'Đang tải trang…'}</p>}
           {sid && st.view === 'compare' && page && <CompareView page={page} />}
           {sid && st.view === 'context' && page && (

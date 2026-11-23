@@ -78,6 +78,19 @@ export const compareStats = (lines: Line[]) => ({
   paired: lines.filter((l) => l.tokens.length > 0).length,
 })
 
+export interface Rate { accuracy: number; n: number }
+
+/** like Python's %+.Nf, but never "-0.0" */
+export const signed = (x: number, digits: number) => {
+  const s = x.toFixed(digits)
+  return Number(s) >= 0 ? '+' + s.replace('-', '') : s
+}
+
+export const ratePct = (r: Rate | null) => (r ? `${(r.accuracy * 100).toFixed(1)}% (n=${r.n})` : '—')
+
+export const gainLabel = (on: Rate | null, off: Rate | null) =>
+  on && off ? `${signed((on.accuracy - off.accuracy) * 100, 1)} điểm so với không sổ` : null
+
 const NODE_R = 5 // arrows stop at the node's rim
 
 /**

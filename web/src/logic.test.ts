@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyLabel, callsLabel, compareStats, ledgerLayout, lockLabel, keyAction, mainLabel, progressLabel, sceneLabel, sourceLabel, stepLine, unlockLabel } from './logic'
+import { applyLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -124,5 +124,25 @@ describe('ledgerLayout', () => {
 
   it('has no nodes without edges', () => {
     expect(ledgerLayout([], 100, 100)).toEqual({ nodes: [], curves: [] })
+  })
+})
+
+describe('metrics labels', () => {
+  it('signs a number, and never prints -0', () => {
+    expect(signed(0.5, 3)).toBe('+0.500')
+    expect(signed(-0.5, 3)).toBe('-0.500')
+    expect(signed(-0.0004, 3)).toBe('+0.000')
+  })
+
+  it('prints a rate as a percentage with n, or a dash when nothing was scored', () => {
+    expect(ratePct({ accuracy: 0.8, n: 20 })).toBe('80.0% (n=20)')
+    expect(ratePct(null)).toBe('—')
+  })
+
+  it('gives the gain over the no-ledger run in points, only when both runs scored', () => {
+    expect(gainLabel({ accuracy: 0.9, n: 10 }, { accuracy: 0.8, n: 10 })).toBe('+10.0 điểm so với không sổ')
+    expect(gainLabel({ accuracy: 0.7, n: 10 }, { accuracy: 0.8, n: 10 })).toBe('-10.0 điểm so với không sổ')
+    expect(gainLabel({ accuracy: 0.9, n: 10 }, null)).toBeNull()
+    expect(gainLabel(null, { accuracy: 0.8, n: 10 })).toBeNull()
   })
 })
