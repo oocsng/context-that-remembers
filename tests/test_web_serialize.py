@@ -1,4 +1,7 @@
 """JSON views: what the UI reads from the session. A stub translator stands in for the model."""
+import json
+
+from scripts.score_address import GOLD, NAMES, score as score_address
 from src.chapter import ChapterRunner
 from src.web.serialize import metrics_out, page_out, series_state_out, status_out
 from src.web.series import IMG_DIR
@@ -79,6 +82,32 @@ def test_lines_equal_a_direct_runner_run(session, registry):
         assert got == want
 
 
+def test_needs_review_matches_the_runner_decisions(session):
+    sid, pid = "tencho_isoro", "OM-tencho_isoro-011"  # holds a neutral pair, which the pipeline flags
+    translate(session, sid, pid)
+    runner = session.runners(sid)[0]
+    wants = {d.bubble_id: d.needs_review for d in runner.results[pid].decisions}
+    got = {ln.bubble_id: ln.needs_review for ln in page_out(session, sid, pid).lines}
+    assert got == {bid: wants.get(bid, False) for bid in got}
+    assert any(got.values()) and not all(got.values())
+
+
+def test_active_edges_carry_names_and_terms(session):
+    pid = lene_to_siora(session)
+    translate(session, TOJ, pid)
+    edge = next(e for e in page_out(session, TOJ, pid).tiers.active
+                if (e.speaker_name, e.addressee_name) == ("Lene", "Siora"))
+    assert (edge.self_term, edge.target_term, edge.source, edge.flashback) == ("chị", "em", "ledger", False)
+    assert page_out(session, TOJ, pid).tiers.frozen == []
+
+
+def test_prefetched_is_next_page_only_where_the_job_prefetched(session):
+    ids = page_ids(session, TOJ)
+    translate(session, TOJ, ids[2])
+    assert page_out(session, TOJ, ids[2]).prefetched == ids[3]
+    assert page_out(session, TOJ, ids[0]).prefetched is None
+
+
 def test_series_state_strip_and_locks(session):
     ids = page_ids(session, TOJ)
     translate(session, TOJ, ids[1])
@@ -97,10 +126,39 @@ def test_metrics_for_address_and_flashback_series(session):
     m = metrics_out(session, TOJ)
     assert (m.pages_done, m.pages_total) == (2, 46)
     assert len(m.address["metrics"]) == 6 and m.flashback is None
+    # same numbers as scoring a direct ledger run and a direct no-ledger run (what src/app.py computes)
+    gold, names = json.loads(GOLD.read_text(encoding="utf-8")), json.loads(NAMES.read_text(encoding="utf-8"))
+    s = session.settings
+    scores = []
+    for mode in ("ledger", "none"):
+        direct = ChapterRunner(annotations_path=session.registry[TOJ].path, image_dir=IMG_DIR, k=s.k,
+                               exit_grace=s.grace, timeline_gate=s.timeline_gate, theta=s.theta,
+                               translator=StubTranslator(), address_mode=mode)
+        for pid in page_ids(session, TOJ)[:2]:
+            direct.process_page(pid)
+        scores.append(score_address({t.bubble_id: t.vi_c1 for r in direct.results.values() for t in r.translations},
+                                    gold, names))
+    rate = lambda r: {"accuracy": r["accuracy"], "n": r["n"]} if r["n"] else None  # noqa: E731
+    want = [(sc["address_accuracy"]["all"], sc["address_accuracy"]["needs_context"],
+             sc["address_accuracy"]["no_context"], sc["self_accuracy"]["all"], sc["consistency"], sc["names_kept"])
+            for sc in scores]
+    assert m.address["rows_scored"] == scores[0]["rows_scored"] > 0
+    assert [r["label"] for r in m.address["metrics"]] == [
+        "Địa chỉ đúng — tất cả", "Địa chỉ đúng — cần ngữ cảnh", "Địa chỉ đúng — không cần ngữ cảnh",
+        "Tự xưng đúng — tất cả", "Nhất quán theo cặp người nói→người nghe", "Giữ đúng tên riêng"]
+    assert [r["with"] for r in m.address["metrics"]] == [rate(x) for x in want[0]]
+    assert [r["without"] for r in m.address["metrics"]] == [rate(x) for x in want[1]]
     translate(session, UCHI)
     m = metrics_out(session, UCHI)
     assert m.flashback["tp"] >= 0 and m.address is None
     assert {"f1", "tau_mean", "tau_naive", "p50_ms", "p95_ms"} <= m.flashback.keys()
+
+
+def test_metric_without_rows_is_none(session):
+    translate(session, TOJ, page_ids(session, TOJ)[0])  # first page has no speaker: nothing to score
+    m = metrics_out(session, TOJ).address
+    assert m["rows_scored"] == 0
+    assert all(r["with"] is None and r["without"] is None for r in m["metrics"])
 
 
 def test_status_has_settings_and_cache_counts(session):

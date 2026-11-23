@@ -254,7 +254,8 @@ def page_out(session, sid, pid) -> PageOut:
     view = runner.drpg.ledger_view()
     pack = res.context_pack
     out["lines"] = lines
-    out["prefetched"] = runner.sequence[index + 1] if index + 1 < len(runner.sequence) else None
+    nxt = runner.sequence[index + 1] if index + 1 < len(runner.sequence) else None
+    out["prefetched"] = nxt if nxt in runner.prefetch_cache else None  # pure read: never calls prefetch()
     out["tiers"] = TiersOut(
         tau=res.tau, order=[list(bubble).index(bid) for bid in order],
         speakers=[dict(bubble_id=a.bubble_id, speaker=a.speaker, speaker_name=_name(runner, a.speaker),
