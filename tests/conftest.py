@@ -51,3 +51,10 @@ def make_session(registry, tmp_path):
 @pytest.fixture
 def session(make_session, stub):
     return make_session(stub)
+
+
+@pytest.fixture
+def client(session):
+    from fastapi.testclient import TestClient
+    from src.web.api import create_app
+    return TestClient(create_app(session))
