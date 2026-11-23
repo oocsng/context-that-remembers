@@ -115,6 +115,15 @@ def test_going_back_to_used_settings_costs_no_model_calls(make_session, stub):
     assert session.translated(TOJ) == seq[:3]
 
 
+def test_settings_change_without_a_series_drops_every_series(session):
+    session.start_translate(TOJ, seq_of(session)[0])
+    session.wait()
+    new = replace(session.settings, theta=0.8)
+    assert session.set_settings(new, None) is None
+    assert session.settings == new
+    assert all(session.translated(sid) == [] for sid in session.registry)
+
+
 def lene_siora_lines(session):
     out = []
     for r in session.runners(TOJ)[0].results.values():

@@ -131,27 +131,27 @@ class Session:
 
     @_mutating
     def set_settings(self, new: Settings, sid) -> Job | None:
+        remembered = self.translated(sid) if sid else []  # an unknown series raises before anything changes
         self.settings = new
-        return self._rebuild(sid, drop_all=True)
+        return self._rebuild(sid, remembered, drop_all=True)
 
     @_mutating
     def add_lock(self, sid, speaker, addressee, self_p, target_p, scope) -> Job | None:
         self._state[sid].locks[(speaker, addressee, scope)] = (self_p, target_p)
-        return self._rebuild(sid)
+        return self._rebuild(sid, self.translated(sid))
 
     @_mutating
     def remove_lock(self, sid, speaker, addressee, scope) -> Job | None:
         self._state[sid].locks.pop((speaker, addressee, scope), None)
-        return self._rebuild(sid)
+        return self._rebuild(sid, self.translated(sid))
 
     @_mutating
     def reset(self, sid) -> None:
         self._state[sid] = _Series()
 
     # ----- internals ----------------------------------------------------------
-    def _rebuild(self, sid, drop_all=False) -> Job | None:
+    def _rebuild(self, sid, remembered, drop_all=False) -> Job | None:
         """Drop the runners and replay what was translated (cached answers cost no model call)."""
-        remembered = self.translated(sid)
         # shortcut: other series go back to untranslated after a settings change; keep a per-series replay list if that annoys in the demo
         for other in (self._state if drop_all else [sid]):
             self._state[other].published = None
