@@ -107,6 +107,19 @@ def test_lock_scope_is_validated_and_lock_round_trips(client):
     assert client.post(f"/api/series/{TOJ}/reset").status_code == 204
 
 
-def test_root_without_build_is_plain_text(client):
-    r = client.get("/")
+def app_client(session, monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from src.web import api
+    monkeypatch.setattr(api, "STATIC", tmp_path)  # create_app reads STATIC at call time
+    return TestClient(api.create_app(session))
+
+
+def test_root_without_build_is_plain_text(session, monkeypatch, tmp_path):
+    r = app_client(session, monkeypatch, tmp_path).get("/")
     assert r.status_code == 200 and "npm run build" in r.text
+
+
+def test_root_serves_built_index(session, monkeypatch, tmp_path):
+    (tmp_path / "index.html").write_text("<p>built</p>", encoding="utf-8")
+    r = app_client(session, monkeypatch, tmp_path).get("/")
+    assert r.status_code == 200 and r.text == "<p>built</p>"
