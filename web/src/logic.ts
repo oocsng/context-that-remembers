@@ -54,3 +54,11 @@ export function who(l: Line): string {
   if (!l.speaker_name) return 'Chưa rõ người nói'
   return `${l.speaker_name} → ${l.addressee_name ?? 'chưa rõ người nghe'}`
 }
+
+export const mainLabel = (translatable: boolean) => (translatable ? 'Dịch trang' : 'Phân tích trang')
+
+export const progressLabel = (job: { done: number; total: number; elapsed_s: number }) =>
+  `Đang dịch ${job.done} / ${job.total} · ${Math.round(job.elapsed_s)} s`
+
+/** the pipeline makes two model calls per page (ledger run and no-ledger run) */
+export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`

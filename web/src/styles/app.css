@@ -17,7 +17,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* shell: sidebar | content | inspector */
 .app { display: grid; grid-template-columns: 220px minmax(0, 1fr) 340px; height: 100dvh; min-width: 1024px; }
 .app.no-inspector { grid-template-columns: 220px minmax(0, 1fr); }
-.main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; container-type: inline-size; }
+.main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; container-type: inline-size; }
 .bar { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px; background: var(--bar); border-bottom: 1px solid var(--sep); }
 .bar .sp { flex: 1; }
 .icon-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--ink2); transition: transform 100ms ease-out; }
@@ -49,6 +49,51 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .switch .track::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform 150ms ease-out; }
 .switch[aria-checked="true"] .track { background: var(--ac); }
 .switch[aria-checked="true"] .track::after { transform: translateX(12px); }
+
+/* translate controls */
+.split { display: flex; flex: none; }
+.split > button { min-height: 26px; background: var(--btn); color: #fff; white-space: nowrap; transition: transform 100ms ease-out; }
+.split > button:hover:not(:disabled) { filter: brightness(1.08); }
+.split > button:active:not(:disabled) { transform: scale(.97); }
+.split > button:disabled { opacity: .45; cursor: default; }
+.split .go { padding: 0 12px; border-radius: 6px 0 0 6px; font-weight: 600; }
+.split .chev { display: inline-grid; place-items: center; width: 26px; border-radius: 0 6px 6px 0; border-left: 1px solid rgba(255, 255, 255, .35); }
+.progress { flex: none; color: var(--ink2); white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.btn-primary { min-height: 24px; padding: 0 12px; border-radius: 6px; background: var(--btn); color: #fff; font-weight: 600; transition: transform 100ms ease-out; }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary:active { transform: scale(.97); }
+.notice p { margin: 0; padding: 6px 12px; background: color-mix(in srgb, var(--d-rev) 10%, var(--win)); border-bottom: 1px solid var(--sep); color: var(--c-rev); }
+
+/* menu: anchored to its trigger (Baseline 2026), flips at the viewport edge */
+.menu {
+  position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  inset: auto; margin: 4px 0; min-width: 240px; padding: 4px;
+  border: 1px solid var(--sep); border-radius: 8px; background: var(--win); color: var(--ink);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, .28);
+}
+.menu button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 28px; padding: 0 8px; border-radius: 5px; text-align: start; white-space: nowrap; }
+.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--btn); color: #fff; outline: 0; }
+.menu button:disabled { opacity: .45; cursor: default; }
+.menu .hint { color: var(--ink2); }
+.menu button:hover:not(:disabled) .hint, .menu button:focus-visible .hint { color: inherit; }
+.menu hr { margin: 4px 8px; border: 0; border-top: 1px solid var(--sep); }
+.confirm { width: 360px; max-width: calc(100vw - 48px); padding: 18px; border: 1px solid var(--sep); border-radius: 12px; background: var(--win); color: var(--ink); box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .45); }
+.confirm:modal { overscroll-behavior: contain; }
+.confirm::backdrop { background: var(--scrim); overflow: hidden; overscroll-behavior: contain; }
+.confirm h2 { margin: 0 0 6px; font-size: var(--fs); font-weight: 600; }
+.confirm p { margin: 0 0 16px; color: var(--ink2); }
+.confirm form { display: flex; justify-content: flex-end; gap: 8px; }
+/* fade in and out (exit about 20% shorter); display and overlay keep the top layer until the exit ends */
+.menu, .confirm { opacity: 0; transition: opacity, scale, display, overlay; transition-duration: .144s; transition-behavior: allow-discrete; }
+.menu:popover-open, .confirm[open] { opacity: 1; transition-duration: .18s; }
+@starting-style { .menu:popover-open, .confirm[open] { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .menu, .confirm { scale: .95; }
+  .menu { transform-origin: top right; }
+  .menu:popover-open, .confirm[open] { scale: 1; }
+  @starting-style { .menu:popover-open, .confirm[open] { scale: .95; } }
+}
 
 /* page */
 .stage { position: relative; margin: 16px 16px 8px; min-height: 0; }
@@ -150,7 +195,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon-btn:active, .seg button:active, .btn-quiet:active { transform: none; }
+  .icon-btn:active, .seg button:active, .btn-quiet:active, .split > button:active:not(:disabled), .btn-primary:active { transform: none; }
   .switch .track, .switch .track::after { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 1199.98px) {

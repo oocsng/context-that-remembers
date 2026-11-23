@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keyAction, sceneLabel, sourceLabel, stepLine } from './logic'
+import { callsLabel, keyAction, mainLabel, progressLabel, sceneLabel, sourceLabel, stepLine } from './logic'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
   ({ key: k, ctrlKey: false, metaKey: false, target, ...extra })
@@ -56,5 +56,22 @@ describe('labels', () => {
     expect(sceneLabel('present')).toBe('Hiện tại')
     expect(sceneLabel('flashback')).toBe('Hồi tưởng')
     expect(sceneLabel('return')).toBe('Trở về hiện tại')
+  })
+})
+
+describe('translate labels', () => {
+  it('names the main action by series kind', () => {
+    expect(mainLabel(true)).toBe('Dịch trang')
+    expect(mainLabel(false)).toBe('Phân tích trang')
+  })
+
+  it('shows progress with whole seconds', () => {
+    expect(progressLabel({ done: 3, total: 9, elapsed_s: 12.4 })).toBe('Đang dịch 3 / 9 · 12 s')
+    expect(progressLabel({ done: 0, total: 0, elapsed_s: 0.6 })).toBe('Đang dịch 0 / 0 · 1 s')
+  })
+
+  it('counts two model calls per page', () => {
+    expect(callsLabel(5)).toBe('≈ 10 lượt gọi')
+    expect(callsLabel(0)).toBe('≈ 0 lượt gọi')
   })
 })

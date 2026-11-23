@@ -1,0 +1,38 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, unwrap } from './api'
+import type { components } from './schema'
+
+export type JobOut = components['schemas']['JobOut']
+
+/**
+ * The server's one job: read once on mount, then every 500 ms while it runs. `version` changes when `done` or `state` does.
+ * `onError` gets the message of a job that has just failed.
+ */
+export function useJob(onError: (message: string) => void) {
+  const [job, setJob] = useState<JobOut | null>(null)
+  const [version, setVersion] = useState(0)
+  const seen = useRef<string | null>(null) // null until the first read: that one is not a change
+
+  // `force`: the caller just changed server state (a reset leaves the job as it was)
+  const apply = useCallback((j: JobOut | null, force: boolean) => {
+    // a finished job's elapsed time tells it from the next one, which may end in the same state after the same count
+    const key = j ? (j.state === 'running' ? `running:${j.done}` : `${j.state}:${j.done}:${j.elapsed_s}`) : ''
+    const changed = seen.current !== key
+    if (force || (seen.current !== null && changed)) setVersion((v) => v + 1)
+    if (changed && j?.state === 'error' && j.error) onError(j.error)
+    seen.current = key
+    setJob(j)
+  }, [onError])
+  const get = useCallback(() => unwrap(api.GET('/api/job')), [])
+
+  useEffect(() => {
+    get().then((j) => apply(j, false), () => {}) // no server yet: the data hooks show their own error
+  }, [get, apply])
+  useEffect(() => {
+    if (job?.state !== 'running') return
+    const t = setInterval(() => get().then((j) => apply(j, false), () => {}), 500)
+    return () => clearInterval(t)
+  }, [job?.state, get, apply])
+
+  return { job, version, refresh: () => get().then((j) => apply(j, true)) }
+}

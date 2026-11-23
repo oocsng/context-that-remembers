@@ -4,8 +4,11 @@ import { PageCanvas } from './components/PageCanvas'
 import { PageStrip } from './components/PageStrip'
 import { Sidebar } from './components/Sidebar'
 import { Toolbar, type View } from './components/Toolbar'
+import { TranslateButton, type Act } from './components/TranslateButton'
 import { api, unwrap, useApi } from './api'
 import { inReadingOrder, keyAction, stepLine } from './logic'
+import type { components } from './schema'
+import { useJob } from './useJob'
 
 export interface AppState {
   seriesId: string | null
@@ -14,12 +17,14 @@ export interface AppState {
   view: View
   ledgerOn: boolean
   inspectorOpen: boolean
-  jobVersion: number // bumped by the job poller; data hooks list it as a dependency
 }
+
+const translateBody = (a: Act, upto?: string): components['schemas']['TranslateIn'] =>
+  a === 'all' ? {} : a === 'redo-all' ? { refresh: 'all' } : a === 'redo-page' ? { upto, refresh: 'page' } : { upto }
 
 export default function App() {
   const [st, setSt] = useState<AppState>({
-    seriesId: null, pageIndex: new Map(), selected: null, view: 'read', ledgerOn: true, inspectorOpen: true, jobVersion: 0,
+    seriesId: null, pageIndex: new Map(), selected: null, view: 'read', ledgerOn: true, inspectorOpen: true,
   })
   const [sidebarOpen, setSidebarOpen] = useState(false) // overlay mode only
   useEffect(() => {
@@ -29,21 +34,43 @@ export default function App() {
     return () => removeEventListener('keydown', esc)
   }, [sidebarOpen])
 
+  const [notice, setNotice] = useState<string | null>(null) // a failed job or request, until the next action
+  const jobs = useJob(setNotice) // jobs.version changes with the job's progress; data hooks list it as a dependency
+
   const sid = st.seriesId
   const series = useApi(() => unwrap(api.GET('/api/series')), [])
   const info = series.data?.find((s) => s.id === sid)
   const state = useApi(
     () => (sid ? unwrap(api.GET('/api/series/{sid}', { params: { path: { sid } } })) : Promise.resolve(null)),
-    [sid, st.jobVersion],
+    [sid, jobs.version],
   )
   const strip = state.data && state.data.id === sid ? state.data.strip : undefined
   const index = Math.min(sid ? st.pageIndex.get(sid) ?? 0 : 0, Math.max(0, (strip?.length ?? 1) - 1))
   const pid = strip?.[index]?.page_id
   const loaded = useApi(
     () => (sid && pid ? unwrap(api.GET('/api/series/{sid}/pages/{pid}', { params: { path: { sid, pid } } })).then((page) => ({ sid, page })) : Promise.resolve(null)),
-    [sid, pid, st.jobVersion],
+    [sid, pid, jobs.version],
   )
   const page = loaded.data?.sid === sid && loaded.data.page.page_id === pid ? loaded.data.page : undefined
+
+  const running = jobs.job?.state === 'running'
+  const pageTranslated = !!strip?.[index]?.translated
+  const act = async (a: Act) => {
+    if (!sid) return
+    setNotice(null)
+    const path = { params: { path: { sid } } }
+    try {
+      const r = await (a === 'stop' ? api.POST('/api/job/stop')
+        : a === 'reset' ? api.POST('/api/series/{sid}/reset', path)
+        : api.POST('/api/series/{sid}/translate', { ...path, body: translateBody(a, pid) }))
+      // 409: a job is already running (maybe started in another tab); showing its progress is the answer
+      if (r.response.status !== 409) await unwrap(Promise.resolve(r))
+      if (a === 'reset' && r.response.status !== 409) setSt((s) => ({ ...s, pageIndex: new Map(s.pageIndex).set(sid, 0), selected: null }))
+      await jobs.refresh()
+    } catch (e) {
+      setNotice((e as Error).message)
+    }
+  }
 
   const goto = (i: number) => {
     if (!sid || !strip) return
@@ -61,8 +88,11 @@ export default function App() {
         e.preventDefault()
         const ids = page.lines ?? inReadingOrder(page).map((b) => ({ bubble_id: b.id }))
         setSt((s) => ({ ...s, selected: stepLine(ids, s.selected, a.delta) }))
+      } else if (a?.kind === 'translate' && pid && !pageTranslated && !running) {
+        e.preventDefault()
+        act('page')
       }
-      // translate and settings: wired with the translate button and the settings sheet
+      // settings: wired with the settings sheet
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
@@ -95,7 +125,20 @@ export default function App() {
           onLedger={(ledgerOn) => setSt((s) => ({ ...s, ledgerOn }))}
           onInspector={() => setSt((s) => ({ ...s, inspectorOpen: !s.inspectorOpen }))}
           onSidebar={() => setSidebarOpen(true)}
-        />
+        >
+          {sid && (
+            <TranslateButton
+              translatable={!!info?.translatable}
+              pages={strip?.length ?? 0}
+              remaining={strip?.filter((p) => !p.translated).length ?? 0}
+              pageTranslated={pageTranslated}
+              hasPage={!!pid}
+              job={jobs.job}
+              onAction={act}
+            />
+          )}
+        </Toolbar>
+        <div className="notice" role="alert">{notice && <p>{notice}</p>}</div>
         <main className="canvas">
           {!sid && <p className="msg">Chọn một bộ truyện ở thanh bên.</p>}
           {sid && st.view !== 'read' && <p className="msg">Chế độ xem này chưa có.</p>}
