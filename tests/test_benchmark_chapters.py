@@ -37,17 +37,16 @@ def test_narration_labels_reach_tier3_so_flashbacks_are_detected(tmp_path):
 
 def test_manga109_dialog_speakers_reach_the_chapter(tmp_path):
     gt = json.loads(GT.read_text(encoding="utf-8"))
-    want = {b["bubble_id"]: b["pronoun_ground_truth"]["speaker"] for p in gt for b in p["bubbles"]
+    want = {(p["page_id"], b["bubble_id"]): b["pronoun_ground_truth"]["speaker"] for p in gt for b in p["bubbles"]
             if (b.get("pronoun_ground_truth") or {}).get("speaker")}
-    got, n = {}, 0
+    got = {}
     for path in export_series(GT, tmp_path).values():
         for p in json.loads(path.read_text(encoding="utf-8"))["pages"]:
             for b in p["bubbles"]:
                 if b["speaker"]:
-                    got[b["bubble_id"]] = b["speaker"]
-                    n += 1
+                    got[(p["page_id"], b["bubble_id"])] = b["speaker"]
                     assert b["speaker_confidence"] == 0.9
-    assert got == want and n == 3049  # 3049 bubbles, 2980 unique ids (69 ids repeat in the gold)
+    assert got == want and len(got) == 3049
 
 
 def test_speakers_do_not_change_flashback_detection(tmp_path):
