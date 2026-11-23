@@ -83,7 +83,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const dialogOpen = !!document.querySelector('dialog[open]')
+      const dialogOpen = !!document.querySelector('dialog[open], :popover-open')
       const a = keyAction(e as KeyboardEvent & { target: HTMLElement | null }, dialogOpen)
       if (a?.kind === 'page') {
         e.preventDefault()
