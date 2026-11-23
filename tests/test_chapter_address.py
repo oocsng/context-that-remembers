@@ -242,3 +242,35 @@ def test_extract_json_skips_stray_brackets_before_the_list():
     good = '[{"bubble_id": "a", "translation_vi": "x [y]"}]'
     for text in (f"[]\n{good}", f"[ghi chú] đây là kết quả:\n```json\n{good}\n```\n[hết]", good):
         assert json.loads(_extract_json(text), strict=False)[0]["bubble_id"] == "a"
+
+
+def test_recent_dialogue_block_carries_earlier_pages_with_text_and_never_the_current_page():
+    runner = ChapterRunner(DEMO, "dataset")  # offline mock translator fills text_vi after each page
+    seq = runner.sequence
+    first = runner.process_page(seq[0])
+    assert first.context_pack.buffer_recent == []  # nothing before the first page
+    second = runner.process_page(seq[1])
+    recent = second.context_pack.buffer_recent
+    assert recent, "page 2 must see lines of page 1"
+    assert all(line.split(":", 1)[1].strip() for line in recent)  # every line has its Vietnamese text
+    page2_ids = {u.unit_id for u in runner.tier4.buffer if u.page_id == seq[1]}
+    assert page2_ids and len(recent) <= 6
+    translated_p1 = {t.vi_c1 for t in first.translations if t.vi_c1}
+    assert {line.split(":", 1)[1].strip() for line in recent} <= translated_p1  # only page-1 text, none from page 2
+
+
+def test_without_ledger_the_recent_block_stays_empty():
+    runner = ChapterRunner(DEMO, "dataset", address_mode="none")
+    for pid in runner.sequence[:3]:
+        assert runner.process_page(pid).context_pack.buffer_recent == []
+
+
+def test_recent_block_survives_a_page_bigger_than_the_fifo():
+    # k=1 is smaller than the pages' bubble count: the page's own units used to push every earlier line out first.
+    runner = ChapterRunner(DEMO, "dataset", k=1)
+    seq = runner.sequence
+    runner.process_page(seq[0])
+    second = runner.process_page(seq[1])
+    assert len(runner.page_by_id[seq[1]].bubbles) > 1
+    assert second.context_pack.buffer_recent, "earlier lines must still reach the prompt"
+    assert all(line.split(":", 1)[1].strip() for line in second.context_pack.buffer_recent)

@@ -220,6 +220,9 @@ class ChapterRunner:
         t0 = time.perf_counter()
         new_entity_ids = set(info["new_entities"])
         evicted_count = 0
+        # Các dòng đã dịch của trang trước, chụp TRƯỚC khi đẩy bóng của trang này vào: một trang có 11-17 bóng
+        # lớn hơn FIFO k=12 nên sẽ đẩy chúng ra (sang tóm tắt) trước khi gói ngữ cảnh được dựng.
+        earlier_units = list(self.tier4.buffer)
         for bid in order:
             a = next(x for x in assignments if x.bubble_id == bid)
             b = next(x for x in page.bubbles if x.bubble_id == bid)
@@ -243,7 +246,8 @@ class ChapterRunner:
                 f"(độ dài tệp tóm tắt={len(self.tier4.summary)})")
         pack = self.tier4.build_context_pack(page_id, time_label,
                                              info["present_entities"], self.drpg,
-                                             scene_label=scene_label, address_lines=address_lines)
+                                             scene_label=scene_label, address_lines=address_lines,
+                                             recent_units=earlier_units)
         if self.address_mode == "none":
             pack.relation_lines = []
             pack.address_lines = []
