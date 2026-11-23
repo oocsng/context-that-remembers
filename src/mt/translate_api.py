@@ -151,6 +151,8 @@ class ApiTranslator:
     def translate_page(self, page: PageInput, order: list[str],
                        assignments: list[SpeakerAssignment],
                        drpg: DRPG, pack: ContextPack, decisions=None) -> list[TranslationResult]:
+        if not order:
+            return []  # trang không có bóng thoại: không có gì để dịch, và model sẽ trả lời bằng lời giải thích thay vì JSON
         # Cùng prompt + cùng temperature thì mô hình (hoặc proxy cache) trả lại y hệt: trang dịch lại phải đổi tham số.
         temperature = round(random.uniform(0.5, 0.9), 2) if self.refresh and page.page_id in self.refresh else 0.3
         body = {

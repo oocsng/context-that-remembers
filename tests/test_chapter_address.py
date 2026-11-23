@@ -274,3 +274,14 @@ def test_recent_block_survives_a_page_bigger_than_the_fifo():
     assert len(runner.page_by_id[seq[1]].bubbles) > 1
     assert second.context_pack.buffer_recent, "earlier lines must still reach the prompt"
     assert all(line.split(":", 1)[1].strip() for line in second.context_pack.buffer_recent)
+
+
+def test_api_translator_does_not_call_the_model_for_a_page_without_bubbles(monkeypatch):
+    import requests
+    from src.mt.translate_api import ApiTranslator
+
+    def boom(*a, **k):
+        raise AssertionError("the model must not be called for an empty page")
+    monkeypatch.setattr(requests, "post", boom)
+    api = ApiTranslator(base="http://example.invalid/v1", key="k", model="m")
+    assert api.translate_page(None, [], [], None, None) == []
