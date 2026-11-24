@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Hint } from './Hint'
 import { LedgerGraph } from './LedgerGraph'
 import { api, unwrap } from '../api'
 import { UNTRANSLATED, sourceLabel, speakerSourceLabel, unlockLabel } from '../logic'
@@ -108,7 +109,7 @@ export function ContextView({ page, sid, locks, translated, onChanged }: Props) 
         <EdgeTable edges={t.frozen} empty="Không có sổ đóng băng: hiện không trong hồi tưởng." />
         {gutter && (
           <>
-            <h3>Bộ dò viền trang</h3>
+            <div className="row-h"><h3>Bộ dò viền trang</h3><Hint k="gutter" /></div>
             <dl className="kv num">
               <dt>A, viền tối</dt><dd>{gutter.ring_dark_ratio.toFixed(2)}</dd>
               <dt>C, rãnh giữa</dt><dd>{gutter.gutter_dark_ratio.toFixed(2)}</dd>

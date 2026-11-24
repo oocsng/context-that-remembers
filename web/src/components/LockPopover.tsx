@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, unwrap } from '../api'
 import { lockLabel } from '../logic'
+import { Hint } from './Hint'
 import type { components } from '../schema'
 
 type Line = components['schemas']['LineOut']
@@ -55,7 +56,10 @@ export function LockPopover({ sid, line, scene, translated, onLocked }: Props) {
         }}
       >
         <form onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget) }}>
-          <p className="pair">{line.speaker_name} → {line.addressee_name}</p>
+          <div className="row-h">
+            <p className="pair">{line.speaker_name} → {line.addressee_name}</p>
+            <Hint k="lock" />
+          </div>
           <label className="field">Tự xưng<input type="text" required value={d.self} onChange={(e) => set({ self: e.target.value })} /></label>
           <label className="field">Gọi người nghe<input type="text" required value={d.target} onChange={(e) => set({ target: e.target.value })} /></label>
           <fieldset>

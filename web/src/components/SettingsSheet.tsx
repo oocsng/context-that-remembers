@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, unwrap } from '../api'
 import { applyLabel } from '../logic'
+import { Hint } from './Hint'
 import type { components } from '../schema'
 
 type Status = components['schemas']['StatusOut']
@@ -55,7 +56,7 @@ export function SettingsSheet(p: Props) {
   }
   const slider = (k: 'theta' | 'k' | 'grace', label: string, min: number, max: number, step: number) => (
     <div className="field">
-      <label htmlFor={'s-' + k}>{label}</label>
+      <Hint k={k}><label htmlFor={'s-' + k}>{label}</label></Hint>
       <input id={'s-' + k} type="range" min={min} max={max} step={step} value={cur?.[k] ?? min} disabled={!cur} onChange={(e) => set(k, +e.target.value)} />
       <output htmlFor={'s-' + k} className="num">{k === 'theta' ? cur?.theta.toFixed(2) : cur?.[k]}</output>
     </div>
@@ -77,10 +78,13 @@ export function SettingsSheet(p: Props) {
         {!cur && <p className="err" role="alert">Không tải được cài đặt hiện tại.</p>}
         <fieldset>
           <legend>Mô hình dịch</legend>
-          <div className="seg" role="group" aria-label="Mô hình dịch">
-            {MODELS.map(([v, label]) => (
-              <button key={v} type="button" aria-pressed={cur?.model === v} disabled={!cur} onClick={() => set('model', v)}>{label}</button>
-            ))}
+          <div className="row-h">
+            <div className="seg" role="group" aria-label="Mô hình dịch">
+              {MODELS.map(([v, label]) => (
+                <button key={v} type="button" aria-pressed={cur?.model === v} disabled={!cur} onClick={() => set('model', v)}>{label}</button>
+              ))}
+            </div>
+            <Hint k="model" />
           </div>
           <label className="check"><input type="checkbox" checked={cur?.cache ?? false} disabled={!cur} onChange={(e) => set('cache', e.target.checked)} />Lưu câu trả lời của mô hình</label>
           {p.status?.model_error && <p className="err">{p.status.model_error}</p>}
@@ -90,7 +94,10 @@ export function SettingsSheet(p: Props) {
           {slider('theta', 'θ: ngưỡng tin cậy xưng hô', 0.5, 0.9, 0.05)}
           {slider('k', 'k: kích thước FIFO Tier 4', 4, 40, 1)}
           {slider('grace', 'Số trang làm mượt', 1, 4, 1)}
-          <label className="check"><input type="checkbox" checked={cur?.timeline_gate ?? false} disabled={!cur} onChange={(e) => set('timeline_gate', e.target.checked)} />Cô lập hồi tưởng (timeline gate)</label>
+          <div className="row-h">
+            <label className="check"><input type="checkbox" checked={cur?.timeline_gate ?? false} disabled={!cur} onChange={(e) => set('timeline_gate', e.target.checked)} />Cô lập hồi tưởng (timeline gate)</label>
+            <Hint k="gate" />
+          </div>
         </fieldset>
         <fieldset>
           <legend>Giao diện</legend>

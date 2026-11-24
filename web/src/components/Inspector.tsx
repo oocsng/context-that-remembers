@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { LockPopover } from './LockPopover'
-import { UNTRANSLATED, inReadingOrder, sourceLabel, who } from '../logic'
+import { UNTRANSLATED, inReadingOrder, lineHues, pairLabel, sourceLabel, who } from '../logic'
 import type { components } from '../schema'
 
 type Page = components['schemas']['PageOut']
@@ -31,6 +31,7 @@ export function Inspector({ page, error, ledgerOn, selected, sid, translated, on
     sel.current?.scrollIntoView({ block: 'nearest' })
   }, [selected, page])
   const lines = page?.lines
+  const hues = lineHues(lines)
   // lines that arrive on the page already open (it was just translated) enter with a stagger; stepping pages does not
   const [seen, setSeen] = useState({ id: page?.page_id, has: !!lines })
   const [fresh, setFresh] = useState(false)
@@ -47,6 +48,7 @@ export function Inspector({ page, error, ledgerOn, selected, sid, translated, on
         <h2>Lời thoại</h2>
         <span className="sub num">{sub}</span>
       </div>
+      <div className="pg" key={page?.page_id}>
       {!page && <p className="empty">{error ? `Không tải được trang: ${error}` : 'Chưa có trang nào được mở.'}</p>}
       {page && !lines && <p className="note">{UNTRANSLATED}</p>}
       {lines && !ledgerOn && <p className="note">{NO_LEDGER}</p>}
@@ -56,11 +58,13 @@ export function Inspector({ page, error, ledgerOn, selected, sid, translated, on
             ? lines.map((l, i) => {
                 const on = l.bubble_id === selected
                 const vi = ledgerOn ? l.vi : l.vi_base
+                const hue = hues.get(l.bubble_id)
+                const pair = pairLabel(l)
                 return (
-                  <li key={l.bubble_id} id={'line-' + l.bubble_id} ref={on ? sel : undefined} role="option" aria-selected={on} className="line" style={{ '--i': Math.min(i, 8) } as React.CSSProperties} onClick={() => onSelect(l.bubble_id)}>
+                  <li key={l.bubble_id} id={'line-' + l.bubble_id} ref={on ? sel : undefined} role="option" aria-selected={on} className={'line' + (hue === undefined ? '' : ' hue')} style={{ '--i': Math.min(i, 8), ...(hue === undefined ? {} : { '--h': `var(--h${hue})` }) } as React.CSSProperties} onClick={() => onSelect(l.bubble_id)}>
                     <span className="n num">{l.n}</span>
                     <div className="body">
-                      <div className="who"><span>{who(l)}</span><Chip l={l} /></div>
+                      <div className="who"><span>{who(l)}</span>{pair && <span className="pair">{pair}</span>}<Chip l={l} /></div>
                       <p className={'vi' + (l.missing ? ' missing' : '')}>{l.missing ? 'Mô hình không trả về câu này' : vi}</p>
                       <p className="ja" lang="ja">{l.ja}</p>
                       {on && (
@@ -85,6 +89,7 @@ export function Inspector({ page, error, ledgerOn, selected, sid, translated, on
         </ul>
       )}
       {page?.prefetched && <p className="foot-note">Đã nạp trước thứ tự đọc và người nói cho trang {page.prefetched}.</p>}
+      </div>
     </aside>
   )
 }

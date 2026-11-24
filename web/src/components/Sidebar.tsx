@@ -2,6 +2,7 @@ import { BookOpen, Settings } from 'lucide-react'
 import { callsLabel, progressFraction, progressLabel } from '../logic'
 import type { components } from '../schema'
 import type { JobOut } from '../useJob'
+import { Hint } from './Hint'
 import type { Act } from './TranslateButton'
 
 type SeriesOut = components['schemas']['SeriesOut']
@@ -77,6 +78,7 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
           <span className="st" title={s?.model_error ?? undefined}>
             {s ? `${s.settings.model === 'live' ? 'Remote API' : 'Local'} · ${s.settings.cache ? 'có cache' : 'không cache'}` : status.error ? 'Mất kết nối' : 'Đang tải'}
           </span>
+          <Hint k="status" />
           <button className="icon-btn" aria-label="Mở cài đặt" title="Cài đặt (Ctrl+,)" onClick={onSettings}>
             <Settings size={16} strokeWidth={1.6} aria-hidden />
           </button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -173,5 +173,63 @@ describe('oneRowWidth', () => {
     expect(oneRowWidth(true, false)).toBe(1260)
     expect(oneRowWidth(false, true)).toBe(1140)
     expect(oneRowWidth(true, true)).toBe(1480)
+  })
+})
+
+describe('pairLabel', () => {
+  it('joins the two terms, or is null without a pair', () => {
+    expect(pairLabel({ pair: ['tớ', 'cậu'] })).toBe('tớ – cậu')
+    expect(pairLabel({ pair: null })).toBeNull()
+  })
+})
+
+describe('lineHues', () => {
+  type L = components['schemas']['LineOut']
+  const line = (n: number, speaker: string | null, extra: Partial<L> = {}) =>
+    ({ bubble_id: 'b' + n, n, speaker, narration: false, pair: speaker ? ['tớ', 'cậu'] : null, ...extra }) as L
+
+  it('gives one hue per speaker, in range, and the same hue to the same speaker', () => {
+    const h = lineHues([line(1, 'ann'), line(2, 'bob'), line(3, 'ann')])
+    expect(h.get('b1')).toBe(h.get('b3'))
+    expect(h.get('b1')).not.toBe(h.get('b2'))
+    for (const v of h.values()) expect(v >= 0 && v < HUES).toBe(true)
+  })
+
+  it('is deterministic, so a speaker keeps the hue across pages and reloads', () => {
+    const alone = lineHues([line(1, 'ann')]).get('b1')
+    expect(lineHues([line(1, 'ann')]).get('b1')).toBe(alone)
+    const solo = (s: string) => lineHues([line(1, s)]).get('b1')
+    const other = ['bob', 'cat', 'dan', 'eve'].find((s) => solo(s) !== alone)! // one that does not collide with ann
+    const both = lineHues([line(1, other), line(2, 'ann')])
+    expect(both.get('b2')).toBe(alone)
+    expect(both.get('b1')).toBe(solo(other))
+  })
+
+  it('never gives two speakers of a page the same hue while hues remain', () => {
+    const speakers = Array.from({ length: HUES }, (_, i) => 'who-' + i)
+    const h = lineHues(speakers.map((s, i) => line(i + 1, s)))
+    expect(new Set(h.values()).size).toBe(HUES)
+    expect(lineHues(speakers.map((s, i) => line(i + 1, s)).reverse()).size).toBe(HUES)
+  })
+
+  it('reuses hues when a page has more speakers than hues', () => {
+    const h = lineHues(Array.from({ length: HUES + 3 }, (_, i) => line(i + 1, 's' + i)))
+    expect(h.size).toBe(HUES + 3)
+  })
+
+  it('leaves narration and lines without a speaker neutral (absent)', () => {
+    const h = lineHues([line(1, null), line(2, 'ann', { narration: true }), line(3, 'ann'), line(4, 'narrator')]) // Manga109 labels every line 'narrator'
+    expect([...h.keys()]).toEqual(['b3'])
+  })
+
+  it('falls back to the address pair when the series has no speaker', () => {
+    const h = lineHues([line(1, null, { pair: ['tao', 'mày'] }), line(2, null, { pair: ['tao', 'mày'] }), line(3, null, { pair: ['tớ', 'cậu'] })])
+    expect(h.get('b1')).toBe(h.get('b2'))
+    expect(h.get('b1')).not.toBe(h.get('b3'))
+  })
+
+  it('is empty without lines', () => {
+    expect(lineHues(undefined).size).toBe(0)
+    expect(lineHues([]).size).toBe(0)
   })
 })

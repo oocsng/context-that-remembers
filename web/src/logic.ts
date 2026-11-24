@@ -53,6 +53,42 @@ export const speakerSourceLabel = (source: string) => ({ annotation: 'Nhãn ngư
 export const sceneLabel = (scene: NonNullable<Scene>) =>
   ({ present: 'Hiện tại', flashback: 'Hồi tưởng', return: 'Trở về hiện tại' })[scene]
 
+export const HUES = 8 // palette size, --h0 .. --h7 in tokens.css
+
+const hash = (s: string) => {
+  let h = 2166136261 // FNV-1a
+  for (const c of s) h = Math.imul(h ^ c.codePointAt(0)!, 16777619)
+  return h >>> 0
+}
+
+/**
+ * Hue index (0..HUES-1) per bubble id, by speaker (by address pair when the series has no speaker labels).
+ * A speaker's preferred hue comes from its id alone, so it is the same on every page and every run; only when two
+ * speakers of one page prefer the same hue does the later one (reading order) take the next free one.
+ * Narration (the 'narrator' speaker of Manga109 included) and lines without a key are absent: they keep the neutral look.
+ */
+export function lineHues(lines: Line[] | null | undefined): Map<string, number> {
+  const out = new Map<string, number>()
+  const byKey = new Map<string, number>()
+  const used = new Set<number>()
+  for (const l of [...(lines ?? [])].sort((a, b) => a.n - b.n)) {
+    const key = l.narration || l.speaker === 'narrator' ? null : l.speaker ?? l.pair?.join('|') ?? null
+    if (!key) continue
+    let h = byKey.get(key)
+    if (h === undefined) {
+      h = hash(key) % HUES
+      for (let i = 0; i < HUES && used.has(h); i++) h = (h + 1) % HUES
+      byKey.set(key, h)
+      used.add(h)
+    }
+    out.set(l.bubble_id, h)
+  }
+  return out
+}
+
+/** "tớ – cậu": the address pair of a line, on the page, in the inspector and in the tooltip */
+export const pairLabel = (l: Pick<Line, 'pair'>) => (l.pair ? `${l.pair[0]} – ${l.pair[1]}` : null)
+
 export const inReadingOrder = (p: Page) => [...p.bubbles].sort((a, b) => a.n - b.n)
 
 /** "A → B", or why there is none */

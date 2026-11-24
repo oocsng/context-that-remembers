@@ -110,7 +110,7 @@ export function TranslateButton(p: Props) {
                   Dịch cả bộ <span className="hint">{callsLabel(p.remaining)}</span>
                 </button>
                 <button role="menuitem" type="button" {...item(!p.hasPage || !p.pageTranslated, () => p.onAction('redo-page'))}>
-                  Dịch lại trang này
+                  Dịch lại trang này <span className="hint">bỏ câu đã lưu</span>
                 </button>
                 <button role="menuitem" type="button" aria-disabled={!p.hasPage || undefined} onClick={() => p.hasPage && pick(() => dialog.current?.showModal())}>
                   Dịch lại cả bộ…
@@ -119,7 +119,7 @@ export function TranslateButton(p: Props) {
             )}
             <hr />
             <button role="menuitem" type="button" {...item(!anyTranslated, () => p.onAction('reset'))}>
-              Đọc lại từ trang đầu
+              Đọc lại từ trang đầu <span className="hint">xoá kết quả và khoá</span>
             </button>
           </div>
           {/* the safe button comes first, so the modal opens focused on it */}

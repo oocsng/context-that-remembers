@@ -1,10 +1,16 @@
 import { ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen, PanelRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { sceneLabel } from '../logic'
+import { Hint } from './Hint'
 import type { components } from '../schema'
 
 export type View = 'read' | 'compare' | 'context' | 'metrics'
-const VIEWS: [View, string][] = [['read', 'Đọc'], ['compare', 'So sánh'], ['context', 'Ngữ cảnh'], ['metrics', 'Số liệu']]
+const VIEWS: [View, string, string][] = [
+  ['read', 'Đọc', 'Trang và lời dịch'],
+  ['compare', 'So sánh', 'Bản có sổ cạnh bản không sổ'],
+  ['context', 'Ngữ cảnh', 'Dữ liệu từng tầng của trang'],
+  ['metrics', 'Số liệu', 'Độ chính xác của cả bộ'],
+]
 
 interface Props {
   title?: string
@@ -43,14 +49,15 @@ export function Toolbar(p: Props) {
       </div>
       <div className="tools">
         <div className="seg" role="group" aria-label="Chế độ xem">
-          {VIEWS.map(([v, label]) => (
-            <button key={v} aria-pressed={p.view === v} onClick={() => p.onView(v)}>{label}</button>
+          {VIEWS.map(([v, label, what]) => (
+            <button key={v} aria-pressed={p.view === v} title={what} onClick={() => p.onView(v)}>{label}</button>
           ))}
         </div>
         <button className="switch" role="switch" aria-checked={p.ledgerOn} onClick={() => p.onLedger(!p.ledgerOn)}>
           <span className="track" aria-hidden />
           Sổ xưng hô
         </button>
+        <Hint k="ledger" />
         {p.children}
       </div>
       <button className="icon-btn" aria-label="Hiện bảng lời thoại" aria-pressed={p.inspectorOpen} title="Bảng lời thoại" onClick={p.onInspector}>

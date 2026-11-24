@@ -213,7 +213,7 @@ export default function App() {
           {sid && st.view === 'read' && strip && <PageStrip strip={strip} index={index} labels={!!info?.flashback_labels} onJump={goto} />}
         </main>
       </div>
-      {st.inspectorOpen && <Inspector page={page} error={loaded.error ?? state.error} ledgerOn={st.ledgerOn} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} />}
+      <Inspector page={page} error={loaded.error ?? state.error} ledgerOn={st.ledgerOn} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} />
       <SettingsSheet
         open={settingsOpen}
         status={status.data}

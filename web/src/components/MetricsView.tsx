@@ -1,6 +1,7 @@
 import { api, unwrap, useApi } from '../api'
 import { gainLabel, ratePct, signed, type Rate } from '../logic'
 import type { components } from '../schema'
+import { Hint } from './Hint'
 import { PageStrip } from './PageStrip'
 
 interface AddressRow { label: string; with: Rate | null; without: Rate | null }
@@ -78,7 +79,7 @@ export function MetricsView({ sid, strip, version }: { sid: string; strip: compo
       )}
       {address && (
         <section aria-labelledby="m-addr">
-          <h2 id="m-addr">Xưng hô: có sổ và không sổ</h2>
+          <div className="row-h"><h2 id="m-addr">Xưng hô: có sổ và không sổ</h2><Hint k="address" /></div>
           <Heads
             items={[address.metrics[1], address.metrics[0], address.metrics[5]].map((m) => ({
               label: m.label,
@@ -116,7 +117,7 @@ export function MetricsView({ sid, strip, version }: { sid: string; strip: compo
       )}
       {fb && (
         <section aria-labelledby="m-fb">
-          <h2 id="m-fb">Phát hiện hồi tưởng</h2>
+          <div className="row-h"><h2 id="m-fb">Phát hiện hồi tưởng</h2><Hint k="flashback" /></div>
           <Heads
             items={[
               { label: 'Flashback F1', value: pct(fb.f1), sub: `P ${pct(fb.precision)} · R ${pct(fb.recall)}` },
