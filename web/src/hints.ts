@@ -2,7 +2,7 @@
 export const HINTS = {
   model: ['mô hình dịch', 'Remote API gọi mô hình từ xa, Local chạy mô hình trên máy bạn; thiếu cấu hình thì báo lỗi, không tự chuyển sang bên kia.'],
   theta: ['θ', 'Mức tin cậy tối thiểu để dùng một cặp xưng hô: tăng thì nhiều câu bị đánh dấu Cần xem lại hơn, giảm thì nhận cả những cặp ít chắc chắn.'],
-  k: ['k', 'Số đơn vị lời thoại gần nhất mà bộ đệm giữ trước khi nén vào tóm tắt; chỉ 6 đơn vị mới nhất được đưa nguyên văn vào lời nhắc.'],
+  k: ['k', 'Số đơn vị lời thoại gần nhất mà bộ đệm giữ trước khi nén vào tóm tắt; tối đa 6 đơn vị mới nhất được đưa nguyên văn vào lời nhắc.'],
   grace: ['số trang làm mượt', 'Hồi tưởng kết thúc khi điểm thoát đạt ngưỡng, hoặc khi có hơn chừng này trang liền nhau không còn dấu hiệu hồi tưởng.'],
   gate: ['cô lập hồi tưởng', 'Khi bật, xưng hô và ngữ cảnh của đoạn hồi tưởng được tách riêng và bỏ đi khi quay về hiện tại, không lẫn sang các trang sau.'],
   ledger: ['sổ xưng hô', 'Bật để xem bản dịch dùng sổ xưng hô; tắt để xem bản dịch không có sổ, dùng làm mốc so sánh.'],
