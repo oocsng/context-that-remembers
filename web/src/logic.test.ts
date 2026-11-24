@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { applyLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -156,5 +156,13 @@ describe('metrics labels', () => {
     expect(gainLabel({ accuracy: 0.7, n: 10 }, { accuracy: 0.8, n: 10 })).toBe('-10.0 điểm so với không sổ')
     expect(gainLabel({ accuracy: 0.9, n: 10 }, null)).toBeNull()
     expect(gainLabel(null, { accuracy: 0.8, n: 10 })).toBeNull()
+  })
+})
+
+describe('progressFraction', () => {
+  it('is done over total, clamped to 0..1', () => {
+    expect(progressFraction({ done: 3, total: 12 })).toBe(0.25)
+    expect(progressFraction({ done: 0, total: 0 })).toBe(0)
+    expect(progressFraction({ done: 15, total: 12 })).toBe(1)
   })
 })

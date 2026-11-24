@@ -1,5 +1,5 @@
 import { TriangleAlert } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LockPopover } from './LockPopover'
 import { UNTRANSLATED, inReadingOrder, sourceLabel, who } from '../logic'
 import type { components } from '../schema'
@@ -31,6 +31,13 @@ export function Inspector({ page, error, ledgerOn, selected, sid, translated, on
     sel.current?.scrollIntoView({ block: 'nearest' })
   }, [selected, page])
   const lines = page?.lines
+  // lines that arrive on the page already open (it was just translated) enter with a stagger; stepping pages does not
+  const [seen, setSeen] = useState({ id: page?.page_id, has: !!lines })
+  const [fresh, setFresh] = useState(false)
+  if (seen.id !== page?.page_id || seen.has !== !!lines) {
+    setSeen({ id: page?.page_id, has: !!lines })
+    setFresh(seen.id === page?.page_id && !seen.has && !!lines)
+  }
   const sub = !page ? '' : lines
     ? `${lines.length} bóng · ${lines.filter((l) => l.pair).length} có cặp · ${lines.filter((l) => l.needs_review).length} cần xem lại`
     : `${page.bubbles.length} bóng`
@@ -44,13 +51,13 @@ export function Inspector({ page, error, ledgerOn, selected, sid, translated, on
       {page && !lines && <p className="note">{UNTRANSLATED}</p>}
       {lines && !ledgerOn && <p className="note">{NO_LEDGER}</p>}
       {page && (
-        <ul className="lines" role="listbox" tabIndex={0} aria-label="Lời thoại" aria-activedescendant={selected ? 'line-' + selected : undefined}>
+        <ul className={'lines' + (fresh ? ' fresh' : '')} role="listbox" tabIndex={0} aria-label="Lời thoại" aria-activedescendant={selected ? 'line-' + selected : undefined}>
           {lines
-            ? lines.map((l) => {
+            ? lines.map((l, i) => {
                 const on = l.bubble_id === selected
                 const vi = ledgerOn ? l.vi : l.vi_base
                 return (
-                  <li key={l.bubble_id} id={'line-' + l.bubble_id} ref={on ? sel : undefined} role="option" aria-selected={on} className="line" onClick={() => onSelect(l.bubble_id)}>
+                  <li key={l.bubble_id} id={'line-' + l.bubble_id} ref={on ? sel : undefined} role="option" aria-selected={on} className="line" style={{ '--i': Math.min(i, 8) } as React.CSSProperties} onClick={() => onSelect(l.bubble_id)}>
                     <span className="n num">{l.n}</span>
                     <div className="body">
                       <div className="who"><span>{who(l)}</span><Chip l={l} /></div>

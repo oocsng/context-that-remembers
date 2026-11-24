@@ -67,6 +67,8 @@ export const mainLabel = (translatable: boolean) => (translatable ? 'Dịch tran
 export const progressLabel = (job: { done: number; total: number; elapsed_s: number }) =>
   `Đang dịch ${job.done} / ${job.total} · ${Math.round(job.elapsed_s)} s`
 
+export const progressFraction = (job: { done: number; total: number }) => (job.total > 0 ? Math.min(1, job.done / job.total) : 0)
+
 /** the pipeline makes two model calls per page (ledger run and no-ledger run) */
 export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`
 

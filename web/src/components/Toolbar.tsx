@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, PanelLeft, PanelRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen, PanelRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { sceneLabel } from '../logic'
 import type { components } from '../schema'
@@ -14,6 +14,7 @@ interface Props {
   view: View
   ledgerOn: boolean
   inspectorOpen: boolean
+  sidebarShown: boolean
   onPage(delta: -1 | 1): void
   onView(v: View): void
   onLedger(on: boolean): void
@@ -25,8 +26,8 @@ interface Props {
 export function Toolbar(p: Props) {
   return (
     <header className="bar">
-      <button id="open-sidebar" className="icon-btn only-narrow" aria-label="Mở thanh bên" title="Mở thanh bên" onClick={p.onSidebar}>
-        <PanelLeft size={16} strokeWidth={1.6} aria-hidden />
+      <button id="open-sidebar" className="icon-btn" aria-label={p.sidebarShown ? 'Đóng thanh bên' : 'Mở thanh bên'} title={p.sidebarShown ? 'Đóng thanh bên' : 'Mở thanh bên'} aria-controls="sidebar" aria-expanded={p.sidebarShown} onClick={p.onSidebar}>
+        {p.sidebarShown ? <PanelLeftClose size={16} strokeWidth={1.6} aria-hidden /> : <PanelLeftOpen size={16} strokeWidth={1.6} aria-hidden />}
       </button>
       <button className="icon-btn" aria-label="Trang trước" title="Trang trước (←)" disabled={!p.total || p.index <= 0} onClick={() => p.onPage(-1)}>
         <ChevronLeft size={16} strokeWidth={1.6} aria-hidden />

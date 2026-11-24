@@ -9,6 +9,9 @@ export function PageCanvas({ sid, page, selected, onSelect }: { sid: string; pag
   const stage = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1) // screen px per image px, so badges and strokes keep their size
   const [failed, setFailed] = useState<string | null>(null)
+  // stepping pages: the last settled image stays underneath while the new one (and its overlay) fades in over it
+  const [shown, setShown] = useState(`/api/series/${sid}/pages/${page.page_id}/image`)
+  const [ready, setReady] = useState<string | null>(null) // src whose image has loaded
   useEffect(() => {
     const el = stage.current!
     const ro = new ResizeObserver(() => page.width && page.height && setScale(Math.min(el.clientWidth / page.width, el.clientHeight / page.height)))
@@ -17,12 +20,14 @@ export function PageCanvas({ sid, page, selected, onSelect }: { sid: string; pag
   }, [page.width, page.height])
 
   const src = `/api/series/${sid}/pages/${page.page_id}/image`
+  const fade = shown === src ? '' : ready === src ? ' fade-in' : ' wait'
   const line = new Map(page.lines?.map((l) => [l.bubble_id, l]))
   const r = 9 / scale
   const bubbles = [...page.bubbles.filter((b) => b.id !== selected), ...page.bubbles.filter((b) => b.id === selected)] // selected on top
   return (
-    <div className="stage" ref={stage}>
-      {failed !== src && <img src={src} alt="" onError={() => setFailed(src)} />}
+    <div className={'stage' + fade} ref={stage}>
+      {fade && failed !== src && <img className="prev" src={shown} alt="" />}
+      {failed !== src && <img key={src} src={src} alt="" onLoad={() => setReady(src)} onAnimationEnd={() => setShown(src)} onError={() => { setFailed(src); setShown(src) }} />}
       {failed === src && <p className="img-err">Không thấy ảnh {page.image_file}</p>}
       <svg viewBox={`0 0 ${page.width} ${page.height}`} role="group" aria-label={`Trang ${page.index + 1}: ${page.bubbles.length} bóng thoại`}>
         {page.scene === 'flashback' && <rect className="fb-frame" width={page.width} height={page.height} />}

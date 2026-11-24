@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { CompareView } from './components/CompareView'
 import { ContextView } from './components/ContextView'
@@ -14,6 +14,13 @@ import { api, unwrap, useApi } from './api'
 import { inReadingOrder, keyAction, stepLine } from './logic'
 import type { components } from './schema'
 import { useJob } from './useJob'
+
+const WIDE = '(min-width: 1200px)' // above it the sidebar is a column that collapses; below, an overlay
+const onWide = (cb: () => void) => {
+  const m = matchMedia(WIDE)
+  m.addEventListener('change', cb)
+  return () => m.removeEventListener('change', cb)
+}
 
 export interface AppState {
   seriesId: string | null
@@ -31,7 +38,15 @@ export default function App() {
   const [st, setSt] = useState<AppState>({
     seriesId: null, pageIndex: new Map(), selected: null, view: 'read', ledgerOn: true, inspectorOpen: true,
   })
-  const [sidebarOpen, setSidebarOpen] = useState(false) // overlay mode only
+  const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches)
+  const [overlayOpen, setSidebarOpen] = useState(false) // overlay mode only
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'off') // column mode only
+  const sidebarOpen = !wide && overlayOpen
+  const [wasWide, setWasWide] = useState(wide)
+  if (wide !== wasWide) {
+    setWasWide(wide)
+    if (wide) setSidebarOpen(false) // do not reopen the overlay when the window narrows again
+  }
   const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
     if (!sidebarOpen) return
@@ -122,12 +137,17 @@ export default function App() {
 
   const select = (id: string) => setSt((s) => ({ ...s, selected: id }))
   return (
-    <div className={'app' + (st.inspectorOpen ? '' : ' no-inspector')}>
+    <div className={'app' + (st.inspectorOpen ? '' : ' no-inspector') + (wide && collapsed ? ' side-off' : '')}>
       <Sidebar
         series={series}
         status={status}
         seriesId={sid}
         open={sidebarOpen}
+        pages={strip?.length ?? 0}
+        remaining={strip?.filter((p) => !p.translated).length ?? 0}
+        translatable={!!info?.translatable}
+        job={jobs.job}
+        onAction={act}
         onSettings={() => setSettingsOpen(true)}
         onSelect={(seriesId) => {
           setSt((s) => ({ ...s, seriesId, selected: null }))
@@ -148,7 +168,12 @@ export default function App() {
           onView={setView}
           onLedger={(ledgerOn) => setSt((s) => ({ ...s, ledgerOn }))}
           onInspector={() => setSt((s) => ({ ...s, inspectorOpen: !s.inspectorOpen }))}
-          onSidebar={() => setSidebarOpen(true)}
+          sidebarShown={wide ? !collapsed : sidebarOpen}
+          onSidebar={() => {
+            if (!wide) return setSidebarOpen(true)
+            localStorage.setItem('sidebar', collapsed ? 'on' : 'off')
+            setCollapsed(!collapsed)
+          }}
         >
           {sid && (
             <TranslateButton
