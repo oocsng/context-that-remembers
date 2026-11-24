@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { lineHues, pairLabel, who } from '../logic'
+import { pairLabel, who } from '../logic'
 import type { components } from '../schema'
 
 type Page = components['schemas']['PageOut']
 
 /** The page image with an SVG overlay in the image's own coordinates. Image and overlay letterbox identically. */
-export function PageCanvas({ sid, page, selected, onSelect }: { sid: string; page: Page; selected: string | null; onSelect(id: string): void }) {
+export function PageCanvas({ sid, page, hues, selected, onSelect }: { sid: string; page: Page; hues: Map<string, number>; selected: string | null; onSelect(id: string): void }) {
   const stage = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1) // screen px per image px, so badges and strokes keep their size
   const [failed, setFailed] = useState<string | null>(null)
@@ -22,7 +22,6 @@ export function PageCanvas({ sid, page, selected, onSelect }: { sid: string; pag
   const src = `/api/series/${sid}/pages/${page.page_id}/image`
   const fade = shown === src ? '' : ready === src ? ' fade-in' : ' wait'
   const line = new Map(page.lines?.map((l) => [l.bubble_id, l]))
-  const hues = lineHues(page.lines)
   const r = 9 / scale
   const bubbles = [...page.bubbles.filter((b) => b.id !== selected), ...page.bubbles.filter((b) => b.id === selected)] // selected on top
   return (
@@ -38,21 +37,23 @@ export function PageCanvas({ sid, page, selected, onSelect }: { sid: string; pag
           const hue = hues.get(b.id)
           const pair = l && pairLabel(l)
           // the pair chip sits on the page above the box, right of the number badge, so it stays off the text; below the box when there is no room above
-          const th = 18 / scale, tw = ((pair?.length ?? 0) * 6.4 + 14) / scale
+          const th = 18 / scale, tw = ((pair?.length ?? 0) * (b.id === selected ? 7.1 : 6.4) + 14) / scale // the selected chip is bold, so wider
           const tx = Math.max(0, Math.min(cx + r + 3 / scale, page.width - tw))
           const ty = b.y - th - 2 / scale >= 0 ? b.y - th - 2 / scale : Math.min(b.y + b.h + 2 / scale, page.height - th)
           return (
             <g key={b.id} className={'bub' + (b.id === selected ? ' sel' : '') + (hue === undefined ? '' : ' hue')} style={hue === undefined ? undefined : ({ '--h': `var(--h${hue})` } as React.CSSProperties)} onClick={() => onSelect(b.id)}>
               {l && <title>{who(l) + (pair ? ` · ${pair}` : '')}</title>}
+              {hue !== undefined && <rect className="halo" x={b.x} y={b.y} width={b.w} height={b.h} rx={3 / scale} />}
               <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={3 / scale} />
-              <circle cx={cx} cy={cy} r={r} />
-              <text x={cx} y={cy} fontSize={11 / scale}>{b.n}</text>
+              {/* before the badge: when the chip is pushed left by the page edge, the badge stays on top of it */}
               {pair && (
                 <g className={'tag' + (l.needs_review ? ' rev' : '')} aria-hidden>
                   <rect x={tx} y={ty} width={tw} height={th} rx={4 / scale} />
                   <text x={tx + 7 / scale} y={ty + th / 2} fontSize={11 / scale}>{pair}</text>
                 </g>
               )}
+              <circle cx={cx} cy={cy} r={r} />
+              <text x={cx} y={cy} fontSize={11 / scale}>{b.n}</text>
             </g>
           )
         })}

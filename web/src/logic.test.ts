@@ -187,49 +187,43 @@ describe('lineHues', () => {
   type L = components['schemas']['LineOut']
   const line = (n: number, speaker: string | null, extra: Partial<L> = {}) =>
     ({ bubble_id: 'b' + n, n, speaker, narration: false, pair: speaker ? ['tớ', 'cậu'] : null, ...extra }) as L
+  const cast = ['Bill', 'Don', 'Lene', 'Siora']
 
-  it('gives one hue per speaker, in range, and the same hue to the same speaker', () => {
-    const h = lineHues([line(1, 'ann'), line(2, 'bob'), line(3, 'ann')])
-    expect(h.get('b1')).toBe(h.get('b3'))
-    expect(h.get('b1')).not.toBe(h.get('b2'))
-    for (const v of h.values()) expect(v >= 0 && v < HUES).toBe(true)
+  it('numbers the sorted speakers of the series 0, 1, 2 ... (golden)', () => {
+    const h = lineHues([line(1, 'Siora'), line(2, 'Bill'), line(3, 'Lene'), line(4, 'Don')], cast)
+    expect([h.get('b2'), h.get('b4'), h.get('b3'), h.get('b1')]).toEqual([0, 1, 2, 3])
   })
 
-  it('is deterministic, so a speaker keeps the hue across pages and reloads', () => {
-    const alone = lineHues([line(1, 'ann')]).get('b1')
-    expect(lineHues([line(1, 'ann')]).get('b1')).toBe(alone)
-    const solo = (s: string) => lineHues([line(1, s)]).get('b1')
-    const other = ['bob', 'cat', 'dan', 'eve'].find((s) => solo(s) !== alone)! // one that does not collide with ann
-    const both = lineHues([line(1, other), line(2, 'ann')])
-    expect(both.get('b2')).toBe(alone)
-    expect(both.get('b1')).toBe(solo(other))
+  it('gives a speaker the same hue on every page, whatever else the page holds', () => {
+    const a = lineHues([line(1, 'Lene')], cast).get('b1')
+    expect(lineHues([line(1, 'Siora'), line(2, 'Lene'), line(3, 'Bill')], cast).get('b2')).toBe(a)
   })
 
-  it('never gives two speakers of a page the same hue while hues remain', () => {
-    const speakers = Array.from({ length: HUES }, (_, i) => 'who-' + i)
-    const h = lineHues(speakers.map((s, i) => line(i + 1, s)))
-    expect(new Set(h.values()).size).toBe(HUES)
-    expect(lineHues(speakers.map((s, i) => line(i + 1, s)).reverse()).size).toBe(HUES)
+  it('does not depend on the order of the speaker list or of the lines', () => {
+    const one = lineHues([line(1, 'Don'), line(2, 'Bill')], ['Siora', 'Don', 'Bill', 'Lene'])
+    const two = lineHues([line(2, 'Bill'), line(1, 'Don')], ['Lene', 'Bill', 'Siora', 'Don'])
+    expect([...one].sort()).toEqual([...two].sort())
   })
 
-  it('reuses hues when a page has more speakers than hues', () => {
-    const h = lineHues(Array.from({ length: HUES + 3 }, (_, i) => line(i + 1, 's' + i)))
-    expect(h.size).toBe(HUES + 3)
+  it('gives distinct speakers distinct hues up to HUES, then wraps', () => {
+    const ids = Array.from({ length: HUES + 2 }, (_, i) => 'who-' + String(i).padStart(2, '0'))
+    const h = lineHues(ids.map((s, i) => line(i + 1, s)), ids)
+    expect(new Set(ids.slice(0, HUES).map((_, i) => h.get('b' + (i + 1)))).size).toBe(HUES)
+    expect(h.get('b' + (HUES + 1))).toBe(h.get('b1'))
+  })
+
+  it('still colours a speaker the series list does not know', () => {
+    expect(lineHues([line(1, 'zed')], cast).get('b1')).toBeDefined()
+    expect(lineHues([line(1, 'Don')], cast).get('b1')).toBe(1) // the known ones keep their place (zed sorts after them)
   })
 
   it('leaves narration and lines without a speaker neutral (absent)', () => {
-    const h = lineHues([line(1, null), line(2, 'ann', { narration: true }), line(3, 'ann'), line(4, 'narrator')]) // Manga109 labels every line 'narrator'
+    const h = lineHues([line(1, null), line(2, 'Don', { narration: true }), line(3, 'Don'), line(4, 'narrator')], cast) // Manga109 labels every line 'narrator'
     expect([...h.keys()]).toEqual(['b3'])
   })
 
-  it('falls back to the address pair when the series has no speaker', () => {
-    const h = lineHues([line(1, null, { pair: ['tao', 'mày'] }), line(2, null, { pair: ['tao', 'mày'] }), line(3, null, { pair: ['tớ', 'cậu'] })])
-    expect(h.get('b1')).toBe(h.get('b2'))
-    expect(h.get('b1')).not.toBe(h.get('b3'))
-  })
-
   it('is empty without lines', () => {
-    expect(lineHues(undefined).size).toBe(0)
-    expect(lineHues([]).size).toBe(0)
+    expect(lineHues(undefined, cast).size).toBe(0)
+    expect(lineHues([], cast).size).toBe(0)
   })
 })

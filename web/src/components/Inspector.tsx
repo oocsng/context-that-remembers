@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { LockPopover } from './LockPopover'
-import { UNTRANSLATED, inReadingOrder, lineHues, pairLabel, sourceLabel, who } from '../logic'
+import { UNTRANSLATED, inReadingOrder, pairLabel, sourceLabel, who } from '../logic'
 import type { components } from '../schema'
 
 type Page = components['schemas']['PageOut']
@@ -16,6 +16,7 @@ const Chip = ({ l }: { l: Line }) => {
 
 interface Props {
   page?: Page
+  hues: Map<string, number> // bubble id to hue (lineHues)
   error?: string
   ledgerOn: boolean
   selected: string | null
@@ -25,13 +26,12 @@ interface Props {
   onLocked(): void
 }
 
-export function Inspector({ page, error, ledgerOn, selected, sid, translated, onSelect, onLocked }: Props) {
+export function Inspector({ page, hues, error, ledgerOn, selected, sid, translated, onSelect, onLocked }: Props) {
   const sel = useRef<HTMLLIElement>(null)
   useEffect(() => {
     sel.current?.scrollIntoView({ block: 'nearest' })
   }, [selected, page])
   const lines = page?.lines
-  const hues = lineHues(lines)
   // lines that arrive on the page already open (it was just translated) enter with a stagger; stepping pages does not
   const [seen, setSeen] = useState({ id: page?.page_id, has: !!lines })
   const [fresh, setFresh] = useState(false)

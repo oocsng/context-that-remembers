@@ -94,12 +94,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .menu, .confirm, .sheet, .lock { scale: .95; }
   .menu { transform-origin: top right; }
   .lock { transform-origin: top left; }
-  .menu:popover-open, .lock:popover-open, .confirm[open], .sheet[open] { scale: 1; }
+  .menu:popover-open, .lock:popover-open, .confirm[open], .sheet[open] { scale: none; } /* none, not 1: a scaled box is the containing block of position: fixed, which would clip a tooltip to the sheet */
   @starting-style { .menu:popover-open, .lock:popover-open, .confirm[open], .sheet[open] { scale: .95; } }
 }
 
 /* settings sheet and lock popover */
-.sheet { width: 440px; overflow: visible; } /* a tooltip near the edge may leave the sheet (the scale makes it the containing block of position: fixed) */
+.sheet { width: 440px; }
 .sheet h2 { margin: 0 0 4px; font-size: var(--fs); font-weight: 600; }
 .sheet fieldset, .lock fieldset { display: grid; justify-items: start; gap: 8px; margin: 0; padding: 12px 0 0; border: 0; }.sheet legend, .lock legend { float: left; width: 100%; padding: 0; font-size: 11px; font-weight: 600; color: var(--ink2); } /* floated: a plain legend straddles the fieldset's top border */
 .sheet fieldset + fieldset { margin-top: 4px; border-top: 1px solid var(--sep); }
@@ -149,8 +149,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .bub.hue > text { fill: var(--on-hue); }
 .bub.hue.sel rect { stroke: var(--h); stroke-width: 3; fill: color-mix(in srgb, var(--h) 20%, transparent); }
 .bub.hue.sel circle { stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; }
-/* the address pair of the line: an opaque chip, so it reads on any page; click-through */
-.bub .tag { pointer-events: none; }
+/* a ring under the hue stroke, so the box holds 3:1 on a black page in light mode and a white page in dark mode */
+.bub .halo { fill: none; stroke: var(--halo); stroke-width: 4.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.bub.sel .halo { stroke-width: 6; }
+/* the address pair of the line: an opaque chip, so it reads on any page; click-through (it must beat .bub rect) */
+.bub .tag, .bub .tag rect, .bub .tag text { pointer-events: none; }
 .bub .tag rect { fill: var(--win); stroke: var(--ink2); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .bub .tag text { fill: var(--ink); font-weight: 500; text-anchor: start; }
 .bub.hue .tag rect { fill: color-mix(in oklab, var(--h) 12%, var(--win)); stroke: var(--h); }

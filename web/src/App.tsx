@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { CompareView } from './components/CompareView'
 import { ContextView } from './components/ContextView'
@@ -11,7 +11,7 @@ import { Sidebar } from './components/Sidebar'
 import { Toolbar, type View } from './components/Toolbar'
 import { TranslateButton, type Act } from './components/TranslateButton'
 import { api, unwrap, useApi } from './api'
-import { inReadingOrder, keyAction, oneRowWidth, stepLine } from './logic'
+import { inReadingOrder, keyAction, lineHues, oneRowWidth, stepLine } from './logic'
 import type { components } from './schema'
 import { useJob } from './useJob'
 
@@ -92,6 +92,7 @@ export default function App() {
   // while the next page loads the previous one stays (no unmount, no flash); a failed load drops it so the error shows
   const page = loaded.data?.sid === sid && (loaded.data.page.page_id === pid || !loaded.error) ? loaded.data.page : undefined
 
+  const hues = useMemo(() => lineHues(page?.lines, info?.speakers), [page?.lines, info?.speakers]) // one map for the canvas and the inspector
   const running = jobs.job?.state === 'running'
   const pageTranslated = !!strip?.[index]?.translated
   const act = async (a: Act) => {
@@ -209,11 +210,11 @@ export default function App() {
           {sid && st.view === 'context' && page && (
             <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} />
           )}
-          {sid && st.view === 'read' && page && <PageCanvas sid={sid} page={page} selected={st.selected} onSelect={select} />}
+          {sid && st.view === 'read' && page && <PageCanvas sid={sid} page={page} hues={hues} selected={st.selected} onSelect={select} />}
           {sid && st.view === 'read' && strip && <PageStrip strip={strip} index={index} labels={!!info?.flashback_labels} onJump={goto} />}
         </main>
       </div>
-      <Inspector page={page} error={loaded.error ?? state.error} ledgerOn={st.ledgerOn} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} />
+      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={st.ledgerOn} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} />
       <SettingsSheet
         open={settingsOpen}
         status={status.data}

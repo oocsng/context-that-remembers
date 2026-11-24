@@ -42,14 +42,15 @@
 
   /* bubble hues, one per speaker (logic.ts lineHues). Okabe-Ito order, lightness varies too so they hold apart without colour vision. --on-hue: text on a filled hue */
   --h0: light-dark(oklch(.52 .17 255), oklch(.72 .15 255));
-  --h1: light-dark(oklch(.58 .17 55), oklch(.78 .15 55));
+  --h1: light-dark(oklch(.57 .17 55), oklch(.78 .15 55));
   --h2: light-dark(oklch(.52 .12 170), oklch(.75 .13 170));
   --h3: light-dark(oklch(.55 .20 28), oklch(.72 .17 28));
   --h4: light-dark(oklch(.50 .19 305), oklch(.72 .15 305));
-  --h5: light-dark(oklch(.56 .13 100), oklch(.84 .14 100));
-  --h6: light-dark(oklch(.55 .12 220), oklch(.80 .10 220));
+  --h5: light-dark(oklch(.55 .13 100), oklch(.84 .14 100));
+  --h6: light-dark(oklch(.54 .12 220), oklch(.80 .10 220));
   --h7: light-dark(oklch(.55 .19 350), oklch(.75 .15 350));
   --on-hue: light-dark(#fff, #1a1a1c);
+  --halo: light-dark(rgba(255, 255, 255, .9), rgba(0, 0, 0, .8));
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* things that move between two places on screen */

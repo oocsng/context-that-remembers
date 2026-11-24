@@ -55,6 +55,7 @@ class SeriesOut(BaseModel):
     translatable: bool
     flashback_labels: bool
     address_gold: bool
+    speakers: list[str]
 
 
 class SettingsIO(BaseModel):

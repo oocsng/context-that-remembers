@@ -21,6 +21,7 @@ class Series:
     translatable: bool
     flashback_labels: bool
     address_gold: bool
+    speakers: tuple[str, ...]  # speaker ids of the annotation, sorted: the client colours bubbles from this list
 
 
 def build_registry(out_root: Path) -> dict[str, Series]:
@@ -40,7 +41,8 @@ def build_registry(out_root: Path) -> dict[str, Series]:
                 path=path, pages=len(pages),
                 translatable=any(b.get("speaker") for p in pages for b in p["bubbles"]),
                 flashback_labels=any(p.get("is_flashback_truth") is True for p in pages),
-                address_gold=group == "OpenMantra" and sid in verified))
+                address_gold=group == "OpenMantra" and sid in verified,
+                speakers=tuple(sorted({b["speaker"] for p in pages for b in p["bubbles"] if b.get("speaker")}))))
         # shortcut: stable sort keeps source order (OpenMantra gold order, Manga109 sorted ids) inside the translatable split
         group_series.sort(key=lambda s: not s.translatable)
         reg.update((s.id, s) for s in group_series)

@@ -55,33 +55,18 @@ export const sceneLabel = (scene: NonNullable<Scene>) =>
 
 export const HUES = 8 // palette size, --h0 .. --h7 in tokens.css
 
-const hash = (s: string) => {
-  let h = 2166136261 // FNV-1a
-  for (const c of s) h = Math.imul(h ^ c.codePointAt(0)!, 16777619)
-  return h >>> 0
-}
-
 /**
- * Hue index (0..HUES-1) per bubble id, by speaker (by address pair when the series has no speaker labels).
- * A speaker's preferred hue comes from its id alone, so it is the same on every page and every run; only when two
- * speakers of one page prefer the same hue does the later one (reading order) take the next free one.
- * Narration (the 'narrator' speaker of Manga109 included) and lines without a key are absent: they keep the neutral look.
+ * Hue index (0..HUES-1) per bubble id, by speaker. The series' speaker ids, sorted, take hues 0, 1, 2 ... (wrapping after
+ * HUES), so a speaker has the same hue on every page; a speaker the list lacks is sorted in with the rest.
+ * Narration (the 'narrator' speaker of Manga109 included) and lines without a speaker are absent: they keep the neutral look.
  */
-export function lineHues(lines: Line[] | null | undefined): Map<string, number> {
+export function lineHues(lines: Line[] | null | undefined, speakers: readonly string[] = []): Map<string, number> {
+  const ids = [...new Set([...speakers, ...(lines ?? []).map((l) => l.speaker)])].filter((s): s is string => !!s && s !== 'narrator').sort()
+  const hue = new Map(ids.map((s, i) => [s, i % HUES]))
   const out = new Map<string, number>()
-  const byKey = new Map<string, number>()
-  const used = new Set<number>()
-  for (const l of [...(lines ?? [])].sort((a, b) => a.n - b.n)) {
-    const key = l.narration || l.speaker === 'narrator' ? null : l.speaker ?? l.pair?.join('|') ?? null
-    if (!key) continue
-    let h = byKey.get(key)
-    if (h === undefined) {
-      h = hash(key) % HUES
-      for (let i = 0; i < HUES && used.has(h); i++) h = (h + 1) % HUES
-      byKey.set(key, h)
-      used.add(h)
-    }
-    out.set(l.bubble_id, h)
+  for (const l of lines ?? []) {
+    const h = l.narration || !l.speaker ? undefined : hue.get(l.speaker)
+    if (h !== undefined) out.set(l.bubble_id, h)
   }
   return out
 }

@@ -427,6 +427,8 @@ export interface components {
             flashback_labels: boolean;
             /** Address Gold */
             address_gold: boolean;
+            /** Speakers */
+            speakers: string[];
         };
         /** SeriesStateOut */
         SeriesStateOut: {
