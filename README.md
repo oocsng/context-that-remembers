@@ -234,7 +234,7 @@ Tham khảo repository về manga-ocr: https://github.com/kha-white/manga-ocr/tr
 
 ## MVP Prototype (Plan C): pipeline 4 tầng quản lý ngữ cảnh
 
-**Streamlit simulation** theo `docs/ke_hoach_tong_the_CSC10014.md` (Plan C):
+**Bản demo web** theo `docs/ke_hoach_tong_the_CSC10014.md` (Plan C):
 Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng → Tier 4 FIFO/tóm
 tắt → dịch → guardrails, chạy offline không cần mạng trên 9 trang Manga109 có
 sẵn trong `dataset/`.
@@ -244,8 +244,9 @@ sẵn trong `dataset/`.
 ```bash
 pip install -r requirements.txt
 
-# 1) UI demo: dịch bằng mô hình thật (Remote API hoặc Local), cần cấu hình .env, xem bên dưới
-streamlit run src/app.py
+# 1) UI demo (mở trình duyệt ở 127.0.0.1:8000): dịch bằng mô hình thật (Remote API hoặc Local),
+#    khoá API của mô hình đặt trong .env, xem bên dưới
+python -m src.web          # sửa giao diện: cd web && npm install && npm run dev
 
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
 python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
@@ -261,10 +262,8 @@ Demo không còn chế độ offline hay bản dịch giả lập. Mọi dòng t
 ```bash
 cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_API_MODEL
                            # Local: chạy `python3 -m src.localai` (official docs/local_ai_guide.md)
-streamlit run src/app.py   # chọn mô hình ở thanh bên (Remote API hoặc Local model)
+python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặc Local)
 ```
-
-Trên Windows nếu lệnh `streamlit` không nhận: `py -m pip install -r requirements.txt` rồi `py -m streamlit run src/app.py`.
 
 1. Mục "Chọn chương" có 7 bộ: **OpenMantra — tojime_no_siora**, **OpenMantra — tencho_isoro** (đo xưng hô, có bảng nhân vật) và 5 bộ **Benchmark** của Manga109 (đo hồi tưởng).
 2. Bấm "▶ Chạy cả bộ" để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang). Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
@@ -304,7 +303,7 @@ Chi tiết (quality gate, LoRA tri thức xưng hô, thống kê chi phí):
 
 ```
 src/
-  app.py                # Streamlit UI: đọc truyện + inspect 4 tầng + C0/C1 + số liệu
+  web/                  # FastAPI + giao diện web (python -m src.web): đọc truyện + inspect 4 tầng + C0/C1 + số liệu
   chapter.py            # ChapterRunner: điều phối Tier 1->4 -> dịch -> guardrails
   cli.py                # chạy offline/toàn chapter, xuất results JSON (--mode offline|live|local)
   data_model.py         # dataclass dùng chung
