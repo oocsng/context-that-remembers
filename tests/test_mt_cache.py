@@ -81,7 +81,7 @@ def _blocked_translator(tmp_path, gate):
 
 
 class Interrupt(BaseException):
-    """Stands in for Streamlit's rerun/stop exception."""
+    """Stands in for the exception a stop request raises from tick."""
 
 
 def test_stop_mid_translation_writes_no_cache_file(chapter, tmp_path):

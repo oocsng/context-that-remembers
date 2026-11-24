@@ -52,7 +52,7 @@ cancel_token: contextvars.ContextVar[CancelToken | None] = contextvars.ContextVa
 def run_cancellable(fn, tick, poll_s: float = 0.25):
     """Run fn() in a worker thread, calling tick(elapsed_s) while it runs.
 
-    If tick raises (Streamlit interrupts the script at its next UI call when the user clicks Stop),
+    If tick raises (the web session raises Stopped from it when the user clicks Stop),
     the page's cache files are deleted and the exception propagates. The model request already in
     flight cannot be killed; its answer is dropped when it arrives.
     """

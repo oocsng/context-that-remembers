@@ -5,7 +5,7 @@
 > (81 bóng thoại) có sẵn trong repo.
 > **Ngày:** 26/10/2026 · **Người ghi:** trợ lý của nhóm Generation of Miracles
 > **Cách tái lập mọi số liệu trong tài liệu này:**
-> `python3 -m pytest tests/ -q` · `python3 -m src.cli` (xuất `results/mvp_offline_run.json`) · `streamlit run src/app.py`
+> `python3 -m pytest tests/ -q` · `python3 -m src.cli` (xuất `results/mvp_offline_run.json`) · `python -m src.web`
 
 ---
 
@@ -39,7 +39,7 @@ Tất cả các quyết định M2 đều có **bằng chứng trong code (file 
 | CoD Summarization trong Context-Informed Machine Translation of Manga (Lippmann et al., COLING 2025) | Nén lịch sử trang thành tóm tắt giàu thực thể | **Placeholder quy tắc trích xuất** thay LLM (mục 2.4); giữ nguyên tắc "chi tiết ngữ dụng nằm trong DRPG, không phụ thuộc tóm tắt" | M2 |
 | LLM API (DeepSeek / Gemini / Qwen — theo lộ trình chốt 12/10) | Sinh bản dịch | Adapter tương thích OpenAI trong `src/mt/translate_api.py`; **system prompt mở rộng** từ đặc tả sẵn (mục 2.5) | M2 |
 | Chuẩn đo: Kendall τ (reading order), P/R/F1 | Thước đo học thuật | Tự cài thuần Python (`src/tiers/t1_layout.py`, `src/metrics.py`) | M1 |
-| Streamlit | Khung UI mô phỏng | Dùng nguyên trạng, không đổi | M1 |
+| FastAPI + React | Khung UI mô phỏng | API mỏng `src/web/` và giao diện `web/`, không đổi pipeline | M1 |
 
 ---
 
@@ -161,7 +161,7 @@ Ba chỗ tinh chỉnh/ra quyết định khi cài:
 
 **Tier 4 (`src/tiers/t4_buffer.py`):**
 1. **k chưa chốt** — đúng quyết định của proposal: `k` là tham số constructor
-   (mặc định 12), chỉnh được bằng CLI `--k` và slider Streamlit; quét lưới giá trị
+   (mặc định 12), chỉnh được bằng CLI `--k` và ô trượt k trong Cài đặt của giao diện web; quét lưới giá trị
    thuộc Plan D. Với k = 12 trên 81 đơn vị nội dung: FIFO đầy và nén tóm tắt ở
    mọi trang từ MN109-03 trở đi (event `T4 EVICT n đơn vị…`).
 2. **Tệp tóm tắt = quy tắc trích xuất** (bullet giàu thực thể: nhân vật hoạt động
