@@ -168,9 +168,10 @@ describe('progressFraction', () => {
 })
 
 describe('oneRowWidth', () => {
-  it('is the window width at which the toolbar fits one row: its own 920 plus the panels that take room', () => {
+  it('is 920 plus the inspector and the sidebar column; the column counts whether open or collapsed', () => {
     expect(oneRowWidth(false, false)).toBe(920)
     expect(oneRowWidth(true, false)).toBe(1260)
+    expect(oneRowWidth(false, true)).toBe(1140)
     expect(oneRowWidth(true, true)).toBe(1480)
   })
 })

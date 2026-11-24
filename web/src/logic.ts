@@ -69,8 +69,11 @@ export const progressLabel = (job: { done: number; total: number; elapsed_s: num
 
 export const progressFraction = (job: { done: number; total: number }) => (job.total > 0 ? Math.min(1, job.done / job.total) : 0)
 
-/** window width from which the toolbar (job running, the widest case) fits one row; decided from the target layout so it never flips mid-slide */
-export const oneRowWidth = (inspector: boolean, sidebar: boolean) => 920 + (inspector ? 340 : 0) + (sidebar ? 220 : 0)
+/**
+ * Window width from which the toolbar (job running, the widest case) fits one row. `wide`: the sidebar is a column (>= 1200px).
+ * The column is counted open or collapsed alike, so collapsing it never changes the rows (the toolbar would be squeezed while it slides).
+ */
+export const oneRowWidth = (inspector: boolean, wide: boolean) => 920 + (inspector ? 340 : 0) + (wide ? 220 : 0)
 
 /** the pipeline makes two model calls per page (ledger run and no-ledger run) */
 export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`

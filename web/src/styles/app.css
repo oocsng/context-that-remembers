@@ -18,7 +18,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .app { --side-w: 220px; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); height: 100dvh; min-width: 1024px; transition: grid-template-columns 200ms var(--ease-in-out); }
 .app.no-inspector { grid-template-columns: var(--side-w) minmax(0, 1fr); }
 .app.side-off { --side-w: 0px; transition-duration: 160ms; }
-.main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; container-type: inline-size; }
+.main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; }
 .bar { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px; background: var(--bar); border-bottom: 1px solid var(--sep); }
 .bar .sp { flex: 1; }
 .icon-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--ink2); transition: transform 100ms ease-out; }

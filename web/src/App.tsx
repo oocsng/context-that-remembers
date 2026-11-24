@@ -52,7 +52,7 @@ export default function App() {
     }
   })
   const sidebarOpen = !wide && overlayOpen
-  const oneRow = useMedia(`(min-width: ${oneRowWidth(st.inspectorOpen, wide && !collapsed)}px)`)
+  const oneRow = useMedia(`(min-width: ${oneRowWidth(st.inspectorOpen, wide)}px)`)
   const [wasWide, setWasWide] = useState(wide)
   if (wide !== wasWide) {
     setWasWide(wide)
