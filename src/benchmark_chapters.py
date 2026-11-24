@@ -1,7 +1,7 @@
 """Dựng annotation theo từng bộ truyện từ dataset/Manga109/flashback_gold.json.
 
-Bộ benchmark vẫn đang được gán nhãn: chưa có vi_gold_trans hay người nói, nên mỗi chương
-chỉ có chữ Nhật, tọa độ và nhãn flashback. Đọc lại file mỗi lần để nhãn mới tự hiện ra.
+Bộ benchmark vẫn đang được gán nhãn: chưa có vi_gold_trans, nên mỗi chương có chữ Nhật,
+tọa độ, nhãn flashback và người nói/người nghe lấy từ Manga109Dialog (pronoun_ground_truth). Đọc lại file mỗi lần để nhãn mới tự hiện ra.
 """
 from __future__ import annotations
 
@@ -28,6 +28,8 @@ def _frames(book: str) -> dict[int, list[dict]]:
 
 
 def _page(p: dict, frames: list[dict]) -> dict:
+    def pgt(b: dict) -> dict:
+        return b.get("pronoun_ground_truth") or {}
     return {
         "page_id": p["page_id"], "source_title": p["book_title"],
         "image_file": p["image_file"], "image_size": p["image_size"],
@@ -36,7 +38,8 @@ def _page(p: dict, frames: list[dict]) -> dict:
         "bubbles": [{
             "bubble_id": b["bubble_id"], "reading_order_truth": b["reading_order"],
             "bbox": b["bbox"], "ja": b["ja_text"], "vi_gold": b["vi_gold_trans"],
-            "speaker": None, "addressee": None, "speaker_confidence": 0.0,
+            "speaker": pgt(b).get("speaker") or None, "addressee": pgt(b).get("listener") or None,
+            "speaker_confidence": 0.9 if pgt(b).get("speaker") else 0.0,
             # nhãn người gán (oracle, như người nói của OpenMantra): Tier 3 chưa tự phân biệt được dẫn chuyện
             "bubble_type": {True: "narration", False: "speech"}.get(b.get("is_narration")),
         } for b in p["bubbles"]],

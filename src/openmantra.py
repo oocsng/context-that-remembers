@@ -26,6 +26,9 @@ def to_chapter(pages: list[dict], book: str, speakers: str) -> dict:
                 "speaker": g["speaker"] if known else None,
                 "addressee": (g["listener"] or None) if known else None,
                 "speaker_confidence": 0.9 if known else 0.0}
+    def truth(p: dict):
+        times = {b["gold"]["time"] for b in p["bubbles"]}
+        return True if "flashback" in times else False if "present" in times else None
     series = [p for p in pages if p["book_title"] == book]
     table = json.loads(CHARACTERS.read_text(encoding="utf-8")).get(book, {})  # series without a table stay empty
     frames = {p["page_index"]: p.get("frame", []) for b in json.loads(SOURCE.read_text(encoding="utf-8"))
@@ -34,7 +37,7 @@ def to_chapter(pages: list[dict], book: str, speakers: str) -> dict:
             "entities": table.get("entities", []), "relations": table.get("relations", []), "glossary": {},
             "pages": [{"page_id": p["page_id"], "source_title": book, "image_file": p["image_file"],
                        "image_size": p["image_size"], "reading_direction": p["reading_direction"],
-                       "is_flashback_truth": None, "frames": frames.get(p["page_index"], []),
+                       "is_flashback_truth": truth(p), "frames": frames.get(p["page_index"], []),
                        "bubbles": [bubble(b) for b in p["bubbles"]]}
                       for p in series]}
 

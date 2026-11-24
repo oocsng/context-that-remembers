@@ -43,7 +43,6 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │
 ├── official docs/                         # Official project documents (PDF)
 │   ├── FINAL GROUP PROPOSAL.pdf           # Official 15-page project presentation slide deck
-│   ├── Co_che_hoat_dong_du_an.pdf         # Plain-language explainer of how the whole system works (Vietnamese)
 │   ├── Huong_dan_chay_app.pdf             # Vietnamese guide to running the app (remote and local model)
 │   ├── JapaneseVietnameseLinguisticSpecifics.pdf # Linguistic foundation survey (Yoshimoto 1988)
 │   ├── Deep research.pdf                  # In-depth technical report on manga grammar & Yakuwarigo
@@ -234,7 +233,7 @@ Tham khảo repository về manga-ocr: https://github.com/kha-white/manga-ocr/tr
 
 ## MVP Prototype (Plan C): pipeline 4 tầng quản lý ngữ cảnh
 
-**Streamlit simulation** theo `docs/ke_hoach_tong_the_CSC10014.md` (Plan C):
+**Bản demo web** theo `docs/ke_hoach_tong_the_CSC10014.md` (Plan C):
 Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng → Tier 4 FIFO/tóm
 tắt → dịch → guardrails, chạy offline không cần mạng trên 9 trang Manga109 có
 sẵn trong `dataset/`.
@@ -244,13 +243,14 @@ sẵn trong `dataset/`.
 ```bash
 pip install -r requirements.txt
 
-# 1) UI demo: dịch bằng mô hình thật (Remote API hoặc Local), cần cấu hình .env, xem bên dưới
-streamlit run src/app.py
+# 1) UI demo (mở trình duyệt ở 127.0.0.1:8000): dịch bằng mô hình thật (Remote API hoặc Local),
+#    khoá API của mô hình đặt trong .env, xem bên dưới
+python -m src.web          # sửa giao diện: cd web && npm install && npm run dev
 
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
 python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 
-# 3) Unit test 4 tầng + Local AI + cache + giao diện (189 test, không cần model/mạng)
+# 3) Unit test 4 tầng + Local AI + cache + đường dẫn web API (208 test pytest, không cần model/mạng; thêm 31 test vitest: `cd web && npm test`)
 python3 -m pytest tests/ -q
 ```
 
@@ -261,27 +261,23 @@ Demo không còn chế độ offline hay bản dịch giả lập. Mọi dòng t
 ```bash
 cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_API_MODEL
                            # Local: chạy `python3 -m src.localai` (official docs/local_ai_guide.md)
-streamlit run src/app.py   # chọn mô hình ở thanh bên (Remote API hoặc Local model)
+python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặc Local)
 ```
 
-Trên Windows nếu lệnh `streamlit` không nhận: `py -m pip install -r requirements.txt` rồi `py -m streamlit run src/app.py`.
-
-1. Mục "Chọn chương" có 7 bộ: **OpenMantra — tojime_no_siora**, **OpenMantra — tencho_isoro** (đo xưng hô, có bảng nhân vật) và 5 bộ **Benchmark** của Manga109 (đo hồi tưởng).
-2. Bấm "▶ Chạy cả bộ" để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang). Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
-3. Tick/bỏ tick **Xem kết quả CÓ ledger** để xem hai lần chạy; tab "C0 vs C1" xếp hai bản cạnh nhau.
-4. Tab "Số liệu": OpenMantra hiện độ chính xác địa chỉ/tự xưng, độ nhất quán và tên riêng của hai lần chạy (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra); Manga109 hiện precision/recall/F1 hồi tưởng.
+1. Thanh bên liệt kê các bộ truyện. Hai bộ OpenMantra dịch được: **tojime_no_siora**, **tencho_isoro** (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) cũng dịch được; các bộ còn lại chỉ xem. Nút ở đầu thanh công cụ đóng/mở thanh bên (nhớ lại lần sau). Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`; dấu **?** cạnh các mục giải thích ngắn từng thông số.
+2. Bấm "Dịch cả bộ" (góc dưới trái thanh bên, hoặc mũi tên cạnh "Dịch trang") để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang; có nút "Dừng" khi đang chạy). Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
+3. Trên tranh, mỗi bong bóng được tô màu theo người nói và gắn nhãn cặp xưng hô; cùng màu đó hiện ở danh sách lời thoại bên phải. Bật/tắt công tắc **Sổ xưng hô** để xem hai lần chạy (có sổ / không sổ); chế độ "So sánh" xếp hai bản cạnh nhau (C0 vs C1); "Ngữ cảnh" hiện Tier 1-4, đồ thị sổ và gói ngữ cảnh đưa vào lời nhắc.
+4. Chế độ "Số liệu": OpenMantra hiện độ chính xác địa chỉ/tự xưng, độ nhất quán và tên riêng của hai lần chạy (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra); Manga109 hiện precision/recall/F1 hồi tưởng.
 
 #### Khóa xưng hô, dịch lại và bộ nhớ đệm
 
-- **Bỏ khóa:** mỗi khóa xưng hô của người đọc có nút "Bỏ khóa" riêng ở thanh bên. Gỡ một khóa thì đôi nhân vật đó quay về cặp do sổ hoặc suy luận quyết định, các khóa khác giữ nguyên.
-- **Dịch lại trang này:** bỏ câu trả lời đã cache của trang đang xem và dịch mới hoàn toàn. Các trang phía sau bị cắt khỏi lịch sử (ngữ cảnh của chúng đã đổi) và dịch lại khi bấm tới. Nút chỉ bật sau khi trang đã được dịch.
-- **Dịch lại cả bộ:** như trên cho mọi trang của chương đang chọn, có hộp xác nhận ở thanh bên (≈ 2 lần gọi mô hình mỗi trang).
+- **Khoá và bỏ khoá:** chọn một dòng thoại rồi bấm "Khoá cặp…" để ép cặp xưng hô; mỗi khoá có nút "Bỏ khoá" riêng trong chế độ "Ngữ cảnh" (mục "Khoá của người đọc"). Gỡ một khóa thì đôi nhân vật đó quay về cặp do sổ hoặc suy luận quyết định, các khóa khác giữ nguyên.
+- **Dịch lại trang này** (menu cạnh "Dịch trang"): bỏ câu trả lời đã cache của trang đang xem và dịch mới hoàn toàn. Các trang phía sau bị cắt khỏi lịch sử (ngữ cảnh của chúng đã đổi) và dịch lại khi bấm tới. Mục chỉ bật sau khi trang đã được dịch. "Đọc lại từ trang đầu" xoá lịch sử đọc nhưng giữ cache.
+- **Dịch lại cả bộ…:** như trên cho mọi trang của bộ đang chọn, có hộp xác nhận (≈ 2 lần gọi mô hình mỗi trang).
 - **Bản cũ không bị xóa.** Mọi tệp cache của các trang dịch lại được chuyển vào `results/cache_backup/<ngày-giờ>/`, mỗi lần bấm một thư mục, không ghi đè bản sao lưu đã có. Muốn lấy lại thì chép các tệp đó về `results/cache/`.
 - **Dịch mới thật sự.** Trang dịch lại dùng nhiệt độ lấy mẫu ngẫu nhiên 0,5 đến 0,9 (các trang khác 0,3), để cùng một lời nhắc không trả lại bản y hệt. Việc này áp dụng cả khi tắt cache.
 - **Tên tệp cache** là `<mã trang>__<băm>.json`, nên tìm lại được mọi bản của một trang. Tệp cache cũ chỉ có `<băm>.json` vẫn được dùng nhưng không tìm ra theo trang (không được sao lưu khi dịch lại theo trang).
 - **Đổi `.env`** (địa chỉ, khóa hoặc tên mô hình) thì ứng dụng tự dựng lại translator ở lần chạy kế tiếp, không cần khởi động lại.
-
-Giải thích đầy đủ cơ chế, từ ngữ cảnh 4 tầng đến cache, nằm trong **`official docs/Co_che_hoat_dong_du_an.pdf`**.
 
 Giới hạn cần nêu khi báo cáo: người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 chưa có người nói nên không đo xưng hô.
 
@@ -304,7 +300,7 @@ Chi tiết (quality gate, LoRA tri thức xưng hô, thống kê chi phí):
 
 ```
 src/
-  app.py                # Streamlit UI: đọc truyện + inspect 4 tầng + C0/C1 + số liệu
+  web/                  # FastAPI + giao diện web (python -m src.web): đọc truyện + inspect 4 tầng + C0/C1 + số liệu
   chapter.py            # ChapterRunner: điều phối Tier 1->4 -> dịch -> guardrails
   cli.py                # chạy offline/toàn chapter, xuất results JSON (--mode offline|live|local)
   data_model.py         # dataclass dùng chung
@@ -329,7 +325,7 @@ dataset/
   Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
   openmantra/           # ảnh + annotation OpenMantra, address_gold.json, address_names.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
-tests/                  # 189 test (chạy không cần model hay mạng)
+tests/                  # 208 test pytest (chạy không cần model hay mạng); web/src/*.test.ts: 31 test vitest
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
   cache/                #   câu trả lời của mô hình, tên tệp <mã trang>__<băm>.json (git bỏ qua)
   cache_backup/<giờ>/   #   câu trả lời cũ bị thay khi bấm "Dịch lại" (git bỏ qua)

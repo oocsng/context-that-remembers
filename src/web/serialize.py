@@ -1,0 +1,320 @@
+"""JSON views of the session for the API. Read-only: they only touch published runners, which no thread mutates."""
+from __future__ import annotations
+
+import functools
+import json
+from dataclasses import asdict
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from scripts.score_address import score as score_address
+from src.data_model import is_narration
+from src.metrics import summarize_run
+from src.openmantra import GOLD as OPENMANTRA_GOLD, NAMES as OPENMANTRA_NAMES
+from src.page_image import open_page_image
+from src.tiers.t1_layout import compute_reading_order
+from src.web.series import IMG_DIR
+
+Scene = Literal["present", "flashback", "return"]
+Source = Literal["locked", "ledger", "inferred", "neutral"]
+
+# Ported from the former Streamlit app: the four steps of Algorithm 2B.
+SOURCE_KINDS = ("locked", "ledger", "inferred", "neutral")
+
+
+def source_kind(source: str | None) -> str | None:
+    """Source in a decision/DRPG edge -> one of the four steps of Algorithm 2B (seed, observed = ledger)."""
+    if not source or source == "none":
+        return None
+    if source in SOURCE_KINDS:
+        return source
+    if "lock" in source:
+        return "locked"
+    if "infer" in source:
+        return "inferred"
+    return "ledger"
+
+
+# Ported from the former Streamlit app: label and getter of each address metric, in display order.
+ADDRESS_METRICS = (
+    ("Địa chỉ đúng — tất cả", lambda sc: sc["address_accuracy"]["all"]),
+    ("Địa chỉ đúng — cần ngữ cảnh", lambda sc: sc["address_accuracy"]["needs_context"]),
+    ("Địa chỉ đúng — không cần ngữ cảnh", lambda sc: sc["address_accuracy"]["no_context"]),
+    ("Tự xưng đúng — tất cả", lambda sc: sc["self_accuracy"]["all"]),
+    ("Nhất quán theo cặp người nói→người nghe", lambda sc: sc["consistency"]),
+    ("Giữ đúng tên riêng", lambda sc: sc["names_kept"]))
+
+
+class SeriesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    title: str
+    group: str
+    pages: int
+    translatable: bool
+    flashback_labels: bool
+    address_gold: bool
+    speakers: list[str]
+
+
+class SettingsIO(BaseModel):
+    model: Literal["live", "local"]
+    cache: bool
+    theta: float = Field(ge=0.5, le=0.9)
+    k: int = Field(ge=4, le=40)
+    grace: int = Field(ge=1, le=4)
+    timeline_gate: bool
+
+
+class JobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    series_id: str
+    kind: str
+    state: str
+    done: int
+    total: int
+    page_id: str | None
+    elapsed_s: float
+    error: str | None
+
+
+class StatusOut(BaseModel):
+    settings: SettingsIO
+    model_error: str | None
+    cache_calls: int | None
+    cache_hits: int | None
+
+
+class StripItem(BaseModel):
+    page_id: str
+    translated: bool
+    scene: Scene | None
+    truth: bool | None
+
+
+class LockOut(BaseModel):
+    speaker: str
+    addressee: str
+    speaker_name: str
+    addressee_name: str
+    self_term: str
+    target_term: str
+    scope: str
+
+
+class SeriesStateOut(BaseModel):
+    id: str
+    strip: list[StripItem]
+    translated: int
+    locks: list[LockOut]
+
+
+class BubbleOut(BaseModel):
+    id: str
+    n: int  # Tier 1 reading position, 1-based
+    x: int
+    y: int
+    w: int
+    h: int
+    ja: str
+
+
+class LineOut(BaseModel):
+    bubble_id: str
+    n: int
+    ja: str
+    speaker: str | None
+    speaker_name: str | None
+    addressee: str | None
+    addressee_name: str | None
+    narration: bool
+    pair: list[str] | None
+    source: Source | None
+    needs_review: bool
+    vi: str
+    vi_base: str
+    missing: bool
+    tokens: list[str]
+    warnings: list[str]
+
+
+class EdgeOut(BaseModel):
+    speaker_name: str
+    addressee_name: str
+    self_term: str | None
+    target_term: str | None
+    source: str
+    flashback: bool
+
+
+class TiersOut(BaseModel):
+    tau: float
+    order: list[int]  # order[i] = index in the page's bubbles of reading position i
+    speakers: list[dict]
+    active: list[EdgeOut]
+    frozen: list[EdgeOut]
+    gutter: dict | None
+    score: dict | None
+    stack_depth: int
+    relation_lines: list[str]
+    entities: list[dict]
+    events: list[str]
+    k: int
+    fill: int
+    summary: str
+    prompt: str
+
+
+class PageOut(BaseModel):
+    page_id: str
+    index: int  # 0-based
+    total: int
+    image_file: str
+    width: int
+    height: int
+    scene: Scene | None
+    truth: bool | None
+    bubbles: list[BubbleOut]
+    lines: list[LineOut] | None
+    tiers: TiersOut | None
+    prefetched: str | None
+
+
+class MetricsOut(BaseModel):
+    pages_done: int
+    pages_total: int
+    address: dict | None
+    flashback: dict | None
+
+
+def _name(runner, node_id):
+    """Vietnamese name from the ledger, else the raw id (Manga109 has no character table)."""
+    nodes = runner.drpg.nodes if runner else {}
+    return nodes[node_id].name_vi if node_id in nodes else node_id
+
+
+_sizes: dict[tuple[str, str], tuple[int, int]] = {}
+
+
+def _size(sid, page) -> tuple[int, int]:
+    key = (sid, page.page_id)
+    if key not in _sizes:
+        try:
+            _sizes[key] = open_page_image(IMG_DIR, page).size
+        except FileNotFoundError:
+            _sizes[key] = (max((b.x + b.w for b in page.bubbles), default=0),
+                           max((b.y + b.h for b in page.bubbles), default=0))
+    return _sizes[key]
+
+
+def _edge(runner, e) -> EdgeOut:
+    return EdgeOut(speaker_name=_name(runner, e["speaker"]), addressee_name=_name(runner, e["addressee"]),
+                   self_term=e["self"], target_term=e["target"], source=source_kind(e["source"]) or "ledger",
+                   flashback=e["time_scope"] == "flashback")
+
+
+def page_out(session, sid, pid) -> PageOut:
+    series = session.registry[sid]
+    by_id = {p.page_id: p for p in session.pages(sid)}
+    page = by_id[pid]  # KeyError for an unknown page
+    pub = session.runners(sid)
+    runner, base = pub if pub else (None, None)
+    res = runner.results.get(pid) if runner else None
+    order = res.order if res else compute_reading_order(page)
+    n = {bid: i + 1 for i, bid in enumerate(order)}
+    width, height = _size(sid, page)
+    index = list(by_id).index(pid)
+    out = dict(page_id=pid, index=index, total=len(by_id), image_file=page.image_file, width=width, height=height,
+               scene=res.scene_label if res else None,
+               truth=page.is_flashback_truth if series.flashback_labels else None,
+               bubbles=[BubbleOut(id=b.bubble_id, n=n[b.bubble_id], x=b.x, y=b.y, w=b.w, h=b.h, ja=b.text_ja)
+                        for b in page.bubbles],
+               lines=None, tiers=None, prefetched=None)
+    if not res:
+        return PageOut(**out)
+
+    bubble = {b.bubble_id: b for b in page.bubbles}
+    decisions = {d.bubble_id: d for d in res.decisions}
+    assign = {a.bubble_id: a for a in res.speakers}
+    guard = {g.bubble_id: g for g in res.guardrails}
+    trans = {t.bubble_id: t for t in res.translations}
+    base_trans = {t.bubble_id: t for t in base.results[pid].translations}
+    lines = []
+    for bid in order:
+        b, a, d, t, g, bt = bubble[bid], assign.get(bid), decisions.get(bid), trans.get(bid), guard.get(bid), base_trans.get(bid)
+        lines.append(LineOut(
+            bubble_id=bid, n=n[bid], ja=b.text_ja,
+            speaker=a and a.speaker, speaker_name=_name(runner, a and a.speaker),
+            addressee=a and a.addressee, addressee_name=_name(runner, a and a.addressee),
+            narration=is_narration(b), pair=list(d.pair) if d and d.pair else None,
+            source=source_kind(d.source) if d else None, needs_review=bool(t and t.needs_review),
+            vi=t.vi_c1 if t else "", vi_base=bt.vi_c1 if bt else "", missing=bool(t and t.source == "missing"),
+            tokens=res.pronoun_tokens.get(bid, []), warnings=g.warnings if g else []))
+
+    view = runner.drpg.ledger_view()
+    pack = res.context_pack
+    out["lines"] = lines
+    nxt = runner.sequence[index + 1] if index + 1 < len(runner.sequence) else None
+    out["prefetched"] = nxt if nxt in runner.prefetch_cache else None  # pure read: never calls prefetch()
+    out["tiers"] = TiersOut(
+        tau=res.tau, order=[list(bubble).index(bid) for bid in order],
+        speakers=[dict(bubble_id=a.bubble_id, speaker=a.speaker, speaker_name=_name(runner, a.speaker),
+                       addressee=a.addressee, addressee_name=_name(runner, a.addressee), source=a.source,
+                       confidence=a.confidence, yakuwarigo=a.yakuwarigo_hints) for a in res.speakers],
+        active=[_edge(runner, e) for e in view["active"]],
+        frozen=[_edge(runner, e) for e in view["frozen_present"]],
+        gutter=asdict(res.gutter) if res.gutter else None,
+        score=asdict(res.flashback_score) if res.flashback_score else None,
+        stack_depth=len(runner.drpg.context_stack), relation_lines=pack.relation_lines if pack else [],
+        entities=[dict(id=i, name=n_.name_vi, provisional=n_.provisional) for i, n_ in runner.drpg.nodes.items()],
+        events=res.events, k=runner.k, fill=len(runner.tier4.buffer), summary=runner.tier4.summary,
+        prompt=pack.render_prompt_block() if pack else "")
+    return PageOut(**out)
+
+
+def series_state_out(session, sid) -> SeriesStateOut:
+    series, pub = session.registry[sid], session.runners(sid)
+    runner = pub[0] if pub else None
+    # from the snapshot already in hand: a job may publish a page between two reads of the session
+    done = {p.page_id for p in session.pages(sid) if runner and p.page_id in runner.results}
+    strip = [StripItem(page_id=p.page_id, translated=p.page_id in done,
+                       scene=runner.results[p.page_id].scene_label if p.page_id in done else None,
+                       truth=p.is_flashback_truth if series.flashback_labels else None)
+             for p in session.pages(sid)]
+    locks = [LockOut(speaker=s, addressee=a, speaker_name=_name(runner, s), addressee_name=_name(runner, a),
+                     self_term=self_p, target_term=target_p, scope=scope)
+             for (s, a, scope), (self_p, target_p) in session.locks(sid).items()]
+    return SeriesStateOut(id=sid, strip=strip, translated=len(done), locks=locks)
+
+
+@functools.cache
+def _gold():
+    return json.loads(OPENMANTRA_GOLD.read_text(encoding="utf-8")), json.loads(OPENMANTRA_NAMES.read_text(encoding="utf-8"))
+
+
+def metrics_out(session, sid) -> MetricsOut:
+    series, pub = session.registry[sid], session.runners(sid)
+    done = [p for p in session.pages(sid) if pub and p.page_id in pub[0].results]  # same snapshot as `pub`
+    address = flashback = None
+    if series.address_gold and done:
+        scores = []
+        for rn in pub:  # ledger run, then the no-ledger run
+            out = {t.bubble_id: t.vi_c1 for r in rn.results.values() for t in r.translations}
+            scores.append(score_address(out, *_gold()))
+        rate = lambda r: {"accuracy": r["accuracy"], "n": r["n"]} if r.get("n") else None  # noqa: E731
+        address = {"rows_scored": scores[0]["rows_scored"],
+                   "metrics": [{"label": label, "with": rate(get(scores[0])), "without": rate(get(scores[1]))}
+                               for label, get in ADDRESS_METRICS]}
+    if series.flashback_labels and done:
+        s = summarize_run(pub[0], {})
+        fb, kt, lat = s["flashback_detection"], s["kendall_tau"], s["latency_ms"]["total_ms"]
+        flashback = {**fb, "tau_mean": kt["mean_ours"], "tau_naive": kt["mean_naive_baseline"],
+                     "p50_ms": lat["p50"], "p95_ms": lat["p95"]}
+    return MetricsOut(pages_done=len(done), pages_total=series.pages, address=address, flashback=flashback)
+
+
+def status_out(session) -> StatusOut:
+    calls, hits = session.cache_counts() or (None, None)
+    return StatusOut(settings=SettingsIO(**asdict(session.settings)), model_error=session.model_error(),
+                     cache_calls=calls, cache_hits=hits)

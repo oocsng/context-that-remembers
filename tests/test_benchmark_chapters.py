@@ -33,3 +33,36 @@ def test_narration_labels_reach_tier3_so_flashbacks_are_detected(tmp_path):
         runner.process_page(pid)
     assert any(b.bubble_type == "narration" for p in runner.pages for b in p.bubbles)
     assert flashback_prf(runner, runner.results)["tp"] > 0  # was 0 while is_narration was dropped
+
+
+def test_manga109_dialog_speakers_reach_the_chapter(tmp_path):
+    gt = json.loads(GT.read_text(encoding="utf-8"))
+    want = {(p["page_id"], b["bubble_id"]): b["pronoun_ground_truth"]["speaker"] for p in gt for b in p["bubbles"]
+            if (b.get("pronoun_ground_truth") or {}).get("speaker")}
+    got = {}
+    for path in export_series(GT, tmp_path).values():
+        for p in json.loads(path.read_text(encoding="utf-8"))["pages"]:
+            for b in p["bubbles"]:
+                if b["speaker"]:
+                    got[(p["page_id"], b["bubble_id"])] = b["speaker"]
+                    assert b["speaker_confidence"] == 0.9
+    assert got == want and len(got) == 3049
+
+
+def test_speakers_do_not_change_flashback_detection(tmp_path):
+    from src.metrics import flashback_prf
+    from src.mt.translate_mock import MockTranslator
+    for book, path in export_series(GT, tmp_path).items():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for p in data["pages"]:
+            for b in p["bubbles"]:
+                b["speaker"], b["addressee"], b["speaker_confidence"] = None, None, 0.0
+        bare = tmp_path / f"{book}_bare.json"
+        bare.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        scores = []
+        for ann in (path, bare):
+            r = ChapterRunner(ann, ROOT / "dataset", translator=MockTranslator())
+            for pid in r.sequence:
+                r.process_page(pid)
+            scores.append({k: flashback_prf(r, r.results)[k] for k in ("tp", "fp", "fn")})
+        assert scores[0] == scores[1], book
