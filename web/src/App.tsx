@@ -11,16 +11,20 @@ import { Sidebar } from './components/Sidebar'
 import { Toolbar, type View } from './components/Toolbar'
 import { TranslateButton, type Act } from './components/TranslateButton'
 import { api, unwrap, useApi } from './api'
-import { inReadingOrder, keyAction, stepLine } from './logic'
+import { inReadingOrder, keyAction, oneRowWidth, stepLine } from './logic'
 import type { components } from './schema'
 import { useJob } from './useJob'
 
 const WIDE = '(min-width: 1200px)' // above it the sidebar is a column that collapses; below, an overlay
-const onWide = (cb: () => void) => {
-  const m = matchMedia(WIDE)
-  m.addEventListener('change', cb)
-  return () => m.removeEventListener('change', cb)
-}
+const useMedia = (query: string) =>
+  useSyncExternalStore(
+    (cb) => {
+      const m = matchMedia(query)
+      m.addEventListener('change', cb)
+      return () => m.removeEventListener('change', cb)
+    },
+    () => matchMedia(query).matches,
+  )
 
 export interface AppState {
   seriesId: string | null
@@ -38,10 +42,17 @@ export default function App() {
   const [st, setSt] = useState<AppState>({
     seriesId: null, pageIndex: new Map(), selected: null, view: 'read', ledgerOn: true, inspectorOpen: true,
   })
-  const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches)
+  const wide = useMedia(WIDE)
   const [overlayOpen, setSidebarOpen] = useState(false) // overlay mode only
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'off') // column mode only
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('sidebar') === 'off' // column mode only
+    } catch {
+      return false // storage blocked
+    }
+  })
   const sidebarOpen = !wide && overlayOpen
+  const oneRow = useMedia(`(min-width: ${oneRowWidth(st.inspectorOpen, wide && !collapsed)}px)`)
   const [wasWide, setWasWide] = useState(wide)
   if (wide !== wasWide) {
     setWasWide(wide)
@@ -137,7 +148,7 @@ export default function App() {
 
   const select = (id: string) => setSt((s) => ({ ...s, selected: id }))
   return (
-    <div className={'app' + (st.inspectorOpen ? '' : ' no-inspector') + (wide && collapsed ? ' side-off' : '')}>
+    <div className={'app' + (st.inspectorOpen ? '' : ' no-inspector') + (wide && collapsed ? ' side-off' : '') + (oneRow ? '' : ' two-row')}>
       <Sidebar
         series={series}
         status={status}
@@ -170,9 +181,11 @@ export default function App() {
           onInspector={() => setSt((s) => ({ ...s, inspectorOpen: !s.inspectorOpen }))}
           sidebarShown={wide ? !collapsed : sidebarOpen}
           onSidebar={() => {
-            if (!wide) return setSidebarOpen(true)
-            localStorage.setItem('sidebar', collapsed ? 'on' : 'off')
+            if (!wide) return setSidebarOpen(!sidebarOpen)
             setCollapsed(!collapsed)
+            try {
+              localStorage.setItem('sidebar', collapsed ? 'on' : 'off')
+            } catch {} // not remembered, still toggles
           }}
         >
           {sid && (

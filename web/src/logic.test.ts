@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { applyLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -164,5 +164,13 @@ describe('progressFraction', () => {
     expect(progressFraction({ done: 3, total: 12 })).toBe(0.25)
     expect(progressFraction({ done: 0, total: 0 })).toBe(0)
     expect(progressFraction({ done: 15, total: 12 })).toBe(1)
+  })
+})
+
+describe('oneRowWidth', () => {
+  it('is the window width at which the toolbar fits one row: its own 920 plus the panels that take room', () => {
+    expect(oneRowWidth(false, false)).toBe(920)
+    expect(oneRowWidth(true, false)).toBe(1260)
+    expect(oneRowWidth(true, true)).toBe(1480)
   })
 })

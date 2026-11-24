@@ -32,11 +32,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* toolbar */
 .tools { display: contents; }
-/* too narrow for one row (inspector open, or the translate controls added): controls drop to a second row */
-@container (max-width: 860px) {
-  .bar { flex-wrap: wrap; row-gap: 6px; padding-block: 8px; }
-  .tools { display: flex; align-items: center; gap: 10px; flex: 1 0 100%; order: 1; }
-}
+/* too narrow for one row: controls drop to a second row. App sets .two-row from the layout the window is going to have, so it never flips mid-slide */
+.two-row .bar { flex-wrap: wrap; row-gap: 6px; padding-block: 8px; }
+.two-row .tools { display: flex; align-items: center; gap: 10px; flex: 1 0 100%; order: 1; }
 .ttl { flex: 1; min-width: 0; line-height: 1.25; }
 .ttl h1 { margin: 0; font-size: var(--fs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ttl .sub { display: block; font-size: var(--fs-sm); color: var(--ink2); white-space: nowrap; }

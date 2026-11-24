@@ -69,6 +69,9 @@ export const progressLabel = (job: { done: number; total: number; elapsed_s: num
 
 export const progressFraction = (job: { done: number; total: number }) => (job.total > 0 ? Math.min(1, job.done / job.total) : 0)
 
+/** window width from which the toolbar (job running, the widest case) fits one row; decided from the target layout so it never flips mid-slide */
+export const oneRowWidth = (inspector: boolean, sidebar: boolean) => 920 + (inspector ? 340 : 0) + (sidebar ? 220 : 0)
+
 /** the pipeline makes two model calls per page (ledger run and no-ledger run) */
 export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`
 
