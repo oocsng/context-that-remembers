@@ -328,7 +328,7 @@ dataset/
   Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
   openmantra/           # ảnh + annotation OpenMantra, address_gold.json, address_names.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
-tests/                  # 189 test (chạy không cần model hay mạng)
+tests/                  # 208 test pytest (chạy không cần model hay mạng); web/src/*.test.ts: 21 test vitest
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
   cache/                #   câu trả lời của mô hình, tên tệp <mã trang>__<băm>.json (git bỏ qua)
   cache_backup/<giờ>/   #   câu trả lời cũ bị thay khi bấm "Dịch lại" (git bỏ qua)

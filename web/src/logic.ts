@@ -31,7 +31,7 @@ export function keyAction(
     case 'ArrowUp': return { kind: 'line', delta: -1 }
     case 'ArrowDown': return { kind: 'line', delta: 1 }
     // a focused button keeps its own Enter
-    case 'Enter': return t?.tagName === 'BUTTON' || t?.tagName === 'A' ? null : { kind: 'translate' }
+    case 'Enter': return t?.tagName === 'BUTTON' || t?.tagName === 'A' || t?.tagName === 'SUMMARY' ? null : { kind: 'translate' }
     default: return null
   }
 }

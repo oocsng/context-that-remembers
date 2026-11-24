@@ -15,9 +15,6 @@ interface Props {
   onLocked(): void
 }
 
-// commandfor / command are not in @types/react yet; spread keeps them out of the excess-property check
-const invoke = (target: string, command: string) => ({ commandfor: target, command })
-
 export function LockPopover({ sid, line, scene, translated, onLocked }: Props) {
   const id = 'lock-' + line.bubble_id
   const [draft, setDraft] = useState<Draft | null>(null) // null: untouched since it opened
@@ -42,7 +39,7 @@ export function LockPopover({ sid, line, scene, translated, onLocked }: Props) {
   }
   return (
     <>
-      <button className="btn-quiet" aria-haspopup="dialog" {...invoke(id, 'toggle-popover')}>Khoá cặp…</button>
+      <button className="btn-quiet" aria-haspopup="dialog" popoverTarget={id} popoverTargetAction="toggle">Khoá cặp…</button>
       <div
         id={id}
         className="lock"
@@ -69,7 +66,7 @@ export function LockPopover({ sid, line, scene, translated, onLocked }: Props) {
           </fieldset>
           {error && <p className="err" role="alert">{error}</p>}
           <div className="actions">
-            <button type="button" className="btn-quiet" {...invoke(id, 'hide-popover')}>Huỷ</button>
+            <button type="button" className="btn-quiet" popoverTarget={id} popoverTargetAction="hide">Huỷ</button>
             <button className="btn-primary" disabled={!filled}>{lockLabel(translated)}</button>
           </div>
         </form>

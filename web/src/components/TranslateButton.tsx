@@ -15,8 +15,6 @@ interface Props {
   onAction(a: Act): void
 }
 
-// commandfor / command are not in @types/react yet; spread keeps them out of the excess-property check
-const invoke = (target: string, command: string) => ({ commandfor: target, command })
 const ITEMS = '[role="menuitem"]'
 
 export function TranslateButton(p: Props) {
@@ -77,7 +75,8 @@ export function TranslateButton(p: Props) {
             aria-label="Thêm tuỳ chọn dịch"
             aria-haspopup="menu"
             aria-expanded={open}
-            {...invoke('translate-menu', 'toggle-popover')}
+            popoverTarget="translate-menu"
+            popoverTargetAction="toggle"
             onClick={(e) => { byKeyboard.current = e.detail === 0 }}
             onKeyDown={(e) => {
               if (e.key !== 'ArrowDown') return

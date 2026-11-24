@@ -275,7 +275,8 @@ def page_out(session, sid, pid) -> PageOut:
 def series_state_out(session, sid) -> SeriesStateOut:
     series, pub = session.registry[sid], session.runners(sid)
     runner = pub[0] if pub else None
-    done = set(session.translated(sid))
+    # from the snapshot already in hand: a job may publish a page between two reads of the session
+    done = {p.page_id for p in session.pages(sid) if runner and p.page_id in runner.results}
     strip = [StripItem(page_id=p.page_id, translated=p.page_id in done,
                        scene=runner.results[p.page_id].scene_label if p.page_id in done else None,
                        truth=p.is_flashback_truth if series.flashback_labels else None)
@@ -293,7 +294,7 @@ def _gold():
 
 def metrics_out(session, sid) -> MetricsOut:
     series, pub = session.registry[sid], session.runners(sid)
-    done = session.translated(sid)
+    done = [p for p in session.pages(sid) if pub and p.page_id in pub[0].results]  # same snapshot as `pub`
     address = flashback = None
     if series.address_gold and done:
         scores = []

@@ -38,6 +38,7 @@ describe('keyAction', () => {
 
   it('leaves Enter on a focused button to the button', () => {
     expect(keyAction(key('Enter', {}, { tagName: 'BUTTON' }), false)).toBeNull()
+    expect(keyAction(key('Enter', {}, { tagName: 'SUMMARY' }), false)).toBeNull() // a disclosure toggle, not a translate
     expect(keyAction(key('ArrowRight', {}, { tagName: 'BUTTON' }), false)).toEqual({ kind: 'page', delta: 1 })
   })
 })
