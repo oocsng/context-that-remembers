@@ -251,7 +251,7 @@ python -m src.web          # sửa giao diện: cd web && npm install && npm run
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
 python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 
-# 3) Unit test 4 tầng + Local AI + cache + giao diện (189 test, không cần model/mạng)
+# 3) Unit test 4 tầng + Local AI + cache + đường dẫn web API (208 test pytest, không cần model/mạng; thêm 21 test vitest: `cd web && npm test`)
 python3 -m pytest tests/ -q
 ```
 
@@ -265,16 +265,16 @@ cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_AP
 python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặc Local)
 ```
 
-1. Mục "Chọn chương" có 7 bộ: **OpenMantra — tojime_no_siora**, **OpenMantra — tencho_isoro** (đo xưng hô, có bảng nhân vật) và 5 bộ **Benchmark** của Manga109 (đo hồi tưởng).
-2. Bấm "▶ Chạy cả bộ" để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang). Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
-3. Tick/bỏ tick **Xem kết quả CÓ ledger** để xem hai lần chạy; tab "C0 vs C1" xếp hai bản cạnh nhau.
-4. Tab "Số liệu": OpenMantra hiện độ chính xác địa chỉ/tự xưng, độ nhất quán và tên riêng của hai lần chạy (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra); Manga109 hiện precision/recall/F1 hồi tưởng.
+1. Thanh bên liệt kê các bộ truyện. Hai bộ OpenMantra dịch được: **tojime_no_siora**, **tencho_isoro** (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) cũng dịch được; các bộ còn lại chỉ xem. Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`.
+2. Bấm mũi tên cạnh "Dịch trang" rồi chọn "Dịch cả bộ" để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang; có nút "Dừng" khi đang chạy). Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
+3. Bật/tắt công tắc **Sổ xưng hô** để xem hai lần chạy (có sổ / không sổ); chế độ "So sánh" xếp hai bản cạnh nhau (C0 vs C1); "Ngữ cảnh" hiện Tier 1-4, đồ thị sổ và gói ngữ cảnh đưa vào lời nhắc.
+4. Chế độ "Số liệu": OpenMantra hiện độ chính xác địa chỉ/tự xưng, độ nhất quán và tên riêng của hai lần chạy (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra); Manga109 hiện precision/recall/F1 hồi tưởng.
 
 #### Khóa xưng hô, dịch lại và bộ nhớ đệm
 
-- **Bỏ khóa:** mỗi khóa xưng hô của người đọc có nút "Bỏ khóa" riêng ở thanh bên. Gỡ một khóa thì đôi nhân vật đó quay về cặp do sổ hoặc suy luận quyết định, các khóa khác giữ nguyên.
-- **Dịch lại trang này:** bỏ câu trả lời đã cache của trang đang xem và dịch mới hoàn toàn. Các trang phía sau bị cắt khỏi lịch sử (ngữ cảnh của chúng đã đổi) và dịch lại khi bấm tới. Nút chỉ bật sau khi trang đã được dịch.
-- **Dịch lại cả bộ:** như trên cho mọi trang của chương đang chọn, có hộp xác nhận ở thanh bên (≈ 2 lần gọi mô hình mỗi trang).
+- **Khoá và bỏ khoá:** chọn một dòng thoại rồi bấm "Khoá cặp…" để ép cặp xưng hô; mỗi khoá có nút "Bỏ khoá" riêng trong chế độ "Ngữ cảnh" (mục "Khoá của người đọc"). Gỡ một khóa thì đôi nhân vật đó quay về cặp do sổ hoặc suy luận quyết định, các khóa khác giữ nguyên.
+- **Dịch lại trang này** (menu cạnh "Dịch trang"): bỏ câu trả lời đã cache của trang đang xem và dịch mới hoàn toàn. Các trang phía sau bị cắt khỏi lịch sử (ngữ cảnh của chúng đã đổi) và dịch lại khi bấm tới. Mục chỉ bật sau khi trang đã được dịch. "Đọc lại từ trang đầu" xoá lịch sử đọc nhưng giữ cache.
+- **Dịch lại cả bộ…:** như trên cho mọi trang của bộ đang chọn, có hộp xác nhận (≈ 2 lần gọi mô hình mỗi trang).
 - **Bản cũ không bị xóa.** Mọi tệp cache của các trang dịch lại được chuyển vào `results/cache_backup/<ngày-giờ>/`, mỗi lần bấm một thư mục, không ghi đè bản sao lưu đã có. Muốn lấy lại thì chép các tệp đó về `results/cache/`.
 - **Dịch mới thật sự.** Trang dịch lại dùng nhiệt độ lấy mẫu ngẫu nhiên 0,5 đến 0,9 (các trang khác 0,3), để cùng một lời nhắc không trả lại bản y hệt. Việc này áp dụng cả khi tắt cache.
 - **Tên tệp cache** là `<mã trang>__<băm>.json`, nên tìm lại được mọi bản của một trang. Tệp cache cũ chỉ có `<băm>.json` vẫn được dùng nhưng không tìm ra theo trang (không được sao lưu khi dịch lại theo trang).

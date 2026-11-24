@@ -19,7 +19,7 @@ from src.web.series import IMG_DIR
 Scene = Literal["present", "flashback", "return"]
 Source = Literal["locked", "ledger", "inferred", "neutral"]
 
-# Copied from src/app.py (deleted in Task 13): the four steps of Algorithm 2B.
+# Ported from the former Streamlit app: the four steps of Algorithm 2B.
 SOURCE_KINDS = ("locked", "ledger", "inferred", "neutral")
 
 
@@ -36,7 +36,7 @@ def source_kind(source: str | None) -> str | None:
     return "ledger"
 
 
-# Copied from src/app.py: label and getter of each address metric, in display order.
+# Ported from the former Streamlit app: label and getter of each address metric, in display order.
 ADDRESS_METRICS = (
     ("Địa chỉ đúng — tất cả", lambda sc: sc["address_accuracy"]["all"]),
     ("Địa chỉ đúng — cần ngữ cảnh", lambda sc: sc["address_accuracy"]["needs_context"]),

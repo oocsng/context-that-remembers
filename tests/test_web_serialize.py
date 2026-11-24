@@ -126,7 +126,7 @@ def test_metrics_for_address_and_flashback_series(session):
     m = metrics_out(session, TOJ)
     assert (m.pages_done, m.pages_total) == (2, 46)
     assert len(m.address["metrics"]) == 6 and m.flashback is None
-    # same numbers as scoring a direct ledger run and a direct no-ledger run (what src/app.py computes)
+    # same numbers as scoring a direct ledger run and a direct no-ledger run (what the former Streamlit app computed)
     gold, names = json.loads(GOLD.read_text(encoding="utf-8")), json.loads(NAMES.read_text(encoding="utf-8"))
     s = session.settings
     scores = []
