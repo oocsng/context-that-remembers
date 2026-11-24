@@ -11,6 +11,7 @@ export type JobOut = components['schemas']['JobOut']
 export function useJob(onError: (message: string) => void) {
   const [job, setJob] = useState<JobOut | null>(null)
   const [version, setVersion] = useState(0)
+  const fails = useRef(0) // consecutive failed polls
   const seen = useRef<string | null>(null) // null until the first read: that one is not a change
 
   // `force`: the caller just changed server state (a reset leaves the job as it was)
@@ -30,9 +31,18 @@ export function useJob(onError: (message: string) => void) {
   }, [get, apply])
   useEffect(() => {
     if (job?.state !== 'running') return
-    const t = setInterval(() => get().then((j) => apply(j, false), () => {}), 500)
+    const t = setInterval(() => get().then(
+      (j) => {
+        fails.current = 0
+        apply(j, false)
+      },
+      () => {
+        // the server died or the network dropped: without this the UI stays on "running" for good
+        if (++fails.current === 3) onError('Mất kết nối với máy chủ: không cập nhật được tiến độ dịch.')
+      },
+    ), 500)
     return () => clearInterval(t)
-  }, [job?.state, get, apply])
+  }, [job?.state, get, apply, onError])
 
   return { job, version, refresh: () => get().then((j) => apply(j, true)) }
 }

@@ -16,11 +16,12 @@ export type Action =
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA']
 
 export function keyAction(
-  e: { key: string; ctrlKey: boolean; metaKey: boolean; target: { tagName?: string; isContentEditable?: boolean } | null },
+  e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey?: boolean; shiftKey?: boolean; target: { tagName?: string; isContentEditable?: boolean } | null },
   dialogOpen: boolean,
 ): Action | null {
   const t = e.target
   if (t && (t.isContentEditable || TYPING.includes(t.tagName ?? ''))) return null
+  if (e.altKey || e.shiftKey) return null // Alt+arrows are the browser's back and forward
   const mod = e.ctrlKey || e.metaKey
   if (mod) return e.key === ',' ? { kind: 'settings' } : null
   if (dialogOpen) return null
@@ -45,6 +46,9 @@ export function stepLine(lines: { bubble_id: string }[], selected: string | null
 
 export const sourceLabel = (source: NonNullable<Line['source']>) =>
   ({ locked: 'Khoá', ledger: 'Theo sổ', inferred: 'Suy luận', neutral: 'Cần xem lại' })[source]
+
+/** Tier 2 speaker sources (annotation, heuristic) are not the four ledger sources */
+export const speakerSourceLabel = (source: string) => ({ annotation: 'Nhãn người gán', heuristic: 'Suy đoán' })[source] ?? source
 
 export const sceneLabel = (scene: NonNullable<Scene>) =>
   ({ present: 'Hiện tại', flashback: 'Hồi tưởng', return: 'Trở về hiện tại' })[scene]
@@ -81,7 +85,8 @@ export const compareStats = (lines: Line[]) => ({
 export interface Rate { accuracy: number; n: number }
 
 /** like Python's %+.Nf, but never "-0.0" */
-export const signed = (x: number, digits: number) => {
+export const signed = (x: number | null, digits: number) => {
+  if (x == null) return '—'
   const s = x.toFixed(digits)
   return Number(s) >= 0 ? '+' + s.replace('-', '') : s
 }

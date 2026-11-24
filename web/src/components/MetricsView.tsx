@@ -5,7 +5,7 @@ import { PageStrip } from './PageStrip'
 
 interface AddressRow { label: string; with: Rate | null; without: Rate | null }
 interface Address { rows_scored: number; metrics: AddressRow[] }
-interface Flashback { f1: number; precision: number; recall: number; tp: number; fp: number; fn: number; tau_mean: number; tau_naive: number; p50_ms: number; p95_ms: number }
+interface Flashback { f1: number; precision: number; recall: number; tp: number; fp: number; fn: number; tau_mean: number | null; tau_naive: number | null; p50_ms: number; p95_ms: number }
 
 const pct = (x: number) => `${(x * 100).toFixed(0)}%`
 
@@ -35,7 +35,7 @@ function Bars({ rows }: { rows: AddressRow[] }) {
     )
   }
   return (
-    <figure className="bars">
+    <figure className="bars" aria-hidden>
       <figcaption>
         <span className="key on">Có sổ</span>
         <span className="key off">Không sổ</span>
@@ -71,6 +71,7 @@ export function MetricsView({ sid, strip, version }: { sid: string; strip: compo
         bản dịch do mô hình thật tạo ra. Chi tiết: <code>official docs/mvp_finetune_log.md</code>.
       </p>
       {!d && <p className="empty">{q.error ?? 'Đang tải số liệu…'}</p>}
+      {d && q.error && <p className="err" role="alert">Không cập nhật được số liệu: {q.error}</p>}
       {d && !d.metrics.pages_done && <p className="empty">Chưa có trang nào được dịch trong phiên này.</p>}
       {d && !!d.metrics.pages_done && (
         <p className="empty">Đã xử lý {d.metrics.pages_done} / {d.metrics.pages_total} trang. Số liệu chỉ có giá trị cho cấu hình vừa chạy.</p>

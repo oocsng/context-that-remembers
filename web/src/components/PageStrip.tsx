@@ -17,6 +17,7 @@ export function PageStrip({ strip, index = -1, labels, onJump }: { strip: Item[]
     'aria-valuenow': index + 1,
     'aria-valuetext': `Trang ${index + 1} / ${strip.length}`,
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.button !== 0) return
       e.currentTarget.setPointerCapture(e.pointerId)
       onJump(at(e))
     },

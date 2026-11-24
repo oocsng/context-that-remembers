@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { applyLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -29,6 +29,13 @@ describe('keyAction', () => {
     expect(keyAction(key('Enter'), true)).toBeNull()
   })
 
+  it('leaves Alt and Shift chords to the browser', () => {
+    expect(keyAction(key('ArrowLeft', { altKey: true }), false)).toBeNull()
+    expect(keyAction(key('ArrowRight', { altKey: true }), false)).toBeNull()
+    expect(keyAction(key('ArrowUp', { shiftKey: true }), false)).toBeNull()
+    expect(keyAction(key('Enter', { shiftKey: true }), false)).toBeNull()
+  })
+
   it('leaves Enter on a focused button to the button', () => {
     expect(keyAction(key('Enter', {}, { tagName: 'BUTTON' }), false)).toBeNull()
     expect(keyAction(key('ArrowRight', {}, { tagName: 'BUTTON' }), false)).toEqual({ kind: 'page', delta: 1 })
@@ -54,6 +61,9 @@ describe('labels', () => {
     expect(sourceLabel('ledger')).toBe('Theo sổ')
     expect(sourceLabel('inferred')).toBe('Suy luận')
     expect(sourceLabel('neutral')).toBe('Cần xem lại')
+    expect(speakerSourceLabel('annotation')).toBe('Nhãn người gán')
+    expect(speakerSourceLabel('heuristic')).toBe('Suy đoán')
+    expect(speakerSourceLabel('other')).toBe('other')
     expect(sceneLabel('present')).toBe('Hiện tại')
     expect(sceneLabel('flashback')).toBe('Hồi tưởng')
     expect(sceneLabel('return')).toBe('Trở về hiện tại')
@@ -132,6 +142,7 @@ describe('metrics labels', () => {
     expect(signed(0.5, 3)).toBe('+0.500')
     expect(signed(-0.5, 3)).toBe('-0.500')
     expect(signed(-0.0004, 3)).toBe('+0.000')
+    expect(signed(null, 3)).toBe('—')
   })
 
   it('prints a rate as a percentage with n, or a dash when nothing was scored', () => {

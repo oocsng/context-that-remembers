@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { ledgerLayout } from '../logic'
 import type { components } from '../schema'
 
@@ -7,11 +8,12 @@ const SOURCES = ['locked', 'ledger', 'inferred', 'neutral']
 
 /** Directed ledger graph. The tables next to it carry the same edges as text. */
 export function LedgerGraph({ edges }: { edges: components['schemas']['EdgeOut'][] }) {
+  const title = useId()
   if (!edges.length) return <p className="empty">Sổ xưng hô trống</p>
   const { nodes, curves } = ledgerLayout(edges, W, H)
   return (
-    <svg className="graph" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="graph-title">
-      <title id="graph-title">Đồ thị sổ xưng hô: {nodes.length} nhân vật, {curves.length} mũi tên. Các bảng bên dưới có cùng nội dung.</title>
+    <svg className="graph" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={title}>
+      <title id={title}>Đồ thị sổ xưng hô: {nodes.length} nhân vật, {curves.length} mũi tên. Các bảng bên dưới có cùng nội dung.</title>
       <defs>
         {SOURCES.map((s) => (
           <marker key={s} id={'arrow-' + s} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">

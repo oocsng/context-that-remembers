@@ -25,7 +25,7 @@ interface Props {
 export function Toolbar(p: Props) {
   return (
     <header className="bar">
-      <button className="icon-btn only-narrow" aria-label="Mở thanh bên" title="Mở thanh bên" onClick={p.onSidebar}>
+      <button id="open-sidebar" className="icon-btn only-narrow" aria-label="Mở thanh bên" title="Mở thanh bên" onClick={p.onSidebar}>
         <PanelLeft size={16} strokeWidth={1.6} aria-hidden />
       </button>
       <button className="icon-btn" aria-label="Trang trước" title="Trang trước (←)" disabled={!p.total || p.index <= 0} onClick={() => p.onPage(-1)}>

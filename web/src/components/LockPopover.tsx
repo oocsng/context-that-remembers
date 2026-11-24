@@ -24,8 +24,10 @@ export function LockPopover({ sid, line, scene, translated, onLocked }: Props) {
   const [error, setError] = useState<string | null>(null)
   if (!line.speaker || !line.addressee) return null
   const d: Draft = draft ?? { self: line.pair?.[0] ?? '', target: line.pair?.[1] ?? '', scope: scene === 'flashback' ? 'flashback' : 'present' }
+  const filled = !!d.self.trim() && !!d.target.trim() // `required` lets whitespace through
   const set = (patch: Partial<Draft>) => setDraft({ ...d, ...patch })
   const submit = async (form: HTMLFormElement) => {
+    if (!filled) return
     setError(null)
     try {
       await unwrap(api.POST('/api/series/{sid}/locks', {
@@ -68,7 +70,7 @@ export function LockPopover({ sid, line, scene, translated, onLocked }: Props) {
           {error && <p className="err" role="alert">{error}</p>}
           <div className="actions">
             <button type="button" className="btn-quiet" {...invoke(id, 'hide-popover')}>Huỷ</button>
-            <button className="btn-primary">{lockLabel(translated)}</button>
+            <button className="btn-primary" disabled={!filled}>{lockLabel(translated)}</button>
           </div>
         </form>
       </div>

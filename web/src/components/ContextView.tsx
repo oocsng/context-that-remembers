@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { LedgerGraph } from './LedgerGraph'
 import { api, unwrap } from '../api'
-import { UNTRANSLATED, sourceLabel, unlockLabel } from '../logic'
+import { UNTRANSLATED, sourceLabel, speakerSourceLabel, unlockLabel } from '../logic'
 import type { components } from '../schema'
 
 type Page = components['schemas']['PageOut']
@@ -72,7 +72,8 @@ export function ContextView({ page, sid, locks, translated, onChanged }: Props) 
   return (
     <div className="pane ctx">
       <nav aria-label="Các tầng">
-        {TIERS.map((label, i) => <a key={label} href={'#tier-' + (i + 1)}>{label}</a>)}
+        {/* buttons, not #hash links: those rewrite the address bar */}
+        {TIERS.map((label, i) => <button key={label} onClick={() => document.getElementById('tier-' + (i + 1))?.scrollIntoView()}>{label}</button>)}
       </nav>
 
       <section id="tier-1" aria-labelledby="h-tier-1">
@@ -87,7 +88,7 @@ export function ContextView({ page, sid, locks, translated, onChanged }: Props) 
           {speakers.map((s) => (
             <tr key={s.bubble_id}>
               <td className="num">{n.get(s.bubble_id)}</td><td>{s.speaker_name ?? '—'}</td><td>{s.addressee_name ?? '—'}</td>
-              <td>{s.source}</td><td className="num">{typeof s.confidence === 'number' ? s.confidence.toFixed(2) : '—'}</td>
+              <td>{speakerSourceLabel(s.source)}</td><td className="num">{typeof s.confidence === 'number' ? s.confidence.toFixed(2) : '—'}</td>
               <td>{s.yakuwarigo.join(', ') || '—'}</td>
             </tr>
           ))}
@@ -109,8 +110,8 @@ export function ContextView({ page, sid, locks, translated, onChanged }: Props) 
           <>
             <h3>Bộ dò viền trang</h3>
             <dl className="kv num">
-              <dt>A, viền tối</dt><dd>{gutter.ring_dark_ratio}</dd>
-              <dt>C, rãnh giữa</dt><dd>{gutter.gutter_dark_ratio}</dd>
+              <dt>A, viền tối</dt><dd>{gutter.ring_dark_ratio.toFixed(2)}</dd>
+              <dt>C, rãnh giữa</dt><dd>{gutter.gutter_dark_ratio.toFixed(2)}</dd>
               <dt>Cờ đen</dt><dd>{onOff(gutter.black_gutter_flag)}</dd>
               <dt>Cue thời gian</dt><dd>{gutter.time_cues.join(', ') || 'không'}</dd>
               <dt>Cờ hồi tưởng</dt><dd>{onOff(gutter.flashback_flag)}</dd>

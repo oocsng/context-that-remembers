@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { CompareView } from './components/CompareView'
 import { ContextView } from './components/ContextView'
 import { Inspector } from './components/Inspector'
@@ -34,9 +35,14 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
     if (!sidebarOpen) return
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setSidebarOpen(false)
+    // a dialog or popover on top owns Escape
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('dialog[open], :popover-open') && setSidebarOpen(false)
     addEventListener('keydown', esc)
-    return () => removeEventListener('keydown', esc)
+    document.querySelector<HTMLElement>('.sidebar .row[aria-current="true"], .sidebar button')?.focus()
+    return () => {
+      removeEventListener('keydown', esc)
+      document.getElementById('open-sidebar')?.focus() // the sidebar is about to hide with focus inside it
+    }
   }, [sidebarOpen])
 
   const [notice, setNotice] = useState<string | null>(null) // a failed job or request, until the next action
@@ -57,7 +63,8 @@ export default function App() {
     () => (sid && pid ? unwrap(api.GET('/api/series/{sid}/pages/{pid}', { params: { path: { sid, pid } } })).then((page) => ({ sid, page })) : Promise.resolve(null)),
     [sid, pid, jobs.version],
   )
-  const page = loaded.data?.sid === sid && loaded.data.page.page_id === pid ? loaded.data.page : undefined
+  // while the next page loads the previous one stays (no unmount, no flash); a failed load drops it so the error shows
+  const page = loaded.data?.sid === sid && (loaded.data.page.page_id === pid || !loaded.error) ? loaded.data.page : undefined
 
   const running = jobs.job?.state === 'running'
   const pageTranslated = !!strip?.[index]?.translated
@@ -76,6 +83,12 @@ export default function App() {
     } catch (e) {
       setNotice((e as Error).message)
     }
+  }
+
+  const setView = (view: View) => {
+    const apply = () => setSt((s) => ({ ...s, view }))
+    if ('startViewTransition' in document) document.startViewTransition(() => flushSync(apply)) // crossfade where supported
+    else apply()
   }
 
   const goto = (i: number) => {
@@ -132,7 +145,7 @@ export default function App() {
           ledgerOn={st.ledgerOn}
           inspectorOpen={st.inspectorOpen}
           onPage={(d) => goto(index + d)}
-          onView={(view) => setSt((s) => ({ ...s, view }))}
+          onView={setView}
           onLedger={(ledgerOn) => setSt((s) => ({ ...s, ledgerOn }))}
           onInspector={() => setSt((s) => ({ ...s, inspectorOpen: !s.inspectorOpen }))}
           onSidebar={() => setSidebarOpen(true)}
@@ -156,9 +169,9 @@ export default function App() {
           {sid && st.view !== 'metrics' && !page && <p className="msg">{loaded.error ?? state.error ?? 'Đang tải trang…'}</p>}
           {sid && st.view === 'compare' && page && <CompareView page={page} />}
           {sid && st.view === 'context' && page && (
-            <ContextView page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} />
+            <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} />
           )}
-          {sid && st.view === 'read' && page && <PageCanvas key={sid + page.page_id} sid={sid} page={page} selected={st.selected} onSelect={select} />}
+          {sid && st.view === 'read' && page && <PageCanvas sid={sid} page={page} selected={st.selected} onSelect={select} />}
           {sid && st.view === 'read' && strip && <PageStrip strip={strip} index={index} labels={!!info?.flashback_labels} onJump={goto} />}
         </main>
       </div>

@@ -17,6 +17,13 @@ export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response
 export function useApi<T>(load: () => Promise<T>, deps: unknown[]): { data?: T; error?: string; reload(): void } {
   const [state, setState] = useState<{ data?: T; error?: string }>({})
   const [tick, setTick] = useState(0)
+  // an error belongs to the load that failed, not to the next one: clear it when a new load starts
+  const key = [...deps, tick].join('|')
+  const [seen, setSeen] = useState(key)
+  if (key !== seen) {
+    setSeen(key)
+    setState((s) => ({ ...s, error: undefined }))
+  }
   useEffect(() => {
     let live = true
     load().then(

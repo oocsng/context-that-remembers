@@ -40,6 +40,7 @@
   --d-rev: light-dark(#ff3b30, #ff453a);    --c-rev: light-dark(#c4161c, #ff6961);
   --d-fb: light-dark(#a2845e, #ac8e68);     --c-fb: light-dark(#7d5f39, #c9ab84);
 
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --page: none;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-ja: "Hiragino Sans", "Yu Gothic UI", sans-serif;
