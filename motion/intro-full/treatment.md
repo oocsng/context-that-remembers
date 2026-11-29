@@ -1,6 +1,6 @@
 # Treatment: the intro (motion/intro-full)
 
-The opening and closing with the ledger walkthrough set inside them, on one continuous Warm Luminance track (from 57.89 s).
+The opening and closing with the ledger walkthrough set inside them, on an original rock score (om-score, 121 bpm, Em): a hit on frame 0, the riff on the reader, a lighter groove under the ledger steps, half-time under the flashback, a riser into the !hit! on the numbers (59.64), the riff in octaves to the end card. Crashes, kicks and brass stabs sit on every measured motion onset (frame differences of the render) and every big OM.sfx landing, quantized to the sixteenth.
 
 | Time | Source | What |
 |---|---|---|

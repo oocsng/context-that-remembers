@@ -2,7 +2,7 @@
 
 | File | Use |
 |---|---|
-| `out/intro-full-v1.mp4` | Full film (71.7 s, 1920×1080) |
+| `out/intro-full-v2.mp4` | Full film (71.7 s, 1920×1080) |
 | `out/share/intro-full-v1.gif` | GIF (opening + end frame, 540 px, 15 fps): README header, chats |
 
 ## Post
