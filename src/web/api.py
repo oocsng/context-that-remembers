@@ -1,24 +1,29 @@
 """HTTP API of the web frontend: thin routes over one Session."""
 from __future__ import annotations
 
-import io
+import re
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Response
+import requests
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, model_validator
 
-from src.page_image import open_page_image
+from src.web import redraw_client, regions, uploads
 from src.web.serialize import (JobOut, MetricsOut, PageOut, SeriesOut, SeriesStateOut, SettingsIO, StatusOut,
                                metrics_out, page_out, series_state_out, status_out)
-from src.web.series import IMG_DIR, ROOT, build_registry
+from src.web.series import ROOT, build_registry
 from src.web.session import JobBusy, Session, Settings
 
 STATIC = Path(__file__).parent / "static"
-BUSY = "Đang có một lượt dịch chạy. Bấm Dừng trước."
+BUSY = "Đang có một tác vụ chạy. Bấm Dừng trước."
+NO_IMAGE = "Không có ảnh trang này."
+SIDECAR_FAILED = "OCR/vẽ lại gặp lỗi. Thử lại."
+LOCAL_ORIGIN = re.compile(r"https?://(127\.0\.0\.1|localhost)(:\d+)?")
 
 
 class TranslateIn(BaseModel):
@@ -30,6 +35,10 @@ class TranslateIn(BaseModel):
         if self.refresh == "page" and self.upto is None:  # Session would replay the whole series
             raise ValueError("refresh='page' cần upto")
         return self
+
+
+class PatchesIn(BaseModel):
+    ids: list[str]
 
 
 class LockIn(BaseModel):
@@ -47,7 +56,7 @@ class UnlockIn(BaseModel):
 
 
 def create_app(session: Session | None = None) -> FastAPI:
-    session = session or Session(build_registry(ROOT / "results/web_chapters"))
+    session = session or Session(build_registry(ROOT / "results/web_chapters", uploads.UPLOAD_DIR))
     app = FastAPI(title="Manga address demo")
 
     @app.exception_handler(JobBusy)
@@ -59,12 +68,29 @@ def create_app(session: Session | None = None) -> FastAPI:
             raise HTTPException(404, "Không có bộ truyện này.")
         return sid
 
+    def local_only(request: Request, message: str) -> None:
+        origin = request.headers.get("origin")
+        if origin is not None and not LOCAL_ORIGIN.fullmatch(origin):
+            raise HTTPException(403, message)
+
     def job() -> JobOut | None:
         return JobOut.model_validate(session.job) if session.job else None
 
     @app.get("/api/series")
     def list_series() -> list[SeriesOut]:
         return [SeriesOut.model_validate(s) for s in session.registry.values()]
+
+    @app.post("/api/uploads")
+    def upload(request: Request, files: list[UploadFile] = File([]), title: str = Form("")) -> JobOut:
+        # multipart needs no CORS preflight: without this any website could spend the vision key
+        local_only(request, "Chỉ tải lên được từ giao diện chạy trên máy này.")
+        try:
+            uploads.check_count(len(files))
+            checked = uploads.validate([(f.filename or "", f.file.read(uploads.MAX_BYTES + 1)) for f in files])
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+        session.start_upload(title, checked)
+        return job()
 
     @app.get("/api/status")
     def status() -> StatusOut:
@@ -78,6 +104,17 @@ def create_app(session: Session | None = None) -> FastAPI:
     @app.get("/api/series/{sid}")
     def series_state(sid: str) -> SeriesStateOut:
         return series_state_out(session, known(sid))
+
+    @app.delete("/api/series/{sid}", status_code=204)
+    def delete_upload(request: Request, sid: str) -> None:
+        local_only(request, "Chỉ xoá được từ giao diện chạy trên máy này.")
+        if session.registry[known(sid)].group != "Tải lên":
+            raise HTTPException(403, "Chỉ xoá được bộ đã tải lên.")
+        try:
+            session.remove_upload(sid)
+        except OSError as e:
+            print(f"Delete upload {sid}: {e!r}")
+            raise HTTPException(500, "Không xoá được bộ này. Thử lại.") from None
 
     def page_or_404(sid: str, pid: str):
         try:
@@ -93,12 +130,37 @@ def create_app(session: Session | None = None) -> FastAPI:
     @app.get("/api/series/{sid}/pages/{pid}/image", response_class=Response)
     def page_image(sid: str, pid: str):
         try:
-            im = open_page_image(IMG_DIR, page_or_404(sid, pid))
+            data = regions.page_jpeg(page_or_404(sid, pid))
         except FileNotFoundError:
-            raise HTTPException(404, "Không có ảnh trang này.") from None
-        buf = io.BytesIO()
-        im.convert("RGB").save(buf, "JPEG", quality=88)
-        return Response(buf.getvalue(), media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+            raise HTTPException(404, NO_IMAGE) from None
+        return Response(data, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+    @contextmanager
+    def redrawing():
+        try:
+            yield
+        except FileNotFoundError:
+            raise HTTPException(404, NO_IMAGE) from None
+        except redraw_client.RedrawUnavailable:
+            raise HTTPException(503, redraw_client.INSTALL_MSG) from None
+        except (RuntimeError, requests.Timeout) as e:
+            print(f"Redraw sidecar: {e!r}")
+            raise HTTPException(502, SIDECAR_FAILED) from None
+
+    @app.get("/api/series/{sid}/pages/{pid}/regions")
+    def page_regions(sid: str, pid: str) -> list[dict]:
+        found = page_or_404(sid, pid)
+        with redrawing():
+            return regions.page_regions(session.registry[sid], found, redraw_client.call)
+
+    @app.post("/api/series/{sid}/pages/{pid}/patches")
+    def page_patches(sid: str, pid: str, body: PatchesIn) -> dict:
+        found = page_or_404(sid, pid)
+        with redrawing():
+            return redraw_client.call("/inpaint", {
+                "image": redraw_client.b64(regions.page_jpeg(found)),
+                "regions": regions.page_regions(session.registry[sid], found, redraw_client.call),
+                "ids": body.ids})
 
     @app.get("/api/series/{sid}/metrics")
     def metrics(sid: str) -> MetricsOut:

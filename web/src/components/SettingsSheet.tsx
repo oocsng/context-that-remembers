@@ -29,6 +29,7 @@ interface Props {
   translated: number // pages of the open series that the change replays
   onClose(): void
   onApplied(): void
+  busy: boolean // a job is running: the server would refuse
 }
 
 export function SettingsSheet(p: Props) {
@@ -36,6 +37,7 @@ export function SettingsSheet(p: Props) {
   const [draft, setDraft] = useState<Settings | null>(null) // null: nothing changed since it opened
   const [error, setError] = useState<string | null>(null)
   const [theme, setTheme] = useTheme()
+  const [sending, setSending] = useState(false)
   useEffect(() => {
     if (p.open && !dialog.current?.open) dialog.current?.showModal()
   }, [p.open])
@@ -44,14 +46,17 @@ export function SettingsSheet(p: Props) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => cur && setDraft({ ...cur, [k]: v })
   const changed = !!draft && JSON.stringify(draft) !== JSON.stringify(p.status?.settings)
   const apply = async () => {
-    if (!cur) return
+    if (!cur || p.busy || sending) return
     setError(null)
+    setSending(true)
     try {
       await unwrap(api.PUT('/api/settings', { params: { query: { series: p.sid ?? undefined } }, body: cur }))
       dialog.current?.close()
       p.onApplied()
     } catch (e) {
       setError((e as Error).message)
+    } finally {
+      setSending(false)
     }
   }
   const slider = (k: 'theta' | 'k' | 'grace', label: string, min: number, max: number, step: number) => (
@@ -110,7 +115,7 @@ export function SettingsSheet(p: Props) {
         {error && <p className="err" role="alert">{error}</p>}
         <div className="actions">
           <button type="button" className="btn-quiet" onClick={() => dialog.current?.close()}>Huỷ</button>
-          <button className="btn-primary" disabled={!changed}>{applyLabel(p.translated)}</button>
+          <button className="btn-primary" disabled={!changed || p.busy || sending} title={p.busy ? 'Đang có một tác vụ chạy' : undefined}>{sending ? 'Đang áp dụng…' : applyLabel(p.translated)}</button>
         </div>
       </form>
     </dialog>

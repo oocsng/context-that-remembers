@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { allButton, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -64,6 +64,8 @@ describe('labels', () => {
     expect(sourceLabel('neutral')).toBe('Cần xem lại')
     expect(speakerSourceLabel('annotation')).toBe('Nhãn người gán')
     expect(speakerSourceLabel('heuristic')).toBe('Suy đoán')
+    expect(speakerSourceLabel('vision')).toBe('Model đọc ảnh đoán')
+    expect(speakerSourceLabel('none')).toBe('—')
     expect(speakerSourceLabel('other')).toBe('other')
     expect(sceneLabel('present')).toBe('Hiện tại')
     expect(sceneLabel('flashback')).toBe('Hồi tưởng')
@@ -167,12 +169,22 @@ describe('progressFraction', () => {
   })
 })
 
+describe('uploadLabel', () => {
+  it('counts pages in each of the two steps', () => {
+    expect(uploadLabel({ done: 0, total: 4 })).toBe('Đang đọc chữ 0 / 2 trang')
+    expect(uploadLabel({ done: 1, total: 4 })).toBe('Đang đọc chữ 1 / 2 trang')
+    expect(uploadLabel({ done: 2, total: 4 })).toBe('Đang đoán người nói 0 / 2 trang')
+    expect(uploadLabel({ done: 4, total: 4 })).toBe('Đang đoán người nói 2 / 2 trang')
+  })
+})
+
 describe('oneRowWidth', () => {
   it('is 920 plus the inspector and the sidebar column; the column counts whether open or collapsed', () => {
     expect(oneRowWidth(false, false)).toBe(920)
     expect(oneRowWidth(true, false)).toBe(1260)
     expect(oneRowWidth(false, true)).toBe(1140)
     expect(oneRowWidth(true, true)).toBe(1480)
+    expect(oneRowWidth(true, true, true)).toBe(1610) // room for the language toggle
   })
 })
 
@@ -225,5 +237,68 @@ describe('lineHues', () => {
   it('is empty without lines', () => {
     expect(lineHues(undefined, cast).size).toBe(0)
     expect(lineHues([], cast).size).toBe(0)
+  })
+})
+
+describe('redrawn read view', () => {
+  const line = (n: number, extra: object = {}) =>
+    ({ bubble_id: `b${n}`, n, ja: 'はい', vi: 'Vâng', narration: false, speaker_name: 'An', addressee_name: 'Bình', ...extra }) as components['schemas']['LineOut']
+
+  it('draws only translated pages, unless Japanese is asked for', () => {
+    expect(readSurface(false, false)).toBe('canvas')
+    expect(readSurface(true, false)).toBe('redraw')
+    expect(readSurface(true, true)).toBe('canvas')
+  })
+
+  it('turns lines into region translations with the Vietnamese untouched', () => {
+    const t = regionTranslations([line(1), line(2, { narration: true, speaker_name: null, addressee_name: null }), line(3, { vi: '' })])
+    expect(Object.keys(t)).toEqual(['b1', 'b2'])
+    expect(t.b1).toEqual({ id: 'b1', ja: 'はい', vi: 'Vâng', role: 'dialogue', speaker: 'An', to: 'Bình', style: [], seq: 1, fixes: [] })
+    expect(t.b2).toMatchObject({ role: 'narration', speaker: 'unknown', to: 'unknown' })
+  })
+
+  it('boxes what could not be erased (once patches were tried) and what overflows', () => {
+    const renders = [{ id: 'a', status: 'needs-inpaint' as const }, { id: 'b', status: 'lettered' as const }]
+    expect(fallbackIds(renders, true)).toEqual(['a'])
+    expect(fallbackIds(renders, false)).toEqual([])
+    expect(fallbackIds([{ id: 'c', status: 'lettered', overflow: true }], false)).toEqual(['c'])
+  })
+
+  it('hits the smallest region under the pointer, by balloon when there is one', () => {
+    const regions = [
+      { id: 'big', box: { x: 0, y: 0, w: 100, h: 100 } },
+      { id: 'small', box: { x: 40, y: 40, w: 5, h: 5 }, bubble: { x: 10, y: 10, w: 30, h: 30 } },
+    ]
+    expect(hitRegion(regions, 15, 15)).toBe('small')
+    expect(hitRegion(regions, 42, 42)).toBe('big')
+    expect(hitRegion(regions, 200, 200)).toBeNull()
+  })
+
+  it('wraps words to the width and keeps every one', () => {
+    const measure = (s: string) => s.length
+    expect(wrapLines('một hai ba bốn', 7, measure)).toEqual(['một hai', 'ba bốn'])
+    expect(wrapLines('a\nnghiêng b', 3, measure)).toEqual(['a', 'nghiêng', 'b'])
+  })
+
+  it('toggles the language with J', () => {
+    expect(keyAction(key('j'), false)).toEqual({ kind: 'lang' })
+    expect(keyAction(key('J'), false)).toEqual({ kind: 'lang' })
+    expect(keyAction(key('j', { ctrlKey: true }), false)).toBeNull()
+    expect(keyAction(key('j', {}, { tagName: 'INPUT' }), false)).toBeNull()
+    expect(keyAction(key('j'), true)).toBeNull()
+  })
+})
+
+describe('allButton', () => {
+  const idle = { job: null, translatable: true, pages: 6, remaining: 6 } as const
+  it('is clickable before and after, never while a job runs', () => {
+    expect(allButton(idle)).toEqual({ label: 'Dịch cả bộ', hint: '≈ 12 lượt gọi', disabled: false, redo: false })
+    expect(allButton({ ...idle, job: 'translate', remaining: 3 })).toMatchObject({ label: 'Đang dịch…', disabled: true })
+    expect(allButton({ ...idle, remaining: 0 })).toEqual({ label: 'Dịch lại cả bộ…', hint: '≈ 12 lượt gọi', disabled: false, redo: true })
+  })
+  it('says why it is disabled', () => {
+    expect(allButton({ ...idle, job: 'upload' })).toMatchObject({ disabled: true, title: 'Đang tải trang lên' })
+    expect(allButton({ ...idle, translatable: false })).toMatchObject({ disabled: true, title: 'Chưa có nhãn người nói: chỉ chạy phát hiện' })
+    expect(allButton({ ...idle, pages: 0, remaining: 0 })).toMatchObject({ disabled: true, redo: false })
   })
 })

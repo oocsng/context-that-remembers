@@ -30,6 +30,7 @@
   --ac: light-dark(#0066d6, #3d95ff);
   --ac-text: light-dark(#0058b8, #5ea8ff);
   --btn: light-dark(#0066d6, #1f6fe0);
+  --danger: light-dark(#c4161c, #c9342d);
   --chip: light-dark(#f2f2f4, rgba(255, 255, 255, .08));
   --scrim: light-dark(rgba(0, 0, 0, .25), rgba(0, 0, 0, .5));
 

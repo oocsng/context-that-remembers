@@ -8,8 +8,10 @@ from __future__ import annotations
 import copy
 import functools
 import os
+import shutil
 import threading
 import time
+import uuid
 from dataclasses import dataclass
 
 from src.chapter import ChapterRunner, load_annotations
@@ -17,7 +19,8 @@ from src.cli import build_translator as default_build_translator
 from src.localai.config import load_dotenv
 from src.mt.cache import CachingTranslator, run_cancellable
 from src.mt.translate_mock import MockTranslator
-from src.web.series import IMG_DIR, ROOT
+from src.web import redraw_client, uploads
+from src.web.series import IMG_DIR, ROOT, Series
 
 CACHE_DIR = ROOT / "results" / "cache"
 CACHE_BACKUP_DIR = ROOT / "results" / "cache_backup"  # old answers replaced by a re-translate
@@ -37,7 +40,7 @@ class Settings:
 @dataclass
 class Job:
     series_id: str
-    kind: str  # "translate" | "replay"
+    kind: str  # "translate" | "replay" | "upload"
     state: str = "running"  # "running" | "done" | "stopped" | "error"
     done: int = 0
     total: int = 0
@@ -74,7 +77,7 @@ def _mutating(fn):
 class Session:
     def __init__(self, registry, build_translator=default_build_translator, cache_dir=CACHE_DIR,
                  backup_dir=CACHE_BACKUP_DIR) -> None:
-        self.registry = registry
+        self.registry = dict(registry)  # uploads are added to it
         self.settings = Settings()
         self.job: Job | None = None
         self._build = build_translator
@@ -149,6 +152,34 @@ class Session:
     def reset(self, sid) -> None:
         self._state[sid] = _Series()
 
+    @_mutating
+    def remove_upload(self, sid) -> None:
+        series = self.registry[sid]
+        if series.path.parent.resolve() != (uploads.UPLOAD_DIR / sid).resolve():  # never delete anything else
+            raise ValueError(f"not an upload: {sid}")
+        trash = series.path.parent.with_name(sid + ".deleted")
+        series.path.parent.rename(trash)  # all or nothing: Windows refuses while a page file is held open
+        # new dicts, as in add_series
+        self.registry = {k: v for k, v in self.registry.items() if k != sid}
+        self._state = {k: v for k, v in self._state.items() if k != sid}
+        self._pages.pop(sid, None)
+        try:
+            shutil.rmtree(trash)
+        except OSError as e:
+            print(f"Delete upload {sid}: files left in {trash}: {e!r}")
+
+    @_mutating
+    def start_upload(self, title, files, ocr=None, propose=None) -> Job:
+        sid = f"up-{uuid.uuid4().hex[:8]}"
+        job = Job(sid, "upload", total=2 * len(files))  # each page is read (OCR), then its speakers are asked
+        return self._start(job, self._run_upload, title, files, ocr or uploads.sidecar_ocr,
+                           propose or uploads.vision_propose)
+
+    def add_series(self, series: Series) -> None:
+        # new dicts, not inserts: request threads iterate them while the upload job calls this
+        self._state = {**self._state, series.id: _Series()}
+        self.registry = {**self.registry, series.id: series}
+
     # ----- internals ----------------------------------------------------------
     def _rebuild(self, sid, remembered, drop_all=False) -> Job | None:
         """Drop the runners and replay what was translated (cached answers cost no model call)."""
@@ -165,11 +196,38 @@ class Session:
         return seq[: seq.index(last) + 1] if last else seq
 
     def _launch(self, sid, kind, pages, refresh=frozenset()) -> Job:
-        job = self.job = Job(sid, kind)
+        return self._start(Job(sid, kind), self._run, pages, set(refresh))
+
+    def _start(self, job, target, *args) -> Job:
+        self.job = job
         self._stop.clear()
-        self._thread = threading.Thread(target=self._run, args=(job, pages, set(refresh)), daemon=True)
+        self._thread = threading.Thread(target=target, args=(job, *args), daemon=True)
         self._thread.start()
         return job
+
+    def _check_stop(self) -> None:
+        if self._stop.is_set():
+            raise Stopped()
+
+    def _run_upload(self, job: Job, title, files, ocr, propose) -> None:
+        t0, state, error = time.monotonic(), "error", "Lỗi khi tải lên"
+
+        def check_stop():
+            job.elapsed_s = time.monotonic() - t0
+            self._check_stop()
+
+        try:
+            self.add_series(uploads.run_upload(job.series_id, title, files, ocr, propose, job, check_stop))
+            state, error = "done", None
+        except Stopped:
+            state, error = "stopped", None
+        except redraw_client.RedrawUnavailable:
+            error = redraw_client.INSTALL_MSG
+        except Exception as e:  # noqa: BLE001 - sidecar, timeout or disk error: run_upload removed the folder
+            error = f"Lỗi khi tải lên: {e}"
+        finally:
+            job.elapsed_s = time.monotonic() - t0
+            job.error, job.state = error, state
 
     def _get_translator(self):
         """The real model (remote or local); a missing config is an error, never a fallback."""
@@ -200,8 +258,7 @@ class Session:
 
         def tick(_s):
             job.elapsed_s = time.monotonic() - t0
-            if self._stop.is_set():
-                raise Stopped()
+            self._check_stop()
 
         try:
             if published:

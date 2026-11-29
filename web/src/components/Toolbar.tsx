@@ -21,6 +21,8 @@ interface Props {
   ledgerOn: boolean
   inspectorOpen: boolean
   sidebarShown: boolean
+  lang?: 'vi' | 'ja' // what the page shows now; undefined: nothing to switch, no button
+  onLang(): void
   onPage(delta: -1 | 1): void
   onView(v: View): void
   onLedger(on: boolean): void
@@ -58,6 +60,11 @@ export function Toolbar(p: Props) {
           Sổ xưng hô
         </button>
         <Hint k="ledger" />
+        {p.lang && (
+          <button className="btn-quiet lang" aria-pressed={p.lang === 'ja'} title={p.lang === 'vi' ? 'Hiện chữ Nhật (J)' : 'Hiện tiếng Việt (J)'} onClick={p.onLang}>
+            {p.lang === 'vi' ? 'Hiện chữ Nhật' : 'Hiện tiếng Việt'}
+          </button>
+        )}
         {p.children}
       </div>
       <button className="icon-btn" aria-label="Hiện bảng lời thoại" aria-pressed={p.inspectorOpen} title="Bảng lời thoại" onClick={p.onInspector}>

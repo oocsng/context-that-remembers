@@ -9,9 +9,20 @@ export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response
   const r = await p
   if (r.error !== undefined) {
     const detail = (r.error as { detail?: unknown } | null)?.detail
-    throw new Error(typeof detail === 'string' ? detail : `${r.response.status} ${r.response.statusText}`)
+    const message = typeof detail === 'string' ? detail : `${r.response.status} ${r.response.statusText}`
+    throw Object.assign(new Error(message), { status: r.response.status })
   }
   return r.data as T // undefined for an empty 204
+}
+
+/** the server answers 503 only when the redraw sidecar or its models are missing */
+export const sidecarDown = (e: unknown) => (e as { status?: number }).status === 503
+
+export function uploadForm(title: string, files: File[]): FormData {
+  const form = new FormData()
+  for (const f of files) form.append('files', f)
+  form.append('title', title)
+  return form
 }
 
 export function useApi<T>(load: () => Promise<T>, deps: unknown[]): { data?: T; error?: string; reload(): void } {

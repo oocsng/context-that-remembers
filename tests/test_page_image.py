@@ -2,8 +2,10 @@
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from src.chapter import load_annotations
+from src.data_model import PageInput
 from src.page_image import open_page_image
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,3 +27,14 @@ def test_manga109_pages_come_from_dataset_images():
     assert all(p.image_file.startswith("Manga109/images/") for p in pages)
     half = next(p for p in pages if p.page_id == "MN109-01")
     assert open_page_image(ROOT / "dataset", half).size == (827, 1170)
+
+
+# the boxes come from the sidecar, which rotates a JPEG or WebP by EXIF and leaves a PNG as stored
+@pytest.mark.parametrize("ext, half, size", [("jpg", None, (400, 300)), ("jpg", "R", (200, 300)),
+                                             ("webp", None, (400, 300)), ("png", None, (300, 400))])
+def test_exif_orientation_matches_the_sidecar(tmp_path, ext, half, size):
+    exif = Image.Exif()
+    exif[274] = 6  # Orientation: rotate 90 degrees clockwise to display
+    Image.new("RGB", (300, 400), "white").save(tmp_path / f"photo.{ext}", exif=exif)
+    page = PageInput("p", "t", f"photo.{ext}", {}, "RTL", [], image_half=half)
+    assert open_page_image(tmp_path, page).size == size

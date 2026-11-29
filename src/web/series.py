@@ -22,10 +22,12 @@ class Series:
     flashback_labels: bool
     address_gold: bool
     speakers: tuple[str, ...]  # speaker ids of the annotation, sorted: the client colours bubbles from this list
+    warning: str | None = None  # uploads only: why speakers are missing
 
 
-def build_registry(out_root: Path) -> dict[str, Series]:
-    """Export every series under out_root; capability flags come from the exported data."""
+def build_registry(out_root: Path, uploads_root: Path | None = None) -> dict[str, Series]:
+    """Export every series under out_root; capability flags come from the exported data.
+    Uploaded series under uploads_root come last; None means no uploads."""
     gold = json.loads(GOLD.read_text(encoding="utf-8"))
     verified = {p["book_title"] for p in gold if any(b["human_verified"] for b in p["bubbles"])}
     books = list(dict.fromkeys(p["book_title"] for p in gold))  # first-seen order
@@ -46,4 +48,7 @@ def build_registry(out_root: Path) -> dict[str, Series]:
         # shortcut: stable sort keeps source order (OpenMantra gold order, Manga109 sorted ids) inside the translatable split
         group_series.sort(key=lambda s: not s.translatable)
         reg.update((s.id, s) for s in group_series)
+    if uploads_root:
+        from src.web.uploads import load_uploads  # uploads imports this module
+        reg.update(load_uploads(uploads_root))
     return reg

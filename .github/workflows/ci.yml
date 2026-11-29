@@ -1,0 +1,71 @@
+# Checks every pull request, and main after a merge. Checks only: there is nothing to deploy.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# a new push to the same branch cancels the older run (private repos have a limited number of minutes)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # every merge to main still gets its own result
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+      - run: pip install -r requirements.txt
+      # name the slow tests, and print where a test is stuck once it passes a minute
+      - run: python -m pytest -q --durations=10 -o faulthandler_timeout=60
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build # includes the TypeScript check
+      - name: The committed app bundle matches the source
+        run: |
+          if [ -n "$(git status --porcelain ../src/web/static)" ]; then
+            git status --porcelain ../src/web/static
+            echo "src/web/static is out of date: run 'npm run build' in web/ and commit the result"
+            exit 1
+          fi
+
+  redraw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: redraw
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: redraw/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test # no model files needed

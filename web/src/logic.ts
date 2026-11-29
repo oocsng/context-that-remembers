@@ -1,3 +1,5 @@
+import type { Box, RegionTranslation } from '@lt/core'
+import type { RegionRender } from '@lt/render'
 import type { components } from './schema'
 
 type Line = components['schemas']['LineOut']
@@ -12,6 +14,7 @@ export type Action =
   | { kind: 'line'; delta: -1 | 1 }
   | { kind: 'translate' }
   | { kind: 'settings' }
+  | { kind: 'lang' }
 
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA']
 
@@ -32,6 +35,7 @@ export function keyAction(
     case 'ArrowDown': return { kind: 'line', delta: 1 }
     // a focused button keeps its own Enter
     case 'Enter': return t?.tagName === 'BUTTON' || t?.tagName === 'A' || t?.tagName === 'SUMMARY' ? null : { kind: 'translate' }
+    case 'j': case 'J': return { kind: 'lang' } // J: Japanese on / off ('J' is Caps Lock, Shift returned above)
     default: return null
   }
 }
@@ -47,8 +51,8 @@ export function stepLine(lines: { bubble_id: string }[], selected: string | null
 export const sourceLabel = (source: NonNullable<Line['source']>) =>
   ({ locked: 'Khoá', ledger: 'Theo sổ', inferred: 'Suy luận', neutral: 'Cần xem lại' })[source]
 
-/** Tier 2 speaker sources (annotation, heuristic) are not the four ledger sources */
-export const speakerSourceLabel = (source: string) => ({ annotation: 'Nhãn người gán', heuristic: 'Suy đoán' })[source] ?? source
+/** Tier 2 speaker sources (annotation, heuristic, vision) are not the four ledger sources */
+export const speakerSourceLabel = (source: string) => ({ annotation: 'Nhãn người gán', heuristic: 'Suy đoán', vision: 'Model đọc ảnh đoán', none: '—' })[source] ?? source
 
 export const sceneLabel = (scene: NonNullable<Scene>) =>
   ({ present: 'Hiện tại', flashback: 'Hồi tưởng', return: 'Trở về hiện tại' })[scene]
@@ -88,13 +92,19 @@ export const mainLabel = (translatable: boolean) => (translatable ? 'Dịch tran
 export const progressLabel = (job: { done: number; total: number; elapsed_s: number }) =>
   `Đang dịch ${job.done} / ${job.total} · ${Math.round(job.elapsed_s)} s`
 
+/** an upload job has two steps per page: reading the text, then asking who speaks */
+export function uploadLabel({ done, total }: { done: number; total: number }) {
+  const pages = total / 2
+  return done < pages ? `Đang đọc chữ ${done} / ${pages} trang` : `Đang đoán người nói ${done - pages} / ${pages} trang`
+}
+
 export const progressFraction = (job: { done: number; total: number }) => (job.total > 0 ? Math.min(1, job.done / job.total) : 0)
 
 /**
  * Window width from which the toolbar (job running, the widest case) fits one row. `wide`: the sidebar is a column (>= 1200px).
  * The column is counted open or collapsed alike, so collapsing it never changes the rows (the toolbar would be squeezed while it slides).
  */
-export const oneRowWidth = (inspector: boolean, wide: boolean) => 920 + (inspector ? 340 : 0) + (wide ? 220 : 0)
+export const oneRowWidth = (inspector: boolean, wide: boolean, lang = false) => 920 + (inspector ? 340 : 0) + (wide ? 220 : 0) + (lang ? 130 : 0)
 
 /** the pipeline makes two model calls per page (ledger run and no-ledger run) */
 export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`
@@ -157,4 +167,58 @@ export function ledgerLayout(edges: Edge[], w: number, h: number) {
     }
   })
   return { nodes, curves }
+}
+
+/** the read view of a page: redrawn in Vietnamese once translated, unless the Japanese original is asked for */
+export const readSurface = (translated: boolean, showJa: boolean): 'canvas' | 'redraw' => (translated && !showJa ? 'redraw' : 'canvas')
+
+/** the page's lines in the shape the lettering code takes, keyed by bubble id; the Vietnamese is passed through untouched */
+export function regionTranslations(lines: Line[]): Record<string, RegionTranslation> {
+  return Object.fromEntries(lines.filter((l) => l.vi).map((l) => [l.bubble_id, {
+    id: l.bubble_id, ja: l.ja, vi: l.vi, role: l.narration ? 'narration' : 'dialogue',
+    speaker: l.speaker_name ?? 'unknown', to: l.addressee_name ?? 'unknown', style: [], seq: l.n, fixes: [],
+  }]))
+}
+
+/** regions that need their Vietnamese in a box: not erasable (once patches were tried) or not fitting */
+export const fallbackIds = (renders: Pick<RegionRender, 'id' | 'status' | 'overflow'>[], patchesTried: boolean) =>
+  renders.filter((r) => (patchesTried && r.status === 'needs-inpaint') || r.overflow).map((r) => r.id)
+
+/** id of the smallest region (its balloon when it has one) under the point, in image pixels */
+export function hitRegion(regions: { id: string; box: Box; bubble?: Box }[], x: number, y: number): string | null {
+  const hit = regions
+    .map((r) => ({ id: r.id, b: r.bubble ?? r.box }))
+    .filter(({ b }) => x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h)
+    .sort((p, q) => p.b.w * p.b.h - q.b.w * q.b.h)
+  return hit[0]?.id ?? null
+}
+
+/** greedy word wrap; a word wider than the line gets its own line, nothing is dropped */
+export function wrapLines(text: string, maxWidth: number, measure: (s: string) => number): string[] {
+  const out: string[] = []
+  for (const paragraph of text.split('\n')) {
+    let line = ''
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word
+      if (line && measure(next) > maxWidth) {
+        out.push(line)
+        line = word
+      } else line = next
+    }
+    if (line) out.push(line)
+  }
+  return out
+}
+
+export const NO_SPEAKERS = 'Chưa có nhãn người nói: chỉ chạy phát hiện'
+
+/** The sidebar's whole-series button: blue when it can be clicked, gray while a job runs or when it has nothing to do. */
+export function allButton(s: { job: 'translate' | 'upload' | null; translatable: boolean; pages: number; remaining: number }): { label: string; disabled: boolean; redo: boolean; title?: string; hint?: string } {
+  const off = (label: string, title?: string) => ({ label, title, disabled: true, redo: false })
+  if (s.job === 'translate') return off('Đang dịch…')
+  if (s.job === 'upload') return off('Dịch cả bộ', 'Đang tải trang lên')
+  if (!s.translatable) return off('Dịch cả bộ', NO_SPEAKERS)
+  if (!s.pages) return off('Dịch cả bộ') // the page list is still loading
+  const redo = s.remaining === 0
+  return { label: redo ? 'Dịch lại cả bộ…' : 'Dịch cả bộ', hint: callsLabel(redo ? s.pages : s.remaining), disabled: false, redo }
 }

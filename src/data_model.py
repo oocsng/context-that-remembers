@@ -20,6 +20,7 @@ class Bubble:
     speaker_confidence: float = 1.0
     bubble_type: Optional[str] = None                  # "speech" | "narration" | None
     address_gold: Optional[tuple[str, str]] = None     # (tự xưng, gọi người nghe) — chỉ để đánh giá
+    speaker_source: Optional[str] = None               # "vision": model đọc ảnh đề xuất; "upload": trang tải lên, không rõ ai nói
 
 
 def is_narration(b: Bubble) -> bool:
@@ -46,7 +47,7 @@ class SpeakerAssignment:
     speaker: Optional[str]
     addressee: Optional[str]
     confidence: float
-    source: str                      # "annotation" | "heuristic"
+    source: str                      # "annotation" | "heuristic" | "vision" | "none"
     yakuwarigo_hints: list[str] = field(default_factory=list)
 
 

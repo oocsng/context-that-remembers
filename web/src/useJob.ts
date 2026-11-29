@@ -38,11 +38,11 @@ export function useJob(onError: (message: string) => void) {
       },
       () => {
         // the server died or the network dropped: without this the UI stays on "running" for good
-        if (++fails.current === 3) onError('Mất kết nối với máy chủ: không cập nhật được tiến độ dịch.')
+        if (++fails.current === 3) onError(`Mất kết nối với máy chủ: không cập nhật được tiến độ ${job.kind === 'upload' ? 'tải lên' : 'dịch'}.`)
       },
     ), 500)
     return () => clearInterval(t)
-  }, [job?.state, get, apply, onError])
+  }, [job?.state, job?.kind, get, apply, onError])
 
   return { job, version, refresh: () => get().then((j) => apply(j, true)) }
 }

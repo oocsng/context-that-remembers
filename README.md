@@ -281,6 +281,26 @@ python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặ
 
 Giới hạn cần nêu khi báo cáo: người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 chưa có người nói nên không đo xưng hô.
 
+### Upload và vẽ lại
+
+OCR, đánh dấu và vẽ lại trang chạy trong một sidecar Node ở `redraw/` (cần cài Node):
+
+```bash
+cd redraw && npm install && npm run models   # chỉ lệnh này tải model, ứng dụng không tự tải
+cd .. && python -m src.web                   # tự khởi động sidecar và tắt nó khi thoát (nếu tiến trình Python bị ép tắt, tiến trình node có thể vẫn chạy ở cổng 8788)
+```
+
+- Thiếu Node hoặc model thì web vẫn chạy và chế độ đọc tiếng Nhật có sẵn vẫn dùng được; các chức năng cần sidecar báo "Chưa cài OCR/vẽ lại: chạy npm run models trong redraw/".
+- Sidecar đang chạy sẵn thì phải khởi động lại sau `npm run models`.
+- Upload cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` để đoán người nói. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
+
+Ghi công:
+
+- Baberu OCR (Apache-2.0). Trained with the Manga109-s dataset (courtesy of the authors; http://www.manga109.org)
+- Comic text and bubble detector (ogkalu, Apache-2.0)
+- MI-GAN (Picsart, MIT)
+- Patrick Hand font (OFL)
+
 ### Local AI: dịch trên máy, chỉ fallback API ngoài khi rớt cổng chất lượng
 
 Model cục bộ (Ollama, Qwen2.5) phục vụ mọi câu; API ngoài chỉ bị tính tiền khi

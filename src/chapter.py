@@ -36,6 +36,7 @@ def load_annotations(path: str | Path) -> tuple[dict, list[PageInput]]:
             text_vi_gold=b["vi_gold"], reading_order_truth=b["reading_order_truth"],
             speaker=b["speaker"], addressee=b["addressee"],
             speaker_confidence=b["speaker_confidence"],
+            speaker_source=b.get("speaker_source"),
             bubble_type=b.get("bubble_type"),
             address_gold=((b["address_gold"]["self"], b["address_gold"]["target"])
                           if b.get("address_gold") else None)) for b in p["bubbles"]]

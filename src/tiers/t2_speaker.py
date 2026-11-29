@@ -66,15 +66,20 @@ def assign_speakers(bubbles: list[Bubble]) -> list[SpeakerAssignment]:
         if b.speaker is not None:
             out.append(SpeakerAssignment(
                 bubble_id=b.bubble_id, speaker=b.speaker, addressee=b.addressee,
-                confidence=b.speaker_confidence, source="annotation",
+                confidence=b.speaker_confidence, source=b.speaker_source or "annotation",
                 yakuwarigo_hints=hints))
             last_speaker = b.speaker
         else:
-            # Fallback luân phiên: đổi người so với bóng thoại có nhãn trước đó.
-            guess = "narrator" if last_speaker in (None, "narrator") else None
+            if b.speaker_source == "upload":
+                # trang tải lên: không đoán; dẫn chuyện giữ "narrator" vì đó là tín hiệu duy nhất bộ dịch nhận được
+                guess = "narrator" if b.bubble_type == "narration" else None
+            else:
+                # Fallback luân phiên: đổi người so với bóng thoại có nhãn trước đó.
+                guess = "narrator" if last_speaker in (None, "narrator") else None
             out.append(SpeakerAssignment(
                 bubble_id=b.bubble_id, speaker=guess, addressee=None,
-                confidence=0.3 if guess else 0.0, source="heuristic",
+                confidence=0.3 if guess else 0.0,
+                source="none" if b.speaker_source == "upload" and not guess else "heuristic",
                 yakuwarigo_hints=hints))
     return out
 

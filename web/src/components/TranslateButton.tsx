@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { callsLabel, mainLabel, progressLabel } from '../logic'
 import type { JobOut } from '../useJob'
+import { ConfirmDialog } from './ConfirmDialog'
 
 export type Act = 'page' | 'all' | 'redo-page' | 'redo-all' | 'reset' | 'stop'
 
@@ -20,13 +21,16 @@ const ITEMS = '[role="menuitem"]'
 export function TranslateButton(p: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const pageDialog = useRef<HTMLDialogElement>(null)
   const byKeyboard = useRef(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const wasRunning = useRef(false)
   const [open, setOpen] = useState(false)
   const [ended, setEnded] = useState('') // announced when a job finishes
-  const running = p.job?.state === 'running'
+  const uploading = p.job?.state === 'running' && p.job.kind === 'upload'
+  const running = p.job?.state === 'running' && !uploading // a translate or replay job
   const anyTranslated = p.remaining < p.pages
+  const redoPage = p.translatable && p.pageTranslated // nothing left to do but do it again
 
   // The split unmounts while a job runs, so focus falls to <body>; bring it back when the job ends
   const state = p.job?.state
@@ -62,16 +66,25 @@ export function TranslateButton(p: Props) {
       <span className="sr-only" aria-live="polite">{p.job && running ? `Đang dịch ${p.job.done} / ${p.job.total}` : ended}</span>
       {p.job && running ? (
         <>
-          <span className="progress num" aria-hidden>{progressLabel(p.job)}</span>
+          <button className="btn-primary progress num" disabled>{progressLabel(p.job)}</button>
           <button className="btn-quiet" onClick={() => p.onAction('stop')}>Dừng</button>
         </>
       ) : (
         <div className="split">
-          <button className="go" disabled={!p.hasPage || p.pageTranslated} onClick={() => p.onAction('page')}>{mainLabel(p.translatable)}</button>
+          <button
+            className="go"
+            disabled={uploading || !p.hasPage || (p.pageTranslated && !redoPage)}
+            title={uploading ? 'Đang tải trang lên' : undefined}
+            onClick={() => (redoPage ? pageDialog.current?.showModal() : p.onAction('page'))}
+          >
+            {redoPage ? 'Dịch lại trang…' : mainLabel(p.translatable)}
+          </button>
           <button
             id="translate-trigger"
             ref={trigger}
             className="chev"
+            disabled={uploading} // every action in the menu would be refused
+            title={uploading ? 'Đang tải trang lên' : undefined}
             aria-label="Thêm tuỳ chọn dịch"
             aria-haspopup="menu"
             aria-expanded={open}
@@ -109,8 +122,8 @@ export function TranslateButton(p: Props) {
                 <button role="menuitem" type="button" {...item(p.remaining === 0, () => p.onAction('all'))}>
                   Dịch cả bộ <span className="hint">{callsLabel(p.remaining)}</span>
                 </button>
-                <button role="menuitem" type="button" {...item(!p.hasPage || !p.pageTranslated, () => p.onAction('redo-page'))}>
-                  Dịch lại trang này <span className="hint">bỏ câu đã lưu</span>
+                <button role="menuitem" type="button" aria-disabled={!p.hasPage || !p.pageTranslated || undefined} onClick={() => p.hasPage && p.pageTranslated && pick(() => pageDialog.current?.showModal())}>
+                  Dịch lại trang này… <span className="hint">bỏ câu đã lưu</span>
                 </button>
                 <button role="menuitem" type="button" aria-disabled={!p.hasPage || undefined} onClick={() => p.hasPage && pick(() => dialog.current?.showModal())}>
                   Dịch lại cả bộ…
@@ -122,24 +135,12 @@ export function TranslateButton(p: Props) {
               Đọc lại từ trang đầu <span className="hint">xoá kết quả và khoá</span>
             </button>
           </div>
-          {/* the safe button comes first, so the modal opens focused on it */}
-          <dialog
-            ref={dialog}
-            className="confirm"
-            aria-labelledby="redo-title"
-            onClose={(e) => {
-              const ok = e.currentTarget.returnValue === 'redo'
-              e.currentTarget.returnValue = '' // Esc sets no value; do not let the last choice leak into it
-              if (ok) p.onAction('redo-all')
-            }}
-          >
-            <h2 id="redo-title">Dịch lại cả bộ?</h2>
-            <p>Bỏ câu trả lời đã lưu và dịch lại cả {p.pages} trang, {callsLabel(p.pages)}.</p>
-            <form method="dialog">
-              <button className="btn-quiet" value="cancel">Huỷ</button>
-              <button className="btn-primary" value="redo">Dịch lại cả bộ</button>
-            </form>
-          </dialog>
+          <ConfirmDialog ref={dialog} title="Dịch lại cả bộ?" ok="Dịch lại cả bộ" onOk={() => p.onAction('redo-all')}>
+            Bỏ câu trả lời đã lưu và dịch lại cả {p.pages} trang, {callsLabel(p.pages)}.
+          </ConfirmDialog>
+          <ConfirmDialog ref={pageDialog} title="Dịch lại trang này?" ok="Dịch lại trang này" onOk={() => p.onAction('redo-page')}>
+            Bỏ câu trả lời đã lưu của trang này và dịch lại. Các trang sau trang này sẽ cần dịch lại.
+          </ConfirmDialog>
         </div>
       )}
     </>

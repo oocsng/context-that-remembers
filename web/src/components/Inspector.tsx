@@ -24,9 +24,10 @@ interface Props {
   translated: number // pages in the series that a new lock replays
   onSelect(id: string): void
   onLocked(): void
+  busy: boolean
 }
 
-export function Inspector({ page, hues, error, ledgerOn, selected, sid, translated, onSelect, onLocked }: Props) {
+export function Inspector({ page, hues, error, ledgerOn, selected, sid, translated, onSelect, onLocked, busy }: Props) {
   const sel = useRef<HTMLLIElement>(null)
   useEffect(() => {
     sel.current?.scrollIntoView({ block: 'nearest' })
@@ -73,7 +74,7 @@ export function Inspector({ page, hues, error, ledgerOn, selected, sid, translat
                           {l.warnings.map((w) => (
                             <p key={w} className="warn"><TriangleAlert size={13} strokeWidth={1.6} aria-hidden />{w}</p>
                           ))}
-                          {sid && <LockPopover sid={sid} line={l} scene={page.scene} translated={translated} onLocked={onLocked} />}
+                          {sid && <LockPopover sid={sid} line={l} scene={page.scene} translated={translated} onLocked={onLocked} busy={busy} />}
                         </div>
                       )}
                     </div>

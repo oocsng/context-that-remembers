@@ -4,7 +4,7 @@ import time
 
 from tests.test_web_session import TOJ, BlockingStub, seq_of
 
-BUSY = "Đang có một lượt dịch chạy. Bấm Dừng trước."
+BUSY = "Đang có một tác vụ chạy. Bấm Dừng trước."
 
 
 def wait_job(client, timeout=30):

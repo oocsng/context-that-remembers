@@ -50,10 +50,12 @@ interface Props {
   locks: Lock[]
   translated: number // pages a removed lock replays
   onChanged(): void
+  busy: boolean // a job is running: the server would refuse
 }
 
-export function ContextView({ page, sid, locks, translated, onChanged }: Props) {
+export function ContextView({ page, sid, locks, translated, onChanged, busy }: Props) {
   const [error, setError] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
   const t = page.tiers
   if (!t) return <p className="msg">{UNTRANSLATED}</p>
   const speakers = t.speakers as unknown as Speaker[]
@@ -63,11 +65,14 @@ export function ContextView({ page, sid, locks, translated, onChanged }: Props) 
   const n = new Map(page.bubbles.map((b) => [b.id, b.n]))
   const unlock = async (l: Lock) => {
     setError(null)
+    setSending(true)
     try {
       await unwrap(api.POST('/api/series/{sid}/locks/remove', { params: { path: { sid } }, body: { speaker: l.speaker, addressee: l.addressee, scope: l.scope as 'present' | 'flashback' } }))
       onChanged()
     } catch (e) {
       setError((e as Error).message)
+    } finally {
+      setSending(false)
     }
   }
   return (
@@ -133,7 +138,7 @@ export function ContextView({ page, sid, locks, translated, onChanged }: Props) 
             {locks.map((l) => (
               <tr key={l.speaker + '|' + l.addressee + '|' + l.scope}>
                 <td>{l.speaker_name}</td><td>{l.addressee_name}</td><td>{l.self_term}</td><td>{l.target_term}</td><td>{scopeLabel(l.scope)}</td>
-                <td><button className="btn-quiet" onClick={() => unlock(l)} aria-label={`${unlockLabel(translated)}: ${l.speaker_name} → ${l.addressee_name}, ${scopeLabel(l.scope)}`}>{unlockLabel(translated)}</button></td>
+                <td><button className="btn-quiet" disabled={busy || sending} onClick={() => unlock(l)} aria-label={`${unlockLabel(translated)}: ${l.speaker_name} → ${l.addressee_name}, ${scopeLabel(l.scope)}`}>{unlockLabel(translated)}</button></td>
               </tr>
             ))}
           </Table>

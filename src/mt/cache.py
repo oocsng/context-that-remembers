@@ -133,6 +133,8 @@ class CachingTranslator:
                 self._backup(file)
 
     def translate_page(self, page, order, assignments, drpg, pack, decisions=None):
+        if not order:  # no model call, so nothing to store or count
+            return []
         path, legacy = self._paths(page, order, assignments, drpg, pack, decisions)
         token = cancel_token.get()
         if token and token.cancelled:

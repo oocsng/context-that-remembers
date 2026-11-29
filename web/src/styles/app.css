@@ -26,8 +26,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .icon-btn:hover { background: var(--fill); color: var(--ink); }
 .icon-btn:active { transform: scale(.97); }
 .icon-btn[aria-pressed="true"] { color: var(--ac-text); }
-.icon-btn:disabled { opacity: .35; cursor: default; }
-.icon-btn:disabled:active { transform: none; }
+.icon-btn:disabled, .icon-btn[aria-disabled="true"] { opacity: .35; cursor: default; }
+.icon-btn:disabled:active, .icon-btn[aria-disabled="true"]:active { transform: none; }
 .canvas { background: var(--cv); display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; color: var(--ink2); }
 .canvas .msg { place-self: center; padding: 0 24px; text-align: center; }
 
@@ -50,12 +50,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .switch[aria-checked="true"] .track { background: var(--ac); }
 .switch[aria-checked="true"] .track::after { transform: translateX(12px); }
 
+.lang { flex: none; white-space: nowrap; }
+
 /* translate controls */
 .split { display: flex; flex: none; }
 .split > button { min-height: 26px; background: var(--btn); color: #fff; white-space: nowrap; transition: transform 100ms ease-out; }
 .split > button:hover:not(:disabled) { filter: brightness(1.08); }
 .split > button:active:not(:disabled) { transform: scale(.97); }
-.split > button:disabled { opacity: .45; cursor: default; }
 .split .go { padding: 0 12px; border-radius: 6px 0 0 6px; font-weight: 600; }
 .split .chev { display: inline-grid; place-items: center; width: 26px; border-radius: 0 6px 6px 0; border-left: 1px solid rgba(255, 255, 255, .35); }
 .progress { flex: none; color: var(--ink2); white-space: nowrap; }
@@ -112,8 +113,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .field input[type="text"] { min-height: 26px; padding: 0 8px; border: 1px solid var(--sep); border-radius: 6px; background: var(--win); color: var(--ink); font: inherit; }
 .err { margin: 0; color: var(--c-rev); }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.btn-primary:disabled { opacity: .45; cursor: default; }
-.btn-primary:disabled:active { transform: none; }
+.sheet .field.stack { grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 12px; }
+.sheet .limits { margin: 0; font-size: var(--fs-sm); color: var(--ink2); }
+/* working or nothing to do: gray, not a faded blue. After the :hover and :active rules, which it has to beat */
+.btn-primary:disabled, .btn-primary[aria-disabled="true"], .split > button:disabled { background: var(--fill); color: var(--ink2); filter: none; transform: none; cursor: default; }
+.split .chev:disabled { border-left-color: var(--sep); }
+.btn-primary.danger { background: var(--danger); }
+.btn-quiet:disabled { opacity: .45; cursor: default; }
 .lock {
   position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
   inset: auto; margin: 4px 0; width: 280px; padding: 12px;
@@ -126,8 +132,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* page */
 .stage { position: relative; margin: 16px 16px 8px; min-height: 0; }
-.stage img, .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage img { object-fit: contain; filter: var(--page); }
+.stage img, .stage svg, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage img, .stage canvas { object-fit: contain; filter: var(--page); }
+.stage canvas { cursor: pointer; }
+.stage .notice { position: absolute; inset: 0 0 auto; }
+.stage .erasing { position: absolute; inset: auto 0 8px; display: flex; justify-content: center; pointer-events: none; }
+.erasing p { margin: 0; padding: 3px 10px; border-radius: 6px; background: var(--win); color: var(--ink2); font-size: var(--fs-sm); }
 /* stepping pages: the new image and its overlay fade in over the old one (opacity only, so it holds under reduced motion) */
 .stage.wait img:not(.prev), .stage.wait svg { opacity: 0; }
 .stage.fade-in img:not(.prev), .stage.fade-in svg { animation: fade-in var(--fade, 140ms) var(--ease-out); }
@@ -338,17 +348,19 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .row svg { flex: none; color: var(--ac); }
 .row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .n { color: var(--ink2); font-size: 12px; }
+.row .warn { display: block; white-space: normal; overflow-wrap: anywhere; font-size: var(--fs-sm); color: var(--ink2); }
 .row.dim { color: var(--ink2); }
 .row.dim svg { color: var(--ink2); }
 .sidebar .note { padding: 12px 18px; color: var(--ink2); }
 .sidebar .foot { display: grid; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--sep); color: var(--ink2); font-size: var(--fs-sm); }
 .sidebar .stat { display: flex; align-items: center; gap: 8px; padding-inline-start: 8px; }
 .all { display: grid; gap: 4px; }
-.all .btn-quiet { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 28px; padding: 0 10px; overflow: hidden; font-size: var(--fs); }
-.all .btn-quiet[aria-disabled="true"] { opacity: .45; cursor: default; }
-.all .btn-quiet[aria-disabled="true"]:hover { background: var(--fill); }
-.all .btn-quiet[aria-disabled="true"]:active { transform: none; }
-.all .hint { color: var(--ink2); font-size: var(--fs-sm); }
+.all button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 28px; padding: 0 10px; overflow: hidden; font-size: var(--fs); }
+.all .btn-quiet { color: var(--ink); } /* the footer is ink2: Stop must not look like the gray button under it */
+.all .hint { font-size: var(--fs-sm); font-weight: 400; }
+.rowline { display: flex; align-items: center; gap: 2px; }
+.rowline .row { flex: 1; min-width: 0; }
+.rowline .icon-btn { flex: none; }
 .all .prog { padding-inline: 2px; transition: opacity 180ms var(--ease-out); }
 @starting-style { .all .prog { opacity: 0; } }
 .all .fill { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--ac); transform-origin: left; transform: scaleX(var(--p)); transition: transform 500ms linear; } /* linear: progress, matched to the 500 ms poll */

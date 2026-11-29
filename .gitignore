@@ -23,3 +23,8 @@ problem/*.md
 
 # Tài liệu thiết kế/kế hoạch do công cụ AI sinh ra: chỉ giữ cục bộ
 docs/superpowers/
+
+# Redraw sidecar: fetched models and dependencies
+redraw/models/
+redraw/node_modules/
+redraw/**/node_modules/
