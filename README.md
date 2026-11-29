@@ -233,7 +233,7 @@ Tham khảo repository về manga-ocr: https://github.com/kha-white/manga-ocr/tr
 
 ## MVP Prototype (Plan C): pipeline 4 tầng quản lý ngữ cảnh
 
-**Bản demo web** theo `docs/ke_hoach_tong_the_CSC10014.md` (Plan C):
+**Bản demo web** (Plan C):
 Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng → Tier 4 FIFO/tóm
 tắt → dịch → guardrails, chạy offline không cần mạng trên 9 trang Manga109 có
 sẵn trong `dataset/`.
