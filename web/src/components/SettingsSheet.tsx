@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, unwrap } from '../api'
+import { api, forgetRedraws, unwrap } from '../api'
 import { applyLabel } from '../logic'
+import { ConfirmDialog } from './ConfirmDialog'
 import { Hint } from './Hint'
 import type { components } from '../schema'
 
@@ -29,6 +30,7 @@ interface Props {
   translated: number // pages of the open series that the change replays
   onClose(): void
   onApplied(): void
+  onCleared(): void
   busy: boolean // a job is running: the server would refuse
 }
 
@@ -38,6 +40,7 @@ export function SettingsSheet(p: Props) {
   const [error, setError] = useState<string | null>(null)
   const [theme, setTheme] = useTheme()
   const [sending, setSending] = useState(false)
+  const confirmClear = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (p.open && !dialog.current?.open) dialog.current?.showModal()
   }, [p.open])
@@ -59,6 +62,17 @@ export function SettingsSheet(p: Props) {
       setSending(false)
     }
   }
+  const clear = async () => {
+    setError(null)
+    try {
+      await unwrap(api.POST('/api/cache/clear'))
+      forgetRedraws()
+      dialog.current?.close()
+      p.onCleared()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
   const slider = (k: 'theta' | 'k' | 'grace', label: string, min: number, max: number, step: number) => (
     <div className="field">
       <Hint k={k}><label htmlFor={'s-' + k}>{label}</label></Hint>
@@ -68,6 +82,7 @@ export function SettingsSheet(p: Props) {
   )
 
   return (
+    <>
     <dialog
       ref={dialog}
       className="sheet"
@@ -112,6 +127,10 @@ export function SettingsSheet(p: Props) {
             ))}
           </div>
         </fieldset>
+        <fieldset>
+          <legend>Bộ nhớ đệm</legend>
+          <button type="button" className="btn-quiet" disabled={p.busy} title={p.busy ? 'Đang có một tác vụ chạy' : undefined} onClick={() => confirmClear.current?.showModal()}>Xoá toàn bộ bộ nhớ đệm…</button>
+        </fieldset>
         {error && <p className="err" role="alert">{error}</p>}
         <div className="actions">
           <button type="button" className="btn-quiet" onClick={() => dialog.current?.close()}>Huỷ</button>
@@ -119,5 +138,10 @@ export function SettingsSheet(p: Props) {
         </div>
       </form>
     </dialog>
+    {/* beside the sheet, not inside it: its close event must not close the sheet */}
+    <ConfirmDialog ref={confirmClear} title="Xoá toàn bộ bộ nhớ đệm?" ok="Xoá" danger onOk={clear}>
+      Xoá mọi bản dịch đã lưu và mọi trang đã vẽ lại. Mọi bộ truyện trở về chưa dịch; lần dịch sau gọi lại mô hình từ đầu (có thể tốn phí). Khoá xưng hô được giữ. Không hoàn tác được.
+    </ConfirmDialog>
+    </>
   )
 }

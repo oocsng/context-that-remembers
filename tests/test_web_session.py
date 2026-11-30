@@ -1,4 +1,5 @@
 """Session: the unchanged pipeline behind a background translate job. A stub translator stands in for the model."""
+import copy
 import threading
 import time
 from dataclasses import replace
@@ -220,3 +221,18 @@ def test_reset_drops_translations_and_locks(session):
     session.wait()
     session.reset(TOJ)
     assert session.runners(TOJ) is None and session.translated(TOJ) == [] and session.locks(TOJ) == {}
+
+
+def test_published_pages_never_change_after_publishing(make_session):
+    """Snapshots share finished pages: later pages, and a later job, must leave them as they were."""
+    session, seq, release = blocked_job(make_session)  # pages 0 and 1 published, job waits on page 2
+    old = session.runners(TOJ)
+    kept = [copy.deepcopy(r.results) for r in old]
+    release.set()
+    assert session.wait().state == "done"
+    session.start_translate(TOJ, seq[5])
+    assert session.wait().state == "done"
+    assert session.translated(TOJ) == seq[:6]
+    for runner, before in zip(old, kept):
+        assert list(runner.results) == seq[:2]
+        assert runner.results == before

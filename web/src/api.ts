@@ -48,3 +48,19 @@ export function useApi<T>(load: () => Promise<T>, deps: unknown[]): { data?: T; 
   }, [...deps, tick])
   return { ...state, reload: () => setTick((t) => t + 1) }
 }
+
+// Regions and patches depend only on the page image, and take seconds of CPU: asked for once per page, so StrictMode,
+// toggling and coming back reuse them. A failed request is forgotten, so the next visit tries again.
+// shortcut: never evicted, bound it if a tab ever holds hundreds of patched pages
+const asked = new Map<string, Promise<unknown>>()
+export function once<T>(key: string, load: () => Promise<T>): Promise<T> {
+  let p = asked.get(key) as Promise<T> | undefined
+  if (!p) {
+    asked.set(key, (p = load()))
+    p.catch(() => asked.delete(key))
+  }
+  return p
+}
+
+/** after the server dropped its caches: the next visit asks again */
+export const forgetRedraws = () => asked.clear()

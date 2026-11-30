@@ -164,10 +164,7 @@ def create_app(session: Session | None = None) -> FastAPI:
     def page_patches(sid: str, pid: str, body: PatchesIn) -> dict:
         found = page_or_404(sid, pid)
         with redrawing():
-            return redraw_client.call("/inpaint", {
-                "image": redraw_client.b64(regions.page_jpeg(found)),
-                "regions": regions.page_regions(session.registry[sid], found, redraw_client.call),
-                "ids": body.ids})
+            return regions.page_patches(session.registry[sid], found, body.ids, redraw_client.call)
 
     @app.get("/api/series/{sid}/metrics")
     def metrics(sid: str) -> MetricsOut:
@@ -193,6 +190,15 @@ def create_app(session: Session | None = None) -> FastAPI:
     def remove_lock(sid: str, body: UnlockIn) -> JobOut | None:
         session.remove_lock(known(sid), body.speaker, body.addressee, body.scope)
         return job()
+
+    @app.post("/api/cache/clear", status_code=204)
+    def clear_cache(request: Request) -> None:
+        local_only(request, "Chỉ xoá được từ giao diện chạy trên máy này.")
+        try:
+            session.clear_cache()
+        except OSError as e:
+            print(f"Clear cache: {e!r}")
+            raise HTTPException(500, "Không xoá hết được bộ nhớ đệm. Thử lại.") from None
 
     @app.get("/api/job")
     def current_job() -> JobOut | None:

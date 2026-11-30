@@ -279,6 +279,7 @@ python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặ
 - **Bản cũ không bị xóa.** Mọi tệp cache của các trang dịch lại được chuyển vào `results/cache_backup/<ngày-giờ>/`, mỗi lần bấm một thư mục, không ghi đè bản sao lưu đã có. Muốn lấy lại thì chép các tệp đó về `results/cache/`.
 - **Dịch mới thật sự.** Trang dịch lại dùng nhiệt độ lấy mẫu ngẫu nhiên 0,5 đến 0,9 (các trang khác 0,3), để cùng một lời nhắc không trả lại bản y hệt. Việc này áp dụng cả khi tắt cache.
 - **Tên tệp cache** là `<mã trang>__<băm>.json`, nên tìm lại được mọi bản của một trang. Tệp cache cũ chỉ có `<băm>.json` vẫn được dùng nhưng không tìm ra theo trang (không được sao lưu khi dịch lại theo trang).
+- **Xoá toàn bộ bộ nhớ đệm…** (cuối Cài đặt, có hộp xác nhận): xoá `results/cache/` và `results/redraw_cache/`; mọi bộ trở về chưa dịch ngay, lần dịch sau gọi lại mô hình từ đầu (có thể tốn phí) và vẽ lại từ đầu. Giữ khoá xưng hô và `results/cache_backup/`. Không tự dịch lại, bị khoá khi đang dịch, không hoàn tác được.
 - **Đổi `.env`** (địa chỉ, khóa hoặc tên mô hình) thì ứng dụng tự dựng lại translator ở lần chạy kế tiếp, không cần khởi động lại.
 
 Giới hạn cần nêu khi báo cáo (với các bộ có sẵn; bộ tải lên xem mục "Upload và vẽ lại"): người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 chưa có người nói nên không đo xưng hô.
@@ -304,6 +305,8 @@ cd .. && python -m src.web                   # tự khởi động sidecar và t
 - Thiếu Node hoặc model thì web vẫn chạy và chế độ đọc tiếng Nhật có sẵn vẫn dùng được; các chức năng cần sidecar báo "Chưa cài OCR/vẽ lại: chạy npm run models trong redraw/".
 - Sidecar đang chạy sẵn thì phải khởi động lại sau `npm run models` hoặc sau khi mã trong `redraw/` thay đổi: ứng dụng dùng lại tiến trình đang nghe ở cổng 8788.
 - Đoán người nói cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` (model đọc được ảnh). Thiếu thì vẫn upload được, nhưng bộ không có người nói và dòng cảnh báo hiện ở thanh bên. Điền xong thì khởi động lại app, xoá bộ đó và tải lên lại. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
+- Trang đã xoá chữ Nhật được lưu ở `results/redraw_cache/` (git bỏ qua): mở lại, tải lại trang hay khởi động lại app đều không phải chờ.
+- Xoá chữ Nhật trên card rời (Windows): thêm `INPAINT_DEVICE=dml` vào `.env` rồi khởi động lại app và sidecar. Trên RTX 3070 Laptop, mỗi trang mất 1,5-1,9 giây thay vì 8-16 giây trên CPU.
 - Máy Windows có card rời: thêm `OCR_DEVICE=dml` vào `.env` rồi khởi động lại app và sidecar. Trên RTX 3070 Laptop, đọc chữ 40 trang mất 52 giây thay vì khoảng 160 giây; 540/554 câu giống hệt bản đọc bằng CPU.
 
 Ghi công:

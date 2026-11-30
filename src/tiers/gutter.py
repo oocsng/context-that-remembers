@@ -137,16 +137,27 @@ def detect_time_cues(bubbles: list[Bubble]) -> list[str]:
     return cues
 
 
+_ratios: dict[tuple, tuple[float, float]] = {}  # replays and the two runners read every page again
+
+
+def _image_ratios(image_dir: str | Path, page: PageInput, img_path: Path) -> tuple[float, float]:
+    """(A, C) of the page image; keyed by mtime and size too, so a rewritten file is read again."""
+    st = img_path.stat()
+    key = (str(img_path), page.image_half, st.st_mtime_ns, st.st_size)
+    if key not in _ratios:
+        im = open_page_image(image_dir, page).convert("L")
+        im.thumbnail((500, 500))
+        arr = np.asarray(im)
+        _ratios[key] = (ring_dark_ratio(arr), gutter_band_score(arr)[0])
+    return _ratios[key]
+
+
 def detect_flashback(page: PageInput, image_dir: str | Path) -> GutterResult:
     """Chạy bộ dò A + C trên ảnh thật (nếu có) và quét cue lời thoại."""
     a_ratio, c_ratio = 0.0, 0.0
     img_path = Path(image_dir) / page.image_file
     if img_path.exists():
-        im = open_page_image(image_dir, page).convert("L")
-        im.thumbnail((500, 500))
-        arr = np.asarray(im)
-        a_ratio = ring_dark_ratio(arr)
-        c_ratio, _n = gutter_band_score(arr)
+        a_ratio, c_ratio = _image_ratios(image_dir, page, img_path)
     black_flag = a_ratio > TAU_A and c_ratio > TAU_C
     cues = detect_time_cues(page.bubbles)
     return GutterResult(

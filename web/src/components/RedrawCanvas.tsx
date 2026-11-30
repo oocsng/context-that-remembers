@@ -1,7 +1,7 @@
 import type { Box, PatchData, TextRegion } from '@lt/core'
 import { LETTERING_FONT, renderTranslation, type Ctx2D, type PatchImage } from '@lt/render'
 import { useEffect, useRef, useState } from 'react'
-import { api, sidecarDown, unwrap } from '../api'
+import { api, once, sidecarDown, unwrap } from '../api'
 import { fallbackIds, hitRegion, regionTranslations, wrapLines } from '../logic'
 import type { components } from '../schema'
 import { Zoomable, type ZoomView } from './Zoomable'
@@ -9,19 +9,6 @@ import { Zoomable, type ZoomView } from './Zoomable'
 type Page = components['schemas']['PageOut']
 type Target = { id: string; box: Box; bubble?: Box }
 type Path = { sid: string; pid: string }
-
-// Regions and patches depend only on the page image, and take seconds of CPU: asked for once per page, so StrictMode,
-// toggling and coming back reuse them. A failed request is forgotten, so the next visit tries again.
-// shortcut: never evicted, bound it if a tab ever holds hundreds of patched pages
-const asked = new Map<string, Promise<unknown>>()
-function once<T>(key: string, load: () => Promise<T>): Promise<T> {
-  let p = asked.get(key) as Promise<T> | undefined
-  if (!p) {
-    asked.set(key, (p = load()))
-    p.catch(() => asked.delete(key))
-  }
-  return p
-}
 
 async function loadImage(src: string) {
   const img = new Image()

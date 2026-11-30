@@ -1,15 +1,39 @@
 """Text regions of a page, and the page JPEG both the browser and the redraw sidecar get."""
 from __future__ import annotations
 
+import hashlib
 import io
 import json
+import shutil
 
 from src.data_model import Bubble, PageInput
+from src.mt.cache import _safe
 from src.page_image import open_page_image
-from src.web import redraw_client
-from src.web.series import IMG_DIR, Series
+from src.web import redraw_client, uploads
+from src.web.series import IMG_DIR, ROOT, Series
 
 _cache: dict[tuple[str, str], list[dict]] = {}  # (sid, pid): dataset pages need one detector run each
+REDRAW_CACHE = ROOT / "results" / "redraw_cache"  # sidecar answers take seconds: they outlive the tab and the server
+
+
+def _stored(sid: str, pid: str, kind: str, make):
+    """make()'s answer, kept on disk per page."""
+    path = REDRAW_CACHE / _safe(sid) / f"{_safe(pid)}.{kind}.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    value = make()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    uploads._replace(path, json.dumps(value))
+    return value
+
+
+def forget(sid: str | None = None) -> None:
+    """Drop the stored answers of one series, or of all of them."""
+    for key in [k for k in list(_cache) if sid is None or k[0] == sid]:  # list(): request threads add keys meanwhile
+        del _cache[key]
+    folder = REDRAW_CACHE / _safe(sid) if sid else REDRAW_CACHE
+    if folder.exists():
+        shutil.rmtree(folder)
 
 
 def page_jpeg(page: PageInput) -> bytes:
@@ -41,6 +65,15 @@ def page_regions(series: Series, page: PageInput, call=redraw_client.call) -> li
         return next(p for p in data["pages"] if p["page_id"] == page.page_id)["regions"]
     key = (series.id, page.page_id)
     if key not in _cache:
-        found = call("/detect", {"image": redraw_client.b64(page_jpeg(page))})
-        _cache[key] = attach_balloons(page.bubbles, found["detections"])
+        _cache[key] = _stored(*key, "regions", lambda: attach_balloons(
+            page.bubbles, call("/detect", {"image": redraw_client.b64(page_jpeg(page))})["detections"]))
     return _cache[key]
+
+
+def page_patches(series: Series, page: PageInput, ids: list[str], call=redraw_client.call) -> dict:
+    """The sidecar's erased patches for these regions of the page."""
+    digest = hashlib.sha256(json.dumps(ids).encode()).hexdigest()[:16]
+    return _stored(series.id, page.page_id, f"patches-{digest}", lambda: call("/inpaint", {
+        "image": redraw_client.b64(page_jpeg(page)),
+        "regions": page_regions(series, page, call),
+        "ids": ids}))

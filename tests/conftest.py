@@ -27,6 +27,14 @@ class StubTranslator:
                                   vi_c0="", chosen_pronouns=None, source="stub") for bid in order]
 
 
+@pytest.fixture(autouse=True)
+def redraw_cache(tmp_path, monkeypatch):
+    from src.web import regions
+    monkeypatch.setattr(regions, "REDRAW_CACHE", tmp_path / "redraw_cache")
+    monkeypatch.setattr(regions, "_cache", {})
+    return tmp_path / "redraw_cache"
+
+
 @pytest.fixture(scope="session")
 def registry(tmp_path_factory):
     return build_registry(tmp_path_factory.mktemp("series"))

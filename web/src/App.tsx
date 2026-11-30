@@ -124,6 +124,11 @@ export default function App() {
   // while the next page loads the previous one stays (no unmount, no flash); a failed load drops it so the error shows
   const page = loaded.data?.sid === sid && (loaded.data.page.page_id === pid || !loaded.error) ? loaded.data.page : undefined
 
+  const nextPid = strip?.[index + 1]?.page_id
+  useEffect(() => {
+    if (sid && nextPid) new Image().src = `/api/series/${sid}/pages/${nextPid}/image` // the next page turn finds it in the browser cache
+  }, [sid, nextPid])
+
   const hues = useMemo(() => lineHues(page?.lines, info?.speakers), [page?.lines, info?.speakers]) // one map for the canvas and the inspector
   const lang = st.view === 'read' && page?.lines ? (st.showJa ? 'ja' : 'vi') : undefined // no toggle without Vietnamese
   const oneRow = useMedia(`(min-width: ${oneRowWidth(st.inspectorOpen, wide, !!strip?.some((p) => p.translated))}px)`) // per series, so turning pages never flips the rows
@@ -339,6 +344,10 @@ export default function App() {
         onApplied={() => {
           status.reload()
           jobs.refresh()
+        }}
+        onCleared={() => {
+          status.reload()
+          jobs.refresh() // a forced refresh: every page reloads without its translation
         }}
       />
     </div>

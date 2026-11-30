@@ -121,3 +121,58 @@ def test_upload_page_returns_stored_regions(client, updir, monkeypatch):  # noqa
     got = client.get(url(sid, "p001")).json()
     assert [(r["id"], r["ja"]) for r in got] == [(r["id"], r["ja"]) for r in TWO_PAGES[0]]
     assert calls == []  # no second detection
+
+
+def test_regions_and_patches_are_kept_on_disk(client, session, monkeypatch):
+    calls = fake_sidecar(monkeypatch)
+    page = next(p for p in session.pages(TOJ) if p.bubbles)
+    ids = [page.bubbles[0].bubble_id]
+    first = client.post(url(TOJ, page.page_id, "patches"), json={"ids": ids}).json()
+    monkeypatch.setattr(regions, "_cache", {})  # a restarted server
+    assert client.get(url(TOJ, page.page_id)).json() == regions.attach_balloons(page.bubbles, [])
+    assert client.post(url(TOJ, page.page_id, "patches"), json={"ids": ids}).json() == first
+    assert [route for route, _ in calls] == ["/detect", "/inpaint"]
+    client.post(url(TOJ, page.page_id, "patches"), json={"ids": []})
+    assert [route for route, _ in calls][-1] == "/inpaint"  # other ids, another answer
+
+
+def test_clear_cache_forgets_translations_and_redraws(client, session, monkeypatch, redraw_cache):
+    calls = fake_sidecar(monkeypatch)
+    session.settings = replace(session.settings, cache=True)
+    seq = seq_of(session)
+    client.post(f"/api/series/{TOJ}/translate", json={"upto": seq[1]})
+    session.wait()
+    client.post(url(TOJ, seq[0], "patches"), json={"ids": []})
+    assert any(session._cache_dir.iterdir()) and redraw_cache.exists()
+
+    assert client.post("/api/cache/clear").status_code == 204
+    assert session.translated(TOJ) == []
+    assert not session._cache_dir.exists() and not redraw_cache.exists()
+    client.post(url(TOJ, seq[0], "patches"), json={"ids": []})
+    assert [route for route, _ in calls].count("/inpaint") == 2  # asked again
+    client.post(f"/api/series/{TOJ}/translate", json={"upto": seq[0]})
+    session.wait()
+    assert client.get("/api/status").json()["cache_hits"] == 0  # the model is asked again too
+
+
+def test_clear_cache_refuses_foreign_origin(client):
+    assert client.post("/api/cache/clear", headers={"origin": "https://evil.example"}).status_code == 403
+
+
+def test_clear_cache_while_a_job_runs_is_409(make_session):
+    from tests.test_web_api import blocked_client, wait_job
+    c, _seq, release = blocked_client(make_session)
+    try:
+        assert c.post("/api/cache/clear").status_code == 409
+    finally:
+        release.set()
+        wait_job(c)
+
+
+def test_deleting_an_upload_drops_its_redraws(client, updir, monkeypatch, redraw_cache):  # noqa: F811
+    sid, _ = upload(client)
+    fake_sidecar(monkeypatch)
+    client.post(url(sid, "p001", "patches"), json={"ids": []})
+    assert (redraw_cache / sid).exists()
+    assert client.delete(f"/api/series/{sid}").status_code == 204
+    assert not (redraw_cache / sid).exists()

@@ -20,7 +20,8 @@ from src.cli import build_translator as default_build_translator
 from src.localai.config import load_dotenv
 from src.mt.cache import CachingTranslator, run_cancellable, run_together
 from src.mt.translate_mock import MockTranslator
-from src.web import redraw_client, uploads
+from src.tiers import gutter
+from src.web import redraw_client, regions, uploads
 from src.web.series import IMG_DIR, ROOT, Series
 
 CACHE_DIR = ROOT / "results" / "cache"
@@ -165,6 +166,17 @@ class Session:
         self._state[sid] = _Series()
 
     @_mutating
+    def clear_cache(self) -> None:
+        """Every series back to untranslated, with no stored model or sidecar answer left. Locks stay."""
+        for st in self._state.values():
+            st.published = None
+        self._translator, self._translator_cfg = None, None  # its hit counters described the old cache
+        if self._cache_dir.exists():
+            shutil.rmtree(self._cache_dir)
+        regions.forget()
+        gutter._ratios.clear()
+
+    @_mutating
     def remove_upload(self, sid) -> None:
         series = self.registry[sid]
         if self._uploading(sid):
@@ -179,6 +191,7 @@ class Session:
         self._pages.pop(sid, None)
         try:
             shutil.rmtree(trash)
+            regions.forget(sid)
         except OSError as e:
             print(f"Delete upload {sid}: files left in {trash}: {e!r}")
 
@@ -303,7 +316,9 @@ class Session:
                     self._model_error = error = f"Không dùng được mô hình đã chọn: {e}"
                     state = "error"
                     return
-            memo = lambda r: {id(r.translator): r.translator, id(r.data): r.data}  # noqa: E731 - share, never copy
+            # finished pages never change again: shared, a publish copies one page's state, not the whole history
+            memo = lambda r: {id(r.translator): r.translator, id(r.data): r.data,  # noqa: E731 - share, never copy
+                              **{id(v): v for v in r.results.values()}}
             if published:
                 work = [copy.deepcopy(r, memo(r)) for r in published]
             else:
