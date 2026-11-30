@@ -224,7 +224,12 @@ export function eraseRegion(
     // Hysteresis: components are judged on the faint mask so antialiased line art
     // stays one long stroke; the halo around manga lettering keeps glyphs separate.
     // Long components touching the box edge (outlines, tails, panel borders, art) stay.
-    const protectedMask = protectedComponents(faint, w, h, opts.charSize);
+    // A balloon's glyph boxes are padded past the text, so what reaches their edge is outline or art: painted,
+    // it cuts a straight-edged white block out of the balloon and what lies behind it. Not on a side where the
+    // text itself runs past the balloon: glyphs reach that edge, and only the long-component rule applies.
+    const b = mode === "glyph" && opts.glyphBoxes ? opts.bubble : undefined;
+    const guarded = b && { l: union.x > b.x - 0.5, t: union.y > b.y - 0.5, r: union.x + union.w < b.x + b.w + 0.5, b: union.y + union.h < b.y + b.h + 0.5 };
+    const protectedMask = protectedComponents(faint, w, h, opts.charSize, guarded);
     let paint: Uint8Array;
     if (mode === "box") {
       const keep = dilate(protectedMask, w, h, 1);
@@ -469,7 +474,7 @@ const guessInk = (bg: RGB): RGB => (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2
  * panel borders, art), big masses, and — when the glyph size is known — hair-thin
  * strokes much longer than a character (speed lines, hatching).
  */
-function protectedComponents(mask: Uint8Array, w: number, h: number, charSize?: number): Uint8Array {
+function protectedComponents(mask: Uint8Array, w: number, h: number, charSize?: number, guarded?: { l: boolean; t: boolean; r: boolean; b: boolean }): Uint8Array {
   const seen = new Uint8Array(w * h);
   const out = new Uint8Array(w * h);
   const stack: number[] = [];
@@ -478,7 +483,7 @@ function protectedComponents(mask: Uint8Array, w: number, h: number, charSize?: 
     const comp: number[] = [];
     seen[start] = 1;
     stack.push(start);
-    let minX = w, minY = h, maxX = 0, maxY = 0, touches = false;
+    let minX = w, minY = h, maxX = 0, maxY = 0;
     while (stack.length) {
       const p = stack.pop()!;
       comp.push(p);
@@ -488,12 +493,13 @@ function protectedComponents(mask: Uint8Array, w: number, h: number, charSize?: 
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
       if (y > maxY) maxY = y;
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) touches = true;
       if (x > 0 && mask[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack.push(p - 1); }
       if (x < w - 1 && mask[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack.push(p + 1); }
       if (y > 0 && mask[p - w] && !seen[p - w]) { seen[p - w] = 1; stack.push(p - w); }
       if (y < h - 1 && mask[p + w] && !seen[p + w]) { seen[p + w] = 1; stack.push(p + w); }
     }
+    const touches = minX === 0 || minY === 0 || maxX === w - 1 || maxY === h - 1;
+    const atGuarded = !!guarded && ((guarded.l && minX === 0) || (guarded.t && minY === 0) || (guarded.r && maxX === w - 1) || (guarded.b && maxY === h - 1));
     const spanX = (maxX - minX + 1) / w;
     const spanY = (maxY - minY + 1) / h;
     const big = comp.length > 0.3 * w * h;
@@ -503,7 +509,7 @@ function protectedComponents(mask: Uint8Array, w: number, h: number, charSize?: 
     // over its length (about 0.8 x (width + height) for an arc) give its stroke width; a glyph or
     // a wave dash is never this long.
     const curveLike = !!charSize && Math.max(bw, bh) > 2.5 * charSize && comp.length / Math.max(bw, bh, 0.8 * (bw + bh)) < Math.max(2.6, 0.15 * charSize);
-    if ((touches && (spanX > 0.6 || spanY > 0.6)) || big || lineLike || curveLike) for (const p of comp) out[p] = 1;
+    if (atGuarded || (touches && (spanX > 0.6 || spanY > 0.6)) || big || lineLike || curveLike) for (const p of comp) out[p] = 1;
   }
   return out;
 }

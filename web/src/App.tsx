@@ -14,8 +14,9 @@ import { Toolbar, type View } from './components/Toolbar'
 import { TranslateButton, type Act } from './components/TranslateButton'
 import { UploadDialog } from './components/UploadDialog'
 import { UploadPreview } from './components/UploadPreview'
+import type { ZoomView } from './components/Zoomable'
 import { api, unwrap, useApi } from './api'
-import { byPageNumber, inReadingOrder, keyAction, lineHues, oneRowWidth, openUpload, readSurface, stepLine } from './logic'
+import { byPageNumber, inReadingOrder, keyAction, lineHues, oneRowWidth, openUpload, readSurface, stepLine, stepZoom } from './logic'
 import type { components } from './schema'
 import { useJob } from './useJob'
 
@@ -63,6 +64,9 @@ export default function App() {
     if (wide) setSidebarOpen(false) // do not reopen the overlay when the window narrows again
   }
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [zoom, setZoom] = useState(1)
+  const panRef = useRef({ at: '', x: 1, y: 0 })
+  const view: ZoomView = { zoom, onZoom: setZoom, panRef }
   useEffect(() => {
     if (!sidebarOpen) return
     // a dialog or popover on top owns Escape
@@ -201,6 +205,9 @@ export default function App() {
       } else if (a?.kind === 'translate' && pid && !pageTranslated && !running) {
         e.preventDefault()
         act('page')
+      } else if (a?.kind === 'zoom' && page && st.view === 'read') {
+        e.preventDefault()
+        setZoom((z) => stepZoom(z, a.delta))
       } else if (a?.kind === 'lang' && lang) {
         e.preventDefault()
         toggleLang()
@@ -294,6 +301,7 @@ export default function App() {
               sid={sid}
               page={page}
               selected={st.selected}
+              view={view}
               onSelect={select}
               onUnavailable={(message) => {
                 setNotice(message)
@@ -301,7 +309,7 @@ export default function App() {
               }}
             />
           ) : (
-            <PageCanvas sid={sid} page={page} hues={hues} selected={st.selected} onSelect={select} />
+            <PageCanvas sid={sid} page={page} hues={hues} selected={st.selected} view={view} onSelect={select} />
           ))}
           {sid && st.view === 'read' && strip && <PageStrip strip={strip} index={index} labels={!!info?.flashback_labels} onJump={goto} />}
         </main>

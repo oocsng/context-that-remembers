@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allButton, byPageNumber, duration, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { stepZoom, allButton, byPageNumber, duration, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -17,6 +17,14 @@ describe('keyAction', () => {
     expect(keyAction(key(','), false)).toBeNull()
     expect(keyAction(key('ArrowLeft', { ctrlKey: true }), false)).toBeNull()
     expect(keyAction(key('x'), false)).toBeNull()
+  // zoom: + arrives with Shift on most keyboards; Ctrl is left to the browser's own zoom
+  expect(keyAction(key('+', { shiftKey: true }), false)).toEqual({ kind: 'zoom', delta: 1 })
+  expect(keyAction(key('='), false)).toEqual({ kind: 'zoom', delta: 1 })
+  expect(keyAction(key('-'), false)).toEqual({ kind: 'zoom', delta: -1 })
+  expect(keyAction(key('0'), false)).toEqual({ kind: 'zoom', delta: 0 })
+  expect(keyAction(key('-', { ctrlKey: true }), false)).toBeNull()
+  expect(keyAction(key('+'), true)).toBeNull()
+  expect([stepZoom(1, 1), stepZoom(4, 1), stepZoom(1, -1), stepZoom(3, -1), stepZoom(3, 0)]).toEqual([1.5, 4, 1, 2, 1])
   })
 
   it('ignores inputs and open dialogs', () => {

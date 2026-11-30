@@ -135,6 +135,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .stage img, .stage svg, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage img, .stage canvas { object-fit: contain; filter: var(--page); }
 .stage canvas { cursor: pointer; }
+.stage .scroll { position: absolute; inset: 0; overflow: auto; container-type: size; }
+.stage .zoom-box { position: relative; }
+.stage .zoom { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--win); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.zoom button { min-width: 28px; min-height: 24px; padding: 0 6px; border-radius: 6px; color: var(--ink2); font-size: var(--fs-sm); }
+.zoom button:hover:not(:disabled) { background: var(--fill); color: var(--ink); }
+.zoom button:disabled { opacity: .35; cursor: default; }
 .stage .notice { position: absolute; inset: 0 0 auto; }
 .stage .erasing { position: absolute; inset: auto 0 8px; display: flex; justify-content: center; pointer-events: none; }
 .erasing p { margin: 0; padding: 3px 10px; border-radius: 6px; background: var(--win); color: var(--ink2); font-size: var(--fs-sm); }

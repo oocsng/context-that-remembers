@@ -15,6 +15,7 @@ export type Action =
   | { kind: 'translate' }
   | { kind: 'settings' }
   | { kind: 'lang' }
+  | { kind: 'zoom'; delta: -1 | 0 | 1 }
 
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA']
 
@@ -24,8 +25,15 @@ export function keyAction(
 ): Action | null {
   const t = e.target
   if (t && (t.isContentEditable || TYPING.includes(t.tagName ?? ''))) return null
-  if (e.altKey || e.shiftKey) return null // Alt+arrows are the browser's back and forward
-  const mod = e.ctrlKey || e.metaKey
+  if (e.altKey) return null // Alt+arrows are the browser's back and forward
+  const mod = e.ctrlKey || e.metaKey // Ctrl with +, - or 0 stays the browser's own zoom
+  // before the shift check: + is Shift+= on most keyboards
+  if (!mod && !dialogOpen) {
+    if (e.key === '+' || e.key === '=') return { kind: 'zoom', delta: 1 }
+    if (e.key === '-') return { kind: 'zoom', delta: -1 }
+    if (e.key === '0') return { kind: 'zoom', delta: 0 }
+  }
+  if (e.shiftKey) return null
   if (mod) return e.key === ',' ? { kind: 'settings' } : null
   if (dialogOpen) return null
   switch (e.key) {
@@ -39,6 +47,12 @@ export function keyAction(
     default: return null
   }
 }
+
+export const ZOOMS = [1, 1.5, 2, 3, 4] // of the page fitted to the window
+
+/** The next zoom level, clamped; 0 goes back to fit. */
+export const stepZoom = (zoom: number, delta: -1 | 0 | 1) =>
+  delta ? ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(zoom) + delta))] : 1
 
 /** Clamped, no wrap; from no selection (or one not on this page) goes to the first line. */
 export function stepLine(lines: { bubble_id: string }[], selected: string | null, delta: -1 | 1): string | null {

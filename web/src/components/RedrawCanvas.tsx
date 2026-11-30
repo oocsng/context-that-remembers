@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, sidecarDown, unwrap } from '../api'
 import { fallbackIds, hitRegion, regionTranslations, wrapLines } from '../logic'
 import type { components } from '../schema'
+import { Zoomable, type ZoomView } from './Zoomable'
 
 type Page = components['schemas']['PageOut']
 type Target = { id: string; box: Box; bubble?: Box }
@@ -76,12 +77,13 @@ interface Props {
   sid: string
   page: Page
   selected: string | null
+  view: ZoomView
   onSelect(id: string): void
   onUnavailable(message: string): void
 }
 
 /** The page redrawn with its Vietnamese lettered in place. The original image shows until this page's drawing is ready. */
-export function RedrawCanvas({ sid, page, onSelect, onUnavailable }: Props) {
+export function RedrawCanvas({ sid, page, view, onSelect, onUnavailable }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const at = `${sid}/${page.page_id}`
   const src = `/api/series/${sid}/pages/${page.page_id}/image`
@@ -162,20 +164,22 @@ export function RedrawCanvas({ sid, page, onSelect, onUnavailable }: Props) {
   const shown = drawn?.at === at
   return (
     <div className="stage">
-      {!shown && <img src={src} alt="" />}
-      <canvas
-        ref={canvas}
-        hidden={!shown}
-        role="img"
-        aria-label={`Trang ${page.index + 1} vẽ lại bằng tiếng Việt`}
-        onClick={(e) => {
-          const c = e.currentTarget
-          const r = c.getBoundingClientRect()
-          const k = Math.min(r.width / c.width, r.height / c.height) // object-fit: contain
-          const id = hitRegion(drawn!.targets, (e.clientX - r.left - (r.width - c.width * k) / 2) / k, (e.clientY - r.top - (r.height - c.height * k) / 2) / k)
-          if (id) onSelect(id)
-        }}
-      />
+      <Zoomable view={view} at={at} page={page}>
+        {!shown && <img src={src} alt="" />}
+        <canvas
+          ref={canvas}
+          hidden={!shown}
+          role="img"
+          aria-label={`Trang ${page.index + 1} vẽ lại bằng tiếng Việt`}
+          onClick={(e) => {
+            const c = e.currentTarget
+            const r = c.getBoundingClientRect()
+            const k = Math.min(r.width / c.width, r.height / c.height) // object-fit: contain
+            const id = hitRegion(drawn!.targets, (e.clientX - r.left - (r.width - c.width * k) / 2) / k, (e.clientY - r.top - (r.height - c.height * k) / 2) / k)
+            if (id) onSelect(id)
+          }}
+        />
+      </Zoomable>
       <div className="notice" role="alert">{problem?.at === at && <p>{problem.text}</p>}</div>
       <div className="erasing" role="status">{erasing === at && <p>Đang xoá chữ Nhật…</p>}</div>
     </div>

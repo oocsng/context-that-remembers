@@ -255,6 +255,37 @@ describe("artTextMask with a learned text mask", () => {
 });
 
 describe("eraseRegion safety", () => {
+  it("still erases a glyph on the side where the text itself runs past the balloon", () => {
+    const img = image(120, 120);
+    for (const x of [40, 56]) rect(img, x, 40, 8, 40, 0);
+    rect(img, 72, 40, 8, 40, 190);
+    rect(img, 19, 50, 8, 12, 0); // a character running past the detected balloon's left edge
+    const report = eraseRegion(img, [{ x: 19, y: 30, w: 71, h: 60 }], {
+      bubble: { x: 22, y: 8, w: 90, h: 104 },
+      glyphBoxes: [{ x: 22, y: 22, w: 76, h: 76 }],
+      charSize: 20,
+    });
+    expect(report.mode).toBe("glyph");
+    expect(get(img, 22, 55)).toBe(255);
+  });
+
+  it("keeps what pokes into a corner of the glyph box of a balloon with no closed interior", () => {
+    const img = image(120, 120); // no outline on the right (two balloons joined): the interior fill leaks
+    rect(img, 8, 8, 28, 28, 150); // wall behind the balloon, reaching into the glyph box's corner
+    for (let k = 0; k < 18; k++) rect(img, 19 + k, 36 - k, 3, 3, 0); // the outline cutting that corner
+    for (const x of [40, 56]) rect(img, x, 40, 8, 40, 0); // glyphs
+    rect(img, 72, 40, 8, 40, 190); // soft glyph edges: enough mid tone to rule out repainting the whole box
+    const report = eraseRegion(img, [{ x: 30, y: 30, w: 60, h: 60 }], {
+      bubble: { x: 8, y: 8, w: 104, h: 104 },
+      glyphBoxes: [{ x: 22, y: 22, w: 76, h: 76 }],
+      charSize: 20,
+    });
+    expect(report.mode).toBe("glyph");
+    expect(get(img, 60, 60)).toBe(255); // glyph erased
+    expect(get(img, 21, 21)).toBe(150); // wall kept
+    expect(get(img, 28, 29)).toBe(0); // outline kept
+  });
+
   it("on busy hatching either restores the exact source or removes the glyph (never a half state)", () => {
     const img = image(160, 160);
     for (let y = 0; y < 160; y++) for (let x = 0; x < 160; x++) if (x % 6 < 2) set(img, x, y, 30); // hatching
