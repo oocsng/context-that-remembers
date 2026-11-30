@@ -43,7 +43,7 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │
 ├── official docs/                         # Official project documents (PDF)
 │   ├── FINAL GROUP PROPOSAL.pdf           # Official 15-page project presentation slide deck
-│   ├── Huong_dan_chay_app.pdf             # Vietnamese guide to running the app (remote and local model)
+│   ├── Huong_dan_chay_app.pdf             # Vietnamese guide to running the app (remote and local model, page upload)
 │   ├── JapaneseVietnameseLinguisticSpecifics.pdf # Linguistic foundation survey (Yoshimoto 1988)
 │   ├── Deep research.pdf                  # In-depth technical report on manga grammar & Yakuwarigo
 │   └── Manga_Page_Input_Specification.pdf # Geometric specifications for Manga109 page layouts
@@ -250,8 +250,10 @@ python -m src.web          # sửa giao diện: cd web && npm install && npm run
 # 2) Chạy headless toàn chapter + xuất báo cáo results/mvp_offline_run.json
 python3 -m src.cli            # thử: --k 8 | --k 20 để quét FIFO
 
-# 3) Unit test 4 tầng + Local AI + cache + đường dẫn web API (208 test pytest, không cần model/mạng; thêm 31 test vitest: `cd web && npm test`)
-python3 -m pytest tests/ -q
+# 3) Test (không cần model hay mạng)
+python3 -m pytest -q                    # 4 tầng, Local AI, cache, web API, upload
+(cd web && npm ci && npm test)          # giao diện
+(cd redraw && npm ci && npm test)       # sidecar OCR/vẽ lại
 ```
 
 ### Demo thật: có ledger vs không ledger
@@ -260,39 +262,46 @@ Demo không còn chế độ offline hay bản dịch giả lập. Mọi dòng t
 
 ```bash
 cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_API_MODEL
-                           # Local: chạy `python3 -m src.localai` (official docs/local_ai_guide.md)
+                           # Local: chạy `python3 -m src.localai`
 python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặc Local)
 ```
 
 1. Thanh bên liệt kê các bộ truyện. Hai bộ OpenMantra dịch được: **tojime_no_siora**, **tencho_isoro** (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) cũng dịch được; các bộ còn lại chỉ xem. Nút ở đầu thanh công cụ đóng/mở thanh bên (nhớ lại lần sau). Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`; dấu **?** cạnh các mục giải thích ngắn từng thông số.
-2. Bấm "Dịch cả bộ" (góc dưới trái thanh bên, hoặc mũi tên cạnh "Dịch trang") để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang; có nút "Dừng" khi đang chạy). Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
-3. Trên tranh, mỗi bong bóng được tô màu theo người nói và gắn nhãn cặp xưng hô; cùng màu đó hiện ở danh sách lời thoại bên phải. Bật/tắt công tắc **Sổ xưng hô** để xem hai lần chạy (có sổ / không sổ); chế độ "So sánh" xếp hai bản cạnh nhau (C0 vs C1); "Ngữ cảnh" hiện Tier 1-4, đồ thị sổ và gói ngữ cảnh đưa vào lời nhắc.
+2. Bấm "Dịch cả bộ" (góc dưới trái thanh bên, hoặc mũi tên cạnh "Dịch trang") để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang; có nút "Dừng" khi đang chạy). Nút màu xanh là bấm được; đang chạy thì chuyển xám và không bấm được. Trang hoặc bộ đã dịch xong thì nút đổi thành "Dịch lại trang…" / "Dịch lại cả bộ…" và hỏi lại trước khi chạy. Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
+3. Trang đã dịch hiện **tiếng Việt vẽ thẳng lên tranh** (cần sidecar, xem "Upload và vẽ lại"). Bấm "Hiện chữ Nhật" (phím J) để xem tranh gốc: mỗi bong bóng được tô màu theo người nói và gắn nhãn cặp xưng hô; cùng màu đó hiện ở danh sách lời thoại bên phải. Bật/tắt công tắc **Sổ xưng hô** để xem hai lần chạy (có sổ / không sổ); chế độ "So sánh" xếp hai bản cạnh nhau (C0 vs C1); "Ngữ cảnh" hiện Tier 1-4, đồ thị sổ và gói ngữ cảnh đưa vào lời nhắc.
 4. Chế độ "Số liệu": OpenMantra hiện độ chính xác địa chỉ/tự xưng, độ nhất quán và tên riêng của hai lần chạy (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra); Manga109 hiện precision/recall/F1 hồi tưởng.
 
 #### Khóa xưng hô, dịch lại và bộ nhớ đệm
 
 - **Khoá và bỏ khoá:** chọn một dòng thoại rồi bấm "Khoá cặp…" để ép cặp xưng hô; mỗi khoá có nút "Bỏ khoá" riêng trong chế độ "Ngữ cảnh" (mục "Khoá của người đọc"). Gỡ một khóa thì đôi nhân vật đó quay về cặp do sổ hoặc suy luận quyết định, các khóa khác giữ nguyên.
-- **Dịch lại trang này** (menu cạnh "Dịch trang"): bỏ câu trả lời đã cache của trang đang xem và dịch mới hoàn toàn. Các trang phía sau bị cắt khỏi lịch sử (ngữ cảnh của chúng đã đổi) và dịch lại khi bấm tới. Mục chỉ bật sau khi trang đã được dịch. "Đọc lại từ trang đầu" xoá lịch sử đọc nhưng giữ cache.
+- **Dịch lại trang này…** (nút chính khi trang đã dịch, hoặc trong menu cạnh nút đó; có hộp xác nhận): bỏ câu trả lời đã cache của trang đang xem và dịch mới hoàn toàn. Các trang phía sau bị cắt khỏi lịch sử (ngữ cảnh của chúng đã đổi) và dịch lại khi bấm tới. Mục chỉ bật sau khi trang đã được dịch. "Đọc lại từ trang đầu" xoá lịch sử đọc nhưng giữ cache.
 - **Dịch lại cả bộ…:** như trên cho mọi trang của bộ đang chọn, có hộp xác nhận (≈ 2 lần gọi mô hình mỗi trang).
 - **Bản cũ không bị xóa.** Mọi tệp cache của các trang dịch lại được chuyển vào `results/cache_backup/<ngày-giờ>/`, mỗi lần bấm một thư mục, không ghi đè bản sao lưu đã có. Muốn lấy lại thì chép các tệp đó về `results/cache/`.
 - **Dịch mới thật sự.** Trang dịch lại dùng nhiệt độ lấy mẫu ngẫu nhiên 0,5 đến 0,9 (các trang khác 0,3), để cùng một lời nhắc không trả lại bản y hệt. Việc này áp dụng cả khi tắt cache.
 - **Tên tệp cache** là `<mã trang>__<băm>.json`, nên tìm lại được mọi bản của một trang. Tệp cache cũ chỉ có `<băm>.json` vẫn được dùng nhưng không tìm ra theo trang (không được sao lưu khi dịch lại theo trang).
 - **Đổi `.env`** (địa chỉ, khóa hoặc tên mô hình) thì ứng dụng tự dựng lại translator ở lần chạy kế tiếp, không cần khởi động lại.
 
-Giới hạn cần nêu khi báo cáo: người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 chưa có người nói nên không đo xưng hô.
+Giới hạn cần nêu khi báo cáo (với các bộ có sẵn; bộ tải lên xem mục "Upload và vẽ lại"): người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 chưa có người nói nên không đo xưng hô.
 
 ### Upload và vẽ lại
 
-OCR, đánh dấu và vẽ lại trang chạy trong một sidecar Node ở `redraw/` (cần cài Node):
+Bấm **Tải trang lên** ở thanh bên, đặt tên (không bắt buộc) và chọn ảnh trang tiếng Nhật: tối đa 40 trang, mỗi ảnh 20 MB, PNG, JPEG hoặc WebP, xếp theo số trong tên tệp. Ứng dụng đọc chữ (OCR), hỏi model đọc ảnh ai đang nói (một lần gọi mỗi trang, có tính phí), rồi thêm bộ vào nhóm "Tải lên". Dịch như các bộ khác.
+
+- Ảnh và kết quả đọc nằm ở `results/uploads/<mã bộ>/` (git bỏ qua).
+- Xoá bộ đã tải lên bằng nút thùng rác cạnh tên bộ: xoá cả bộ cùng ảnh trên máy, **không hoàn tác được**. Không xoá được từng trang. Nút bị khoá khi đang có tác vụ chạy.
+- Nếu Windows còn giữ tệp lúc xoá, thư mục `results/uploads/<mã bộ>.deleted/` có thể còn lại: xoá tay.
+- Người nói do model đoán và chữ do OCR đọc, nên có thể sai; không dùng bộ tải lên để lấy số liệu.
+
+OCR, đánh dấu và vẽ lại trang chạy trong một sidecar Node ở `redraw/` (cần cài Node, CI dùng bản 24). Vẽ tiếng Việt lên tranh áp dụng cho **mọi bộ**, không chỉ bộ tải lên:
 
 ```bash
-cd redraw && npm install && npm run models   # chỉ lệnh này tải model, ứng dụng không tự tải
+cd redraw && npm install && npm run models   # chỉ lệnh này tải model (khoảng 160 MB), ứng dụng không tự tải
 cd .. && python -m src.web                   # tự khởi động sidecar và tắt nó khi thoát (nếu tiến trình Python bị ép tắt, tiến trình node có thể vẫn chạy ở cổng 8788)
 ```
 
 - Thiếu Node hoặc model thì web vẫn chạy và chế độ đọc tiếng Nhật có sẵn vẫn dùng được; các chức năng cần sidecar báo "Chưa cài OCR/vẽ lại: chạy npm run models trong redraw/".
-- Sidecar đang chạy sẵn thì phải khởi động lại sau `npm run models`.
-- Upload cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` để đoán người nói. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
+- Sidecar đang chạy sẵn thì phải khởi động lại sau `npm run models` hoặc sau khi mã trong `redraw/` thay đổi: ứng dụng dùng lại tiến trình đang nghe ở cổng 8788.
+- Đoán người nói cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` (model đọc được ảnh). Thiếu thì vẫn upload được, nhưng bộ không có người nói và dòng cảnh báo hiện ở thanh bên. Điền xong thì khởi động lại app, xoá bộ đó và tải lên lại. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
 
 Ghi công:
 
@@ -313,14 +322,24 @@ python3 -m src.localai          # terminal 1: gateway :8001
 python3 -m src.cli --mode local # terminal 2: MVP qua Local AI
 ```
 
-Chi tiết (quality gate, LoRA tri thức xưng hô, thống kê chi phí):
-**`official docs/local_ai_guide.md`**.
+### Kiểm tra tự động (CI)
+
+`.github/workflows/ci.yml` chạy trên mọi pull request và trên `main` sau khi gộp:
+
+| Job | Chạy |
+|---|---|
+| `python` | `pytest` |
+| `web` | lint, test, build, và so `src/web/static/` với bản vừa build |
+| `redraw` | typecheck, test (không cần model) |
+
+- Sửa gì trong `web/` hoặc `redraw/packages/` thì chạy `cd web && npm run build` rồi commit luôn `src/web/static/`, nếu không job `web` báo đỏ.
+- CI chỉ báo xanh hay đỏ, **không chặn được nút Merge** (repo private gói miễn phí không đặt được required checks). Đừng gộp khi còn đỏ.
 
 ### Cấu trúc
 
 ```
 src/
-  web/                  # FastAPI + giao diện web (python -m src.web): đọc truyện + inspect 4 tầng + C0/C1 + số liệu
+  web/                  # FastAPI (python -m src.web): API, upload, gọi sidecar; static/ là bản build giao diện
   chapter.py            # ChapterRunner: điều phối Tier 1->4 -> dịch -> guardrails
   cli.py                # chạy offline/toàn chapter, xuất results JSON (--mode offline|live|local)
   data_model.py         # dataclass dùng chung
@@ -336,21 +355,24 @@ src/
     translate_mock.py   # offline-deterministic (gold + giả lập C0)
     translate_api.py    # adapter API tương thích OpenAI (đọc .env)
     cache.py            # cache đĩa theo trang, sao lưu bản cũ khi dịch lại, hủy trang đang dịch
+    speakers.py         # model đọc ảnh đoán người nói cho trang tải lên (MVP_VISION_*)
   localai/              # Local AI Gateway: local-first + fallback + train LoRA
     gateway.py          #   server FastAPI tương thích OpenAI (:8001)
     router.py           #   định tuyến local → quality gate → API ngoài
     quality.py          #   7 kiểm tra chất lượng bản dịch
     train/build_dataset.py  # sinh dữ liệu LoRA TÁI DÙNG prompt pipeline thật
+web/                    # mã giao diện React + TypeScript (Vite)
+redraw/                 # sidecar Node: tìm bong bóng, OCR, xoá chữ Nhật, vẽ chữ Việt
+.github/workflows/      # CI
 dataset/
   Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
   openmantra/           # ảnh + annotation OpenMantra, address_gold.json, address_names.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
-tests/                  # 208 test pytest (chạy không cần model hay mạng); web/src/*.test.ts: 31 test vitest
+tests/                  # pytest (không cần model hay mạng); test giao diện ở web/src/, sidecar ở redraw/
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
   cache/                #   câu trả lời của mô hình, tên tệp <mã trang>__<băm>.json (git bỏ qua)
   cache_backup/<giờ>/   #   câu trả lời cũ bị thay khi bấm "Dịch lại" (git bỏ qua)
 official docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
-official docs/local_ai_guide.md    # hướng dẫn Local AI: cài đặt, fallback, LoRA
 scripts/build_annotations.py  # tái sinh annotations_mvp.json
 scripts/setup_local_ai.sh     # cài Ollama + model (lần đầu)
 scripts/train_lora.sh         # LoRA mlx-lm + fuse (Apple Silicon)
@@ -358,17 +380,15 @@ scripts/train_lora.sh         # LoRA mlx-lm + fuse (Apple Silicon)
 
 ### Minh bạch về mức hiện thực
 
-- Tier 1-2 dùng annotation thay mô hình thị giác (quyết định scoping Plan C);
-  trọng tâm AI nằm ở Tier 3-4 + prompt dịch.
+- Với các bộ có sẵn, Tier 1-2 dùng annotation thay mô hình thị giác (quyết định
+  scoping Plan C); trọng tâm AI nằm ở Tier 3-4 + prompt dịch. Chỉ bộ tải lên mới
+  dùng OCR và model đọc ảnh.
 - Không fine-tune trọng số mô hình nào trong MVP: chi tiết đầy đủ trong
   `official docs/mvp_finetune_log.md` (kể cả mọi tham số đã tinh chỉnh và số đo trước/sau).
 
 ---
 
 ## Quản lý xưng hô & Hồi tưởng (Address Terms & Flashbacks MVP)
-
-Tài liệu chi tiết về thuật toán điểm hồi tưởng, cổng thời gian cô lập quá khứ và bộ ánh xạ xưng hô (Algorithm 2B):
-**[`official docs/address_flashback_mvp.md`](official%20docs/address_flashback_mvp.md)**
 
 Hai lệnh chính:
 
