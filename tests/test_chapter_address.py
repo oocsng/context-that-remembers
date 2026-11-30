@@ -242,3 +242,84 @@ def test_extract_json_skips_stray_brackets_before_the_list():
     good = '[{"bubble_id": "a", "translation_vi": "x [y]"}]'
     for text in (f"[]\n{good}", f"[ghi chú] đây là kết quả:\n```json\n{good}\n```\n[hết]", good):
         assert json.loads(_extract_json(text), strict=False)[0]["bubble_id"] == "a"
+
+
+def test_recent_dialogue_block_carries_earlier_pages_with_text_and_never_the_current_page():
+    runner = ChapterRunner(DEMO, "dataset")  # offline mock translator fills text_vi after each page
+    seq = runner.sequence
+    first = runner.process_page(seq[0])
+    assert first.context_pack.buffer_recent == []  # nothing before the first page
+    second = runner.process_page(seq[1])
+    recent = second.context_pack.buffer_recent
+    assert recent, "page 2 must see lines of page 1"
+    assert all(line.split(":", 1)[1].strip() for line in recent)  # every line has its Vietnamese text
+    page2_ids = {u.unit_id for u in runner.tier4.buffer if u.page_id == seq[1]}
+    assert page2_ids and len(recent) <= 6
+    translated_p1 = {t.vi_c1 for t in first.translations if t.vi_c1}
+    assert {line.split(":", 1)[1].strip() for line in recent} <= translated_p1  # only page-1 text, none from page 2
+
+
+def test_without_ledger_the_recent_block_stays_empty():
+    runner = ChapterRunner(DEMO, "dataset", address_mode="none")
+    for pid in runner.sequence[:3]:
+        assert runner.process_page(pid).context_pack.buffer_recent == []
+
+
+def test_recent_block_survives_a_page_bigger_than_the_fifo():
+    # k=1 is smaller than the pages' bubble count: the page's own units used to push every earlier line out first.
+    runner = ChapterRunner(DEMO, "dataset", k=1)
+    seq = runner.sequence
+    runner.process_page(seq[0])
+    second = runner.process_page(seq[1])
+    assert len(runner.page_by_id[seq[1]].bubbles) > 1
+    assert second.context_pack.buffer_recent, "earlier lines must still reach the prompt"
+    assert all(line.split(":", 1)[1].strip() for line in second.context_pack.buffer_recent)
+
+
+def test_api_translator_does_not_call_the_model_for_a_page_without_bubbles(monkeypatch):
+    import requests
+    from src.mt.translate_api import ApiTranslator
+
+    def boom(*a, **k):
+        raise AssertionError("the model must not be called for an empty page")
+    monkeypatch.setattr(requests, "post", boom)
+    api = ApiTranslator(base="http://example.invalid/v1", key="k", model="m")
+    assert api.translate_page(None, [], [], None, None) == []
+
+
+def _decisions(runner, pid, pair=("kenta", "haru")):
+    return [d for d in runner.results[pid].decisions if (d.speaker, d.addressee) == pair]
+
+
+def test_lock_from_page_leaves_earlier_pages_untouched():
+    free = run_demo()  # no lock: the reference run
+    runner = ChapterRunner(DEMO, "dataset")
+    seq = runner.sequence
+    pages_with_pair = [p for p in seq if _decisions(free, p)]
+    assert len(pages_with_pair) >= 2, "the demo chapter must use the pair on several pages for this test"
+    start = pages_with_pair[1]
+    runner.lock_pair("kenta", "haru", "thầy", "Haru", from_page=start)
+    for pid in seq:
+        runner.process_page(pid)
+    for pid in seq:
+        for before, after in zip(_decisions(free, pid), _decisions(runner, pid)):
+            if seq.index(pid) < seq.index(start):
+                assert (after.source, after.pair) == (before.source, before.pair)  # same as the free run
+            else:
+                assert after.source == "locked" and after.pair == ("thầy", "Haru")
+
+
+def test_lock_without_from_page_still_covers_the_whole_chapter():
+    runner = ChapterRunner(DEMO, "dataset")
+    runner.lock_pair("kenta", "haru", "thầy", "Haru")  # existing call: from_page is not given
+    assert runner.drpg.lock_from[("kenta", "haru", "present")] == 0
+    for pid in runner.sequence:
+        runner.process_page(pid)
+        assert all(d.source == "locked" for d in _decisions(runner, pid))
+
+
+def test_unlock_forgets_the_start_page():
+    runner = ChapterRunner(DEMO, "dataset")
+    runner.lock_pair("kenta", "haru", "thầy", "Haru", from_page=runner.sequence[3])
+    runner.unlock_pair("kenta", "haru")
+    assert ("kenta", "haru", "present") not in runner.drpg.lock_from

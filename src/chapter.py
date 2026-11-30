@@ -106,8 +106,10 @@ class ChapterRunner:
         self.results: dict[str, PageResult] = {}
         self.prefetch_cache: dict[str, dict] = {}
 
-    def lock_pair(self, speaker, addressee, self_p, target_p, time_scope="present"):
-        self.drpg.lock_pair(speaker, addressee, self_p, target_p, time_scope)
+    def lock_pair(self, speaker, addressee, self_p, target_p, time_scope="present", from_page=None):
+        """Khóa cặp xưng hô; from_page = id trang bắt đầu có hiệu lực (các trang trước giữ nguyên), None = cả chương."""
+        from_index = self.sequence.index(from_page) if from_page is not None else 0
+        self.drpg.lock_pair(speaker, addressee, self_p, target_p, time_scope, from_index)
 
     def unlock_pair(self, speaker, addressee, time_scope="present"):
         self.drpg.unlock_pair(speaker, addressee, time_scope)
@@ -149,6 +151,7 @@ class ChapterRunner:
         t_total0 = time.perf_counter()
 
         self._maybe_reset(page, events)
+        self.drpg.page_index = self.sequence.index(page_id)  # để khóa "từ trang này" biết đang ở trang nào
         # Event của DRPG/Tier4 ghi đè theo từng trang (không tích lũy).
         self.drpg.events = []
         self.tier4.summary_events = []
@@ -231,6 +234,9 @@ class ChapterRunner:
         t0 = time.perf_counter()
         new_entity_ids = set(info["new_entities"])
         evicted_count = 0
+        # Các dòng đã dịch của trang trước, chụp TRƯỚC khi đẩy bóng của trang này vào: một trang có 11-17 bóng
+        # lớn hơn FIFO k=12 nên sẽ đẩy chúng ra (sang tóm tắt) trước khi gói ngữ cảnh được dựng.
+        earlier_units = list(self.tier4.buffer)
         for bid in order:
             a = next(x for x in assignments if x.bubble_id == bid)
             b = next(x for x in page.bubbles if x.bubble_id == bid)
@@ -254,7 +260,8 @@ class ChapterRunner:
                 f"(độ dài tệp tóm tắt={len(self.tier4.summary)})")
         pack = self.tier4.build_context_pack(page_id, time_label,
                                              info["present_entities"], self.drpg,
-                                             scene_label=scene_label, address_lines=address_lines)
+                                             scene_label=scene_label, address_lines=address_lines,
+                                             recent_units=earlier_units)
         if self.address_mode == "none":
             pack.relation_lines = []
             pack.address_lines = []
