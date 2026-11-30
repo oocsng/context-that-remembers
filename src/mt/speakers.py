@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import requests
@@ -113,9 +114,9 @@ class VisionClient:
 
 
 def propose_pages(pages: list[tuple[bytes, list[dict]]], client,
-                  errors: list[str] | None = None) -> list[dict[str, Proposal]]:
-    """One result per page, in order. A failed page is {} and appends its reason to errors."""
-    results, people = [], {}
+                  errors: list[str] | None = None) -> Iterator[dict[str, Proposal]]:
+    """One result per page, in order, as it is answered. A failed page is {} and appends its reason to errors."""
+    people = {}
     for number, (image, regions) in enumerate(pages, 1):
         props, reason = {}, None
         if regions:
@@ -133,5 +134,4 @@ def propose_pages(pages: list[tuple[bytes, list[dict]]], client,
                 reason = str(e)[:200] or type(e).__name__
         if reason and errors is not None:
             errors.append(f"trang {number}: {reason}")
-        results.append(props)
-    return results
+        yield props

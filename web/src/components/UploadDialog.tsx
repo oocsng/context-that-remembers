@@ -5,7 +5,7 @@ import type { JobOut } from '../useJob'
 interface Props {
   open: boolean
   onClose(): void
-  onStarted(sid: string): void
+  onStarted(sid: string, files: File[]): void
 }
 
 export function UploadDialog(p: Props) {
@@ -22,11 +22,12 @@ export function UploadDialog(p: Props) {
     setBusy(true)
     try {
       // plain fetch: openapi-fetch types a multipart body as JSON
-      const r = await fetch('/api/uploads', { method: 'POST', body: uploadForm(title.value, [...files.files!]) })
+      const chosen = [...files.files!] // closing the dialog resets the form
+      const r = await fetch('/api/uploads', { method: 'POST', body: uploadForm(title.value, chosen) })
       const body = await r.json().catch(() => null)
       const job = await unwrap<JobOut>(Promise.resolve(r.ok ? { data: body, response: r } : { error: body, response: r }))
       dialog.current?.close()
-      p.onStarted(job.series_id)
+      p.onStarted(job.series_id, chosen)
     } catch (e) {
       setError((e as Error).message) // the dialog stays open, so the chosen files stay
     } finally {

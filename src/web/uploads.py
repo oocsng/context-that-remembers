@@ -4,9 +4,12 @@ from __future__ import annotations
 import io
 import json
 import os
+import queue
 import re
 import shutil
+import threading
 import time
+from concurrent.futures import Future
 from pathlib import Path
 
 from PIL import Image
@@ -116,47 +119,97 @@ def load_uploads(root: Path) -> dict[str, Series]:
     return found
 
 
-def run_upload(sid: str, title: str, files, ocr, propose, job, check_stop) -> Series:
-    """Save, OCR, ask for speakers, write series.json. Any exception removes the whole folder."""
+def _replace(path: Path, text: str) -> None:
+    """Atomic write: a request reading the file sees the old version or the new one."""
+    part = path.with_suffix(".part")
+    part.write_text(text, encoding="utf-8")
+    for attempt in range(40):
+        try:
+            os.replace(part, path)
+            return
+        except PermissionError:  # Windows: a reader has the file open for a moment
+            if attempt == 39:
+                raise
+            time.sleep(0.05)
+
+
+def run_upload(sid: str, title: str, files, ocr, propose, publish, job, check_stop) -> None:
+    """Save, OCR and ask for speakers. series.json is rewritten and published after every answered page,
+    so reading starts before the upload ends. Stop or an error keeps those pages; with none, the folder goes."""
     folder = UPLOAD_DIR / sid
     folder.mkdir(parents=True)  # outside the try: never remove a folder this upload did not create
-    try:
-        pages, images = [], []
-        for name, data, _ext in files:
-            check_stop()
-            job.page_id = Path(name).stem
-            path = folder / name
-            path.write_bytes(data)
-            image = path.read_bytes()
-            found = ocr(image)
-            pages.append({"file": image_file(path), "width": found["width"], "height": found["height"],
-                          "regions": found["regions"]})
-            images.append((image, found["regions"]))
-            job.done += 1
+    title = title.strip() or f"Tải lên {time.strftime('%d/%m/%Y')}"
+    pages, errors, ready = [], [], []  # ready: speaker answers, one per leading page
+    todo, abort, taken = queue.SimpleQueue(), threading.Event(), 0
 
-        def unless_stopped():
-            for item in images:
-                check_stop()  # raised from the iterator, so a stop ends the vision calls too
-                yield item
-                job.done += 1  # the next page is asked for once this one is answered
+    def save(note=None):
+        data = build_series_json(sid, title, [{**page, "proposals": props} for page, props in zip(pages, ready)])
+        warnings = [w for w in (note, errors and f"Chưa đoán được người nói: {errors[0]}") if w]
+        if warnings:
+            data["warning"] = " ".join(warnings)
+        _replace(folder / "series.json", json.dumps(data, ensure_ascii=False))
+        publish(load_series(folder / "series.json"))
+        job.done = len(ready)
 
-        job.page_id, errors = None, []
+    def unless_stopped():
+        nonlocal taken
+        while (item := todo.get()) is not None and not abort.is_set():
+            check_stop()  # raised from the iterator, so a stop ends the vision calls too
+            taken += 1
+            yield item
+
+    def answers():
+        """One result per page, in order. Speakers are optional: without them a page is ready once read."""
+        rest = unless_stopped()  # one iterator: once it has ended, asking it again does not wait on the queue
         try:
-            proposals = propose(unless_stopped(), errors)
-        except Exception as e:  # noqa: BLE001 - speakers are optional: the upload stays readable without them
+            yield from propose(rest, errors)
+        except Exception as e:  # noqa: BLE001 - unconfigured or broken vision model
             check_stop()
             errors.append(str(e)[:200] or type(e).__name__)
-            proposals = [{} for _ in pages]
-        check_stop()
-        job.done = job.total  # an unconfigured vision model takes no page
-        for page, props in zip(pages, proposals, strict=True):
-            page["proposals"] = props
-        data = build_series_json(sid, title.strip() or f"Tải lên {time.strftime('%d/%m/%Y')}", pages)
-        if errors:
-            data["warning"] = f"Chưa đoán được người nói: {errors[0]}"
-        out = folder / "series.json"
-        out.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        return load_series(out)
+        if not abort.is_set():
+            yield from ({} for _ in range(taken - len(ready)))
+            yield from ({} for _ in rest)
+
+    guesses = Future()
+
+    def guess():
+        try:
+            for props in answers():
+                ready.append(props)
+                save(None if len(ready) == len(files) else f"Chưa tải xong: mới có {len(ready)}/{len(files)} trang.")
+            guesses.set_result(None)
+        except BaseException as e:  # noqa: BLE001 - raised again where the result is read
+            guesses.set_exception(e)
+
+    try:
+        # speakers are asked, still one page at a time and in order, while later pages are being read.
+        # A daemon, not a pool: Python joins pool threads at exit, so closing the app would keep paying for calls.
+        worker = threading.Thread(target=guess, daemon=True)
+        worker.start()
+        try:
+            for name, data, _ext in files:
+                check_stop()
+                if guesses.done():
+                    break  # it only ends early by failing: raised below
+                job.page_id = Path(name).stem
+                path = folder / name
+                path.write_bytes(data)
+                image = path.read_bytes()
+                found = ocr(image)
+                pages.append({"file": image_file(path), "width": found["width"], "height": found["height"],
+                              "regions": found["regions"]})
+                todo.put((image, found["regions"]))
+            job.page_id = None
+        except BaseException:
+            abort.set()  # no more billed calls once the upload is over
+            raise
+        finally:
+            todo.put(None)
+            worker.join()
+        guesses.result()
     except BaseException:
-        shutil.rmtree(folder, ignore_errors=True)
+        if not job.done:  # nothing readable was published
+            shutil.rmtree(folder, ignore_errors=True)
+        else:
+            save(f"Tải lên bị dừng: chỉ có {len(ready)}/{len(files)} trang.")
         raise

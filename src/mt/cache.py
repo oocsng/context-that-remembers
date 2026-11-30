@@ -49,6 +49,27 @@ class CancelToken:
 cancel_token: contextvars.ContextVar[CancelToken | None] = contextvars.ContextVar("cancel_token", default=None)
 
 
+def run_together(first, second):
+    """Run both at once and return both results; the Stop token follows into the second thread."""
+    context, box = contextvars.copy_context(), {}  # a new thread starts with an empty context
+
+    def work():
+        try:
+            box["value"] = context.run(second)
+        except BaseException as e:  # noqa: BLE001 - handed back to the caller's thread
+            box["error"] = e
+
+    other = threading.Thread(target=work, daemon=True)
+    other.start()
+    try:
+        value = first()
+    finally:
+        other.join()
+    if "error" in box:
+        raise box["error"]
+    return value, box["value"]
+
+
 def run_cancellable(fn, tick, poll_s: float = 0.25):
     """Run fn() in a worker thread, calling tick(elapsed_s) while it runs.
 
@@ -91,6 +112,8 @@ class CachingTranslator:
         self.backup_dir = Path(backup_dir) if backup_dir else None  # nơi cất câu trả lời cũ khi dịch lại
         self._stamp: str | None = None  # thư mục sao lưu của lần dịch lại đang chạy: mỗi lần dịch lại chỉ một thư mục
         self._refresh: set[str] = set()
+        self._asking: dict = {}  # one per request in flight: two identical requests are paid for once
+        # shortcut: _asking is never pruned and the counters are unlocked; fine for one reader, revisit for a server
 
     @property
     def refresh(self) -> set[str]:
@@ -137,27 +160,29 @@ class CachingTranslator:
             return []
         path, legacy = self._paths(page, order, assignments, drpg, pack, decisions)
         token = cancel_token.get()
-        if token and token.cancelled:
-            raise Cancelled()
-        if page.page_id in self._refresh:
-            for file in (path, legacy):  # evict() already took the files that carry a page id
-                self._backup(file)
-        else:
-            found = next((f for f in (path, legacy) if f.exists()), None)
-            if found:
-                self.hits += 1
-                items = json.loads(found.read_text(encoding="utf-8"))
-                return [TranslationResult(**{**d, "address_pair": tuple(d["address_pair"]) if d["address_pair"] else None})
-                        for d in items]
-        results = self.inner.translate_page(page, order, assignments, drpg, pack, decisions=decisions)
-        self.calls += 1
-        data = json.dumps([asdict(r) for r in results], ensure_ascii=False)
-        if token is None:
-            path.write_text(data, encoding="utf-8")
-            return results
-        with token.lock:  # a stop that lands while the model was answering must keep nothing
-            if token.cancelled:
+        # per token, so a restarted job never waits for a request that Stop abandoned
+        with self._asking.setdefault((id(token), path.name), threading.Lock()):
+            if token and token.cancelled:
                 raise Cancelled()
-            path.write_text(data, encoding="utf-8")
-            token.written.append(path)
-        return results
+            if page.page_id in self._refresh:
+                for file in (path, legacy):  # evict() already took the files that carry a page id
+                    self._backup(file)
+            else:
+                found = next((f for f in (path, legacy) if f.exists()), None)
+                if found:
+                    self.hits += 1
+                    items = json.loads(found.read_text(encoding="utf-8"))
+                    return [TranslationResult(**{**d, "address_pair": tuple(d["address_pair"]) if d["address_pair"] else None})
+                            for d in items]
+            results = self.inner.translate_page(page, order, assignments, drpg, pack, decisions=decisions)
+            self.calls += 1
+            data = json.dumps([asdict(r) for r in results], ensure_ascii=False)
+            if token is None:
+                path.write_text(data, encoding="utf-8")
+                return results
+            with token.lock:  # a stop that lands while the model was answering must keep nothing
+                if token.cancelled:
+                    raise Cancelled()
+                path.write_text(data, encoding="utf-8")
+                token.written.append(path)
+            return results

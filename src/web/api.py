@@ -89,8 +89,15 @@ def create_app(session: Session | None = None) -> FastAPI:
             checked = uploads.validate([(f.filename or "", f.file.read(uploads.MAX_BYTES + 1)) for f in files])
         except ValueError as e:
             raise HTTPException(400, str(e)) from None
-        session.start_upload(title, checked)
-        return job()
+        return JobOut.model_validate(session.start_upload(title, checked))
+
+    @app.get("/api/upload")
+    def current_upload() -> JobOut | None:
+        return JobOut.model_validate(session.upload) if session.upload else None
+
+    @app.post("/api/upload/stop", status_code=204)
+    def stop_upload() -> None:
+        session.stop_upload()
 
     @app.get("/api/status")
     def status() -> StatusOut:

@@ -2,7 +2,10 @@
 import io
 import json
 import os
+import subprocess
+import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -14,6 +17,8 @@ from src.mt.translate_api import ApiTranslator
 from src.web import uploads
 from src.web.redraw_client import INSTALL_MSG, RedrawUnavailable
 from src.web.series import build_registry
+from src.web.session import JobBusy, Session
+from tests.conftest import StubTranslator
 from tests.test_web_api import wait_job
 
 
@@ -57,11 +62,18 @@ def post(client, files, title="", **kw):
     return client.post("/api/uploads", files=[("files", f) for f in files], data={"title": title}, **kw)
 
 
+def wait_upload(client, timeout=30):
+    end = time.monotonic() + timeout
+    while client.get("/api/upload").json()["state"] == "running":
+        assert time.monotonic() < end, "upload did not finish"
+        time.sleep(0.02)
+
+
 def upload(client, files=None, title="Truyện thử"):
     resp = post(client, files or [("b.png", image()), ("a.jpg", image("JPEG"))], title)
     assert resp.status_code == 200, resp.text
-    wait_job(client)
-    return resp.json()["series_id"], client.get("/api/job").json()
+    wait_upload(client)
+    return resp.json()["series_id"], client.get("/api/upload").json()
 
 
 def saved(updir, sid):
@@ -74,7 +86,7 @@ def files_in(updir):
 
 def test_upload_creates_translatable_series(client, session, registry, updir):
     sid, job = upload(client)
-    assert (job["kind"], job["state"], job["done"], job["total"], job["error"]) == ("upload", "done", 4, 4, None)
+    assert (job["kind"], job["state"], job["done"], job["total"], job["error"]) == ("upload", "done", 2, 2, None)
     entry = {s["id"]: s for s in client.get("/api/series").json()}[sid]
     assert (entry["group"], entry["pages"], entry["translatable"], entry["title"]) == ("Tải lên", 2, True, "Truyện thử")
     assert (entry["flashback_labels"], entry["address_gold"], entry["warning"]) == (False, False, None)
@@ -204,7 +216,7 @@ def test_stopped_upload_leaves_nothing(session, updir, stop_in):
     session.start_upload("t", uploads.validate([("a.png", image()), ("b.png", image())]),
                          ocr=ocr, propose=slow_propose)
     assert entered.wait(10)
-    session.stop()
+    session.stop_upload()
     release.set()
     job = session.wait()
     assert job.state == "stopped"
@@ -212,20 +224,87 @@ def test_stopped_upload_leaves_nothing(session, updir, stop_in):
     assert set(session.registry) == before and files_in(updir) == []
 
 
-def test_upload_progress_advances_during_the_vision_step(session, updir):
+def test_upload_progress_counts_ready_pages(session, updir):
     seen = []
 
     def watching(pages, errors):
-        for _page in pages:  # one model call per page taken
-            seen.append((session.job.done, session.job.total))
-        seen.append((session.job.done, session.job.total))
-        return [{}, {}]
+        for _page in pages:
+            yield {}
+            seen.append((session.upload.done, session.upload.total))
 
     session.start_upload("t", uploads.validate([("a.png", image()), ("b.png", image())]),
                          ocr=ocr_of([], []), propose=watching)
     job = session.wait()
-    assert seen == [(2, 4), (3, 4), (4, 4)]
-    assert (job.state, job.done, job.total) == ("done", 4, 4)
+    assert seen == [(1, 2), (2, 2)]
+    assert (job.state, job.done, job.total) == ("done", 2, 2)
+
+
+def test_speakers_are_asked_while_later_pages_are_still_read(session, updir):
+    first_asked, reads, overlapped = threading.Event(), [], []
+
+    def ocr(data):
+        if reads:  # page 2: its reading must not hold back the question about page 1
+            overlapped.append(first_asked.wait(5))
+        reads.append(data)
+        return {"width": 300, "height": 400, "regions": [region("r1", "あ")]}
+
+    def asking(pages, errors):
+        out = []
+        for _page in pages:
+            first_asked.set()
+            out.append({})
+        return out
+
+    session.start_upload("t", uploads.validate([("a.png", image()), ("b.png", image())]),
+                         ocr=ocr, propose=asking)
+    assert session.wait().state == "done"
+    assert overlapped == [True]
+
+
+def test_closing_the_app_mid_upload_does_not_wait_for_it(tmp_path):
+    # a real interpreter exit: a speaker thread that Python joins would keep the app (and the billing) going
+    script = """
+import pathlib, sys, threading, time
+from src.web import uploads
+uploads.UPLOAD_DIR = pathlib.Path(sys.argv[1])
+class Job: done = 0; total = 80; page_id = None
+def ocr(data):
+    time.sleep(1)
+    return {"width": 30, "height": 40, "regions": []}
+files = [(f"p{i:03d}.png", b"x", "png") for i in range(40)]
+threading.Thread(target=uploads.run_upload, daemon=True,
+                 args=("up-x", "t", files, ocr, lambda pages, errors: list(pages), lambda series: None,
+                       Job(), lambda: None)).start()
+time.sleep(1.5)
+"""
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run([sys.executable, "-c", script, str(tmp_path)], cwd=root, timeout=25, check=True)
+
+
+def test_failed_reading_asks_no_further_speakers(session, updir):
+    asked_first, failed, asked, reads = threading.Event(), threading.Event(), [], []
+
+    def ocr(data):
+        reads.append(data)
+        if len(reads) == 3:
+            asked_first.wait(5)
+            failed.set()
+            raise RuntimeError("hỏng")
+        return {"width": 300, "height": 400, "regions": [region("r1", "あ")]}
+
+    def asking(pages, errors):
+        for page in pages:
+            asked.append(page)
+            asked_first.set()
+            failed.wait(5)
+            time.sleep(1)  # let the upload note the failure before the next page is taken
+        return [{} for _ in asked]
+
+    session.start_upload("t", uploads.validate([(f"{n}.png", image()) for n in "abc"]), ocr=ocr, propose=asking)
+    assert session.wait().state == "error"
+    job = session.wait()
+    assert len(asked) == 1  # page 2 was already read and waiting, but its call would be billed for nothing
+    assert page_ids(session, job.series_id) == ["p001"]  # the page already paid for is kept
 
 
 def test_upload_without_vision_still_registers(client, updir, monkeypatch):
@@ -238,7 +317,7 @@ def test_upload_without_vision_still_registers(client, updir, monkeypatch):
     assert entry["warning"] == "Chưa đoán được người nói: Chưa cấu hình model đọc ảnh (MVP_VISION_*)"
     assert saved(updir, sid)["warning"] == entry["warning"]
     assert [b["speaker_source"] for b in saved(updir, sid)["pages"][0]["bubbles"]] == ["upload", "upload"]
-    assert (client.get("/api/job").json()["done"], client.get("/api/job").json()["total"]) == (4, 4)
+    assert (client.get("/api/upload").json()["done"], client.get("/api/upload").json()["total"]) == (2, 2)
     client.post(f"/api/series/{sid}/translate", json={})
     wait_job(client)
     job = client.get("/api/job").json()
@@ -257,7 +336,7 @@ def test_default_propose_without_config_becomes_the_warning(session, tmp_path, m
         monkeypatch.delenv(f"MVP_VISION_{name}", raising=False)
     session.start_upload("t", uploads.validate([("a.png", image())]), ocr=ocr_of([region("r1", "あ")]))
     job = session.wait()
-    assert (job.state, job.done, job.total) == ("done", 2, 2)
+    assert (job.state, job.done, job.total) == ("done", 1, 1)
     assert session.registry[job.series_id].warning.startswith("Chưa đoán được người nói: Chưa cấu hình")
 
 
@@ -287,7 +366,7 @@ def test_upload_refuses_a_foreign_origin(client, updir):
     assert files_in(updir) == []
     for origin in ("http://localhost:5173", "http://127.0.0.1:8000"):
         assert post(client, [("a.png", image())], headers={"Origin": origin}).status_code == 200, origin
-        wait_job(client)
+        wait_upload(client)
 
 
 def test_upload_while_a_job_runs_is_409(client, updir, monkeypatch):
@@ -297,7 +376,7 @@ def test_upload_while_a_job_runs_is_409(client, updir, monkeypatch):
     assert post(client, [("a.png", image())]).status_code == 200
     assert post(client, [("a.png", image())]).status_code == 409
     release.set()
-    wait_job(client)
+    wait_upload(client)
 
 
 def test_region_with_no_real_character_stays_art():
@@ -324,12 +403,11 @@ def test_delete_refuses_dataset_series_and_foreign_origin(client, updir):
     assert (updir / sid / "series.json").exists()
 
 
-def test_delete_while_a_job_runs_is_409(client, updir, monkeypatch):
+def test_delete_while_a_translation_runs_is_409(client, stub, updir, monkeypatch):
     sid, _ = upload(client)
     release = threading.Event()
-    monkeypatch.setattr(uploads, "sidecar_ocr",
-                        lambda data: release.wait(10) and {"width": 300, "height": 400, "regions": []})
-    post(client, [("a.png", image())])
+    monkeypatch.setattr(stub, "translate_page", lambda *a, **kw: release.wait(10) and [])
+    assert client.post(f"/api/series/{sid}/translate", json={}).status_code == 200
     try:
         assert client.delete(f"/api/series/{sid}").status_code == 409
         assert (updir / sid / "series.json").exists()
@@ -355,3 +433,153 @@ def test_delete_leftovers_are_reported_and_not_loaded_again(client, updir, monke
     monkeypatch.undo()
     assert sid in capsys.readouterr().out
     assert uploads.load_uploads(updir) == {}
+
+
+def gated_ocr(release, fail=False):
+    """Page 1 is read at once; later pages wait for release."""
+    reads = []
+
+    def ocr(data):
+        if reads:
+            release.wait(10)
+            if fail:
+                raise RuntimeError("hỏng")
+        reads.append(data)
+        return {"width": 300, "height": 400, "regions": [region("r1", "あ")]}
+    return ocr
+
+
+def one_by_one(pages, errors):  # as propose_pages does
+    for _page in pages:
+        yield {}
+
+
+def wait_until(condition):
+    deadline = time.monotonic() + 10
+    while not condition():
+        assert time.monotonic() < deadline, "timed out"
+        time.sleep(0.01)
+
+
+def uploading(session, release, ocr=None, propose=one_by_one):
+    """Start a two page upload and return its series id once page 1 can be read."""
+    job = session.start_upload("t", uploads.validate([("a.png", image()), ("b.png", image())]),
+                               ocr=ocr or gated_ocr(release), propose=propose)
+    wait_until(lambda: job.done == 1)
+    return job.series_id
+
+
+def page_ids(session, sid):
+    return [p.page_id for p in session.pages(sid)]
+
+
+def unconfigured(pages, errors):
+    raise RuntimeError("chưa cấu hình")
+
+
+@pytest.mark.parametrize("propose", [one_by_one, unconfigured])
+def test_first_page_is_readable_while_later_pages_are_still_uploading(session, updir, propose):
+    release = threading.Event()
+    sid = uploading(session, release, propose=propose)
+    assert page_ids(session, sid) == ["p001"]
+    assert session.registry[sid].warning.startswith("Chưa tải xong: mới có 1/2 trang.")
+    release.set()
+    assert session.wait().state == "done"
+    assert page_ids(session, sid) == ["p001", "p002"]
+    assert session.registry[sid].pages == 2
+    assert "Chưa tải xong" not in (session.registry[sid].warning or "")
+
+
+@pytest.mark.parametrize("how, state", [("stop", "stopped"), ("error", "error")])
+def test_stop_or_error_keeps_the_ready_pages(client, session, updir, how, state):
+    release = threading.Event()
+    sid = uploading(session, release, ocr=gated_ocr(release, fail=how == "error"))
+    if how == "stop":
+        assert client.post("/api/upload/stop").status_code == 204
+    release.set()
+    assert session.wait().state == state
+    assert page_ids(session, sid) == ["p001"]
+    assert session.registry[sid].warning == "Tải lên bị dừng: chỉ có 1/2 trang."
+    assert saved(updir, sid)["sequence"] == ["p001"]
+
+
+def test_translate_all_follows_the_upload(session, updir):
+    release = threading.Event()
+    sid = uploading(session, release)
+    session.start_translate(sid, None)
+    wait_until(lambda: session.translated(sid) == ["p001"])
+    assert session.job.state == "running"  # waiting for page 2
+    wait_until(lambda: (session.job.done, session.job.total) == (1, 2))  # progress counts the pages still coming
+    assert session.upload.done == 1  # checked while page 2 is still on its way
+    release.set()
+    wait_until(lambda: session.job.state != "running")
+    assert (session.job.state, session.job.error, session.job.done, session.job.total) == ("done", None, 2, 2)
+    assert session.translated(sid) == ["p001", "p002"]
+
+
+def test_translation_waiting_for_pages_can_be_stopped(session, updir):
+    release = threading.Event()
+    sid = uploading(session, release)
+    session.start_translate(sid, None)
+    wait_until(lambda: session.translated(sid) == ["p001"])
+    session.stop()
+    wait_until(lambda: session.job.state == "stopped")
+    assert session.upload.state == "running"  # stopping the translation leaves the upload alone
+    release.set()
+    assert session.wait().state == "stopped"
+    wait_until(lambda: session.upload.state == "done")
+
+
+def test_what_is_refused_during_an_upload(session, updir):
+    release = threading.Event()
+    sid = uploading(session, release)
+    with pytest.raises(JobBusy):
+        session.remove_upload(sid)
+    with pytest.raises(JobBusy):
+        session.start_upload("2", uploads.validate([("a.png", image())]), ocr=ocr_of([]), propose=one_by_one)
+    release.set()
+    assert session.wait().state == "done"
+    session.remove_upload(sid)
+
+
+def test_series_file_is_replaced_while_a_reader_has_it_open(tmp_path):
+    out = tmp_path / "series.json"
+    out.write_text("old", encoding="utf-8")
+    held = out.open(encoding="utf-8")  # Windows refuses to replace an open file
+    threading.Timer(0.2, held.close).start()
+    uploads._replace(out, "new")
+    assert out.read_text(encoding="utf-8") == "new"
+
+
+def test_translating_during_an_upload_asks_the_same_as_translating_afterwards(make_session, updir, tmp_path, stub):
+    gates, reads = [threading.Event() for _ in "abc"], []
+
+    def ocr(data):
+        gates[len(reads)].wait(10)
+        reads.append(data)
+        return {"width": 300, "height": 400, "regions": [region("r1", "おまえは誰だ"), region("r2", "兄さん", 100)]}
+
+    def speakers(pages, errors):
+        for _page in pages:
+            yield {"r1": Proposal("Aki", "Ren", "dialogue"), "r2": Proposal("Ren", "Aki", "dialogue")}
+
+    def answers(cache):
+        return {f.name: f.read_bytes() for f in cache.glob("*.json")}
+
+    live = make_session(stub, cache=True)
+    gates[0].set()
+    job = live.start_upload("t", uploads.validate([(f"{n}.png", image()) for n in "abc"]), ocr=ocr, propose=speakers)
+    sid = job.series_id
+    wait_until(lambda: job.done == 1)
+    live.start_translate(sid, None)
+    for number, gate in enumerate(gates[1:], 1):
+        wait_until(lambda: len(live.translated(sid)) == number)
+        gate.set()
+    live.wait()
+    assert (job.state, live.job.state, live.job.error, len(live.translated(sid))) == ("done", "done", None, 3)
+
+    after = Session({sid: live.registry[sid]}, build_translator=lambda mode: StubTranslator(),
+                    cache_dir=tmp_path / "after", backup_dir=tmp_path / "backup2")
+    after.start_translate(sid, None)
+    assert after.wait().state == "done"
+    assert answers(tmp_path / "cache") == answers(tmp_path / "after") != {}

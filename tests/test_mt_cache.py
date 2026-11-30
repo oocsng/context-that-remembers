@@ -1,4 +1,7 @@
 """CachingTranslator: a hit replays the stored answer, any change to the request is a miss, errors are not stored."""
+import threading
+import time
+
 import pytest
 
 from src.chapter import ChapterRunner
@@ -270,3 +273,19 @@ def test_a_refreshed_page_gets_a_new_temperature_even_without_a_cache(chapter, m
     api.refresh = {PAGE2}
     run_page(chapter, api)
     assert bodies[0]["temperature"] == 0.3 and 0.5 <= bodies[1]["temperature"] <= 0.9
+
+
+def test_identical_requests_at_once_are_paid_for_once(chapter, tmp_path):
+    class SlowStub(CountingStub):
+        def translate_page(self, *args, **kwargs):
+            time.sleep(0.3)
+            return super().translate_page(*args, **kwargs)
+
+    inner = SlowStub()
+    cached = CachingTranslator(inner, tmp_path / "cache")
+    both = [threading.Thread(target=run_page, args=(chapter, cached)) for _ in range(2)]
+    for t in both:
+        t.start()
+    for t in both:
+        t.join()
+    assert (inner.calls, cached.calls, cached.hits) == (1, 1, 1)

@@ -13,8 +13,9 @@ import { Sidebar } from './components/Sidebar'
 import { Toolbar, type View } from './components/Toolbar'
 import { TranslateButton, type Act } from './components/TranslateButton'
 import { UploadDialog } from './components/UploadDialog'
+import { UploadPreview } from './components/UploadPreview'
 import { api, unwrap, useApi } from './api'
-import { inReadingOrder, keyAction, lineHues, oneRowWidth, readSurface, stepLine } from './logic'
+import { byPageNumber, inReadingOrder, keyAction, lineHues, oneRowWidth, openUpload, readSurface, stepLine } from './logic'
 import type { components } from './schema'
 import { useJob } from './useJob'
 
@@ -75,33 +76,46 @@ export default function App() {
   }, [sidebarOpen])
 
   const [notice, setNotice] = useState<string | null>(null) // a failed job or request, until the next action
-  const jobs = useJob(setNotice) // jobs.version changes with the job's progress; data hooks list it as a dependency
+  const jobs = useJob(setNotice) // translate or replay
+  const uploads = useJob(setNotice, '/api/upload') // its own track: ready pages can be read and translated meanwhile
+  const version = jobs.version + uploads.version // changes with either one's progress; data hooks list it as a dependency
+  const uploading = uploads.job?.state === 'running'
 
   const sid = st.seriesId
-  // reloads when a job starts or ends: an upload adds its series on success
-  const series = useApi(() => unwrap(api.GET('/api/series')), [jobs.job?.series_id, jobs.job?.state])
+  // reloads when a job starts or ends, and as an upload's pages become ready
+  const series = useApi(() => unwrap(api.GET('/api/series')), [jobs.job?.series_id, jobs.job?.state, uploads.job?.series_id, uploads.job?.state, uploads.job?.done])
   const [uploadOpen, setUploadOpen] = useState(false)
-  // the upload this tab started; its series is listed only once the job ends "done", and then it opens (at page 1)
+  // the upload this tab started; its series is listed once its first page is ready, and then it opens
   const [awaited, setAwaited] = useState<string | null>(null)
-  if (awaited && series.data?.some((s) => s.id === awaited)) {
+  // its raw pages, browsable until the one being looked at is ready. shortcut: lost on reload, and not shown again after opening another series
+  const [preview, setPreview] = useState<{ sid: string; files: File[]; index: number } | null>(null)
+  const arrived = series.data?.find((s) => s.id === awaited)
+  const looking = preview?.sid === awaited ? preview.index : 0 // stay on the page being looked at
+  if (awaited && openUpload(arrived?.pages, looking, uploading && uploads.job?.series_id === awaited)) {
     setAwaited(null)
-    setSt((s) => ({ ...s, seriesId: awaited, selected: null }))
+    setPreview(null)
+    const at = Math.min(looking, arrived!.pages - 1)
+    setSt((s) => ({ ...s, seriesId: awaited, selected: null, pageIndex: new Map(s.pageIndex).set(awaited, at) }))
     setSidebarOpen(false)
   }
+  // failed or stopped with no page ready: nothing is coming
+  if (preview && uploads.job?.series_id === preview.sid && uploads.job.done === 0 && (uploads.job.state === 'error' || uploads.job.state === 'stopped')) setPreview(null)
+  const peek = st.seriesId ? null : preview
+  const previewPage = (i: number) => setPreview((p) => p && { ...p, index: Math.min(p.files.length - 1, Math.max(0, i)) })
   const status = useApi(() => unwrap(api.GET('/api/status')), [])
   const [doomed, setDoomed] = useState<{ id: string; title: string } | null>(null) // the upload the dialog asks about
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const info = series.data?.find((s) => s.id === sid)
   const state = useApi(
     () => (sid ? unwrap(api.GET('/api/series/{sid}', { params: { path: { sid } } })) : Promise.resolve(null)),
-    [sid, jobs.version],
+    [sid, version],
   )
   const strip = state.data && state.data.id === sid ? state.data.strip : undefined
   const index = Math.min(sid ? st.pageIndex.get(sid) ?? 0 : 0, Math.max(0, (strip?.length ?? 1) - 1))
   const pid = strip?.[index]?.page_id
   const loaded = useApi(
     () => (sid && pid ? unwrap(api.GET('/api/series/{sid}/pages/{pid}', { params: { path: { sid, pid } } })).then((page) => ({ sid, page })) : Promise.resolve(null)),
-    [sid, pid, jobs.version],
+    [sid, pid, version],
   )
   // while the next page loads the previous one stays (no unmount, no flash); a failed load drops it so the error shows
   const page = loaded.data?.sid === sid && (loaded.data.page.page_id === pid || !loaded.error) ? loaded.data.page : undefined
@@ -114,9 +128,13 @@ export default function App() {
     setSt((s) => ({ ...s, showJa: !s.showJa }))
   }
   const running = jobs.job?.state === 'running'
+  // pages an upload has yet to add: "translate all" follows them, and each one is billed
+  const coming = uploading && uploads.job?.series_id === sid && strip ? Math.max(0, uploads.job.total - strip.length) : 0
+  const pages = (strip?.length ?? 0) + coming
+  const remaining = (strip?.filter((p) => !p.translated).length ?? 0) + coming
   const pageTranslated = !!strip?.[index]?.translated
   const act = async (a: Act) => {
-    if (!sid && a !== 'stop') return // an upload can be stopped with no series open
+    if (!sid && a !== 'stop') return
     setNotice(null)
     const path = { params: { path: { sid: sid! } } }
     try {
@@ -127,6 +145,16 @@ export default function App() {
       if (r.response.status !== 409) await unwrap(Promise.resolve(r))
       if (a === 'reset' && r.response.status !== 409) setSt((s) => ({ ...s, pageIndex: new Map(s.pageIndex).set(sid!, 0), selected: null }))
       await jobs.refresh()
+    } catch (e) {
+      setNotice((e as Error).message)
+    }
+  }
+
+  const stopUpload = async () => {
+    setNotice(null)
+    try {
+      await unwrap(api.POST('/api/upload/stop'))
+      await uploads.refresh()
     } catch (e) {
       setNotice((e as Error).message)
     }
@@ -151,6 +179,7 @@ export default function App() {
   }
 
   const goto = (i: number) => {
+    if (peek) return previewPage(i)
     if (!sid || !strip) return
     const to = Math.min(strip.length - 1, Math.max(0, i))
     if (to !== index) setSt((s) => ({ ...s, pageIndex: new Map(s.pageIndex).set(sid, to), selected: null }))
@@ -162,7 +191,7 @@ export default function App() {
       const a = keyAction(e as KeyboardEvent & { target: HTMLElement | null }, dialogOpen)
       if (a?.kind === 'page') {
         e.preventDefault()
-        goto(index + a.delta)
+        goto((peek?.index ?? index) + a.delta)
       } else if (a?.kind === 'line' && page && st.view === 'read') { // elsewhere the arrows scroll
         e.preventDefault()
         const ids = page.lines ?? inReadingOrder(page).map((b) => ({ bubble_id: b.id }))
@@ -190,10 +219,12 @@ export default function App() {
         status={status}
         seriesId={sid}
         open={sidebarOpen}
-        pages={strip?.length ?? 0}
-        remaining={strip?.filter((p) => !p.translated).length ?? 0}
+        pages={pages}
+        remaining={remaining}
         translatable={!!info?.translatable}
         job={jobs.job}
+        upload={uploads.job}
+        onStopUpload={stopUpload}
         onAction={act}
         onSettings={() => setSettingsOpen(true)}
         onUpload={() => setUploadOpen(true)}
@@ -209,14 +240,14 @@ export default function App() {
       <div className={'scrim' + (sidebarOpen ? ' open' : '')} onClick={() => setSidebarOpen(false)} />
       <div className="main">
         <Toolbar
-          title={info?.title}
-          index={index}
-          total={strip?.length ?? 0}
+          title={peek ? 'Đang tải lên' : info?.title}
+          index={peek?.index ?? index}
+          total={peek?.files.length ?? strip?.length ?? 0}
           scene={strip?.[index]?.scene ?? null}
           view={st.view}
           ledgerOn={st.ledgerOn}
           inspectorOpen={st.inspectorOpen}
-          onPage={(d) => goto(index + d)}
+          onPage={(d) => goto((peek?.index ?? index) + d)}
           onView={setView}
           onLedger={(ledgerOn) => setSt((s) => ({ ...s, ledgerOn }))}
           onInspector={() => setSt((s) => ({ ...s, inspectorOpen: !s.inspectorOpen }))}
@@ -234,8 +265,8 @@ export default function App() {
           {sid && (
             <TranslateButton
               translatable={!!info?.translatable}
-              pages={strip?.length ?? 0}
-              remaining={strip?.filter((p) => !p.translated).length ?? 0}
+              pages={pages}
+              remaining={remaining}
               pageTranslated={pageTranslated}
               hasPage={!!pid}
               job={jobs.job}
@@ -245,8 +276,10 @@ export default function App() {
         </Toolbar>
         <div className="notice" role="alert">{notice && <p>{notice}</p>}</div>
         <main className="canvas">
-          {!sid && <p className="msg">Chọn một bộ truyện ở thanh bên.</p>}
-          {sid && st.view === 'metrics' && <MetricsView sid={sid} strip={strip} version={jobs.version} />}
+          {!sid && !peek && <p className="msg">Chọn một bộ truyện ở thanh bên.</p>}
+          {peek && <UploadPreview file={peek.files[peek.index]} label={`Trang ${peek.index + 1} / ${peek.files.length}, đang chờ đọc chữ`} />}
+          {peek && <PageStrip strip={peek.files.map((_, i) => ({ page_id: String(i), translated: false, scene: null, truth: false }))} index={peek.index} labels={false} onJump={previewPage} />}
+          {sid && st.view === 'metrics' && <MetricsView sid={sid} strip={strip} version={version} />}
           {sid && st.view !== 'metrics' && !page && <p className="msg">{loaded.error ?? state.error ?? 'Đang tải trang…'}</p>}
           {sid && st.view === 'compare' && page && <CompareView page={page} />}
           {sid && st.view === 'context' && page && (
@@ -276,10 +309,12 @@ export default function App() {
       <UploadDialog
         open={uploadOpen}
         onClose={() => setUploadOpen(false)}
-        onStarted={(started) => {
+        onStarted={(started, files) => {
           setNotice(null)
           setAwaited(started)
-          jobs.refresh().catch((e: Error) => setNotice(e.message))
+          setPreview({ sid: started, files: files.sort((a, b) => byPageNumber(a.name, b.name)), index: 0 })
+          setSt((s) => ({ ...s, seriesId: null, selected: null }))
+          uploads.refresh().catch((e: Error) => setNotice(e.message))
         }}
       />
       <SettingsSheet

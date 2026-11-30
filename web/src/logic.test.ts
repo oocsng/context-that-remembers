@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allButton, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { allButton, byPageNumber, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -170,11 +170,19 @@ describe('progressFraction', () => {
 })
 
 describe('uploadLabel', () => {
-  it('counts pages in each of the two steps', () => {
-    expect(uploadLabel({ done: 0, total: 4 })).toBe('Đang đọc chữ 0 / 2 trang')
-    expect(uploadLabel({ done: 1, total: 4 })).toBe('Đang đọc chữ 1 / 2 trang')
-    expect(uploadLabel({ done: 2, total: 4 })).toBe('Đang đoán người nói 0 / 2 trang')
-    expect(uploadLabel({ done: 4, total: 4 })).toBe('Đang đoán người nói 2 / 2 trang')
+  it('counts the pages that can be read already', () => {
+    expect(uploadLabel({ done: 0, total: 4 })).toBe('Đang tải lên: xong 0 / 4 trang')
+    expect(uploadLabel({ done: 3, total: 4 })).toBe('Đang tải lên: xong 3 / 4 trang')
+  })
+})
+
+describe('openUpload', () => {
+  it('leaves the raw preview once the page being looked at is ready, or nothing more is coming', () => {
+    expect(openUpload(undefined, 0, true)).toBe(false) // not listed yet
+    expect(openUpload(1, 0, true)).toBe(true)
+    expect(openUpload(5, 20, true)).toBe(false) // looking further ahead: no jump back
+    expect(openUpload(5, 20, false)).toBe(true)
+    expect(openUpload(undefined, 0, false)).toBe(false)
   })
 })
 
@@ -297,8 +305,14 @@ describe('allButton', () => {
     expect(allButton({ ...idle, remaining: 0 })).toEqual({ label: 'Dịch lại cả bộ…', hint: '≈ 12 lượt gọi', disabled: false, redo: true })
   })
   it('says why it is disabled', () => {
-    expect(allButton({ ...idle, job: 'upload' })).toMatchObject({ disabled: true, title: 'Đang tải trang lên' })
     expect(allButton({ ...idle, translatable: false })).toMatchObject({ disabled: true, title: 'Chưa có nhãn người nói: chỉ chạy phát hiện' })
     expect(allButton({ ...idle, pages: 0, remaining: 0 })).toMatchObject({ disabled: true, redo: false })
+  })
+})
+
+describe('byPageNumber', () => {
+  it('orders file names like the server does', () => {
+    expect(['10.png', 'b.png', '2.png', 'A.jpg'].sort(byPageNumber)).toEqual(['2.png', '10.png', 'A.jpg', 'b.png'])
+    expect(['p10.jpg', 'p9.jpg', 'p1.jpg'].sort(byPageNumber)).toEqual(['p1.jpg', 'p9.jpg', 'p10.jpg'])
   })
 })

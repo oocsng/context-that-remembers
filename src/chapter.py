@@ -7,6 +7,7 @@ Chuyển series (source_title khác) => reset bộ nhớ — đúng hành vi đ�
 """
 from __future__ import annotations
 
+import copy
 import json
 import time
 from pathlib import Path
@@ -110,6 +111,15 @@ class ChapterRunner:
 
     def unlock_pair(self, speaker, addressee, time_scope="present"):
         self.drpg.unlock_pair(speaker, addressee, time_scope)
+
+    def add_pages(self, pages: list[PageInput]) -> None:
+        """Pages that arrived after this runner was built (an upload still running)."""
+        # own copies: the two versions run at the same time. new containers: copies of this runner share the old ones
+        new = [copy.deepcopy(p) for p in pages if p.page_id not in self.page_by_id]
+        if new:
+            self.pages = self.pages + new
+            self.page_by_id = {**self.page_by_id, **{p.page_id: p for p in new}}
+            self.sequence = self.sequence + [p.page_id for p in new]
 
     # ----- reset khi đổi series ---------------------------------------------
     def _maybe_reset(self, page: PageInput, events: list[str]) -> None:

@@ -13,11 +13,12 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
+from functools import partial
 
 from src.chapter import ChapterRunner, load_annotations
 from src.cli import build_translator as default_build_translator
 from src.localai.config import load_dotenv
-from src.mt.cache import CachingTranslator, run_cancellable
+from src.mt.cache import CachingTranslator, run_cancellable, run_together
 from src.mt.translate_mock import MockTranslator
 from src.web import redraw_client, uploads
 from src.web.series import IMG_DIR, ROOT, Series
@@ -89,6 +90,10 @@ class Session:
         self._model_error: str | None = None
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
+        self.upload: Job | None = None  # a second track: pages already uploaded can be translated meanwhile
+        self._upload_thread: threading.Thread | None = None
+        self._upload_stop = threading.Event()
+        self._last = "job"  # which of the two wait() reports
         self._mut = threading.Lock()
 
     # ----- reads (published data only) --------------------------------------
@@ -118,19 +123,26 @@ class Session:
     @_mutating
     def start_translate(self, sid, upto, refresh=None) -> Job:
         pages = self._sequence_to(sid, upto)
+        follow = upto is None  # "all" also takes the pages an upload adds while the job runs
         if refresh:  # re-translate: later pages are dropped (their context changed), the rest replays from cache
             self._state[sid].published = None
-            return self._launch(sid, "replay", pages, {upto} if refresh == "page" else set(pages))
-        return self._launch(sid, "translate", pages)
+            return self._launch(sid, "replay", pages, {upto} if refresh == "page" else set(pages), follow)
+        return self._launch(sid, "translate", pages, follow=follow)
 
     def stop(self) -> None:
         if self.job and self.job.state == "running":
             self._stop.set()
 
+    def stop_upload(self) -> None:
+        if self.upload and self.upload.state == "running":
+            self._upload_stop.set()
+
     def wait(self, timeout: float = 30) -> Job:
-        if self._thread:
-            self._thread.join(timeout)
-        return self.job
+        """Wait for both tracks; returns the one started last."""
+        for thread in (self._upload_thread, self._thread):
+            if thread:
+                thread.join(timeout)
+        return self.upload if self._last == "upload" else self.job
 
     @_mutating
     def set_settings(self, new: Settings, sid) -> Job | None:
@@ -155,11 +167,13 @@ class Session:
     @_mutating
     def remove_upload(self, sid) -> None:
         series = self.registry[sid]
+        if self._uploading(sid):
+            raise JobBusy("đang tải lên bộ này")
         if series.path.parent.resolve() != (uploads.UPLOAD_DIR / sid).resolve():  # never delete anything else
             raise ValueError(f"not an upload: {sid}")
         trash = series.path.parent.with_name(sid + ".deleted")
         series.path.parent.rename(trash)  # all or nothing: Windows refuses while a page file is held open
-        # new dicts, as in add_series
+        # new dicts, as in publish_series
         self.registry = {k: v for k, v in self.registry.items() if k != sid}
         self._state = {k: v for k, v in self._state.items() if k != sid}
         self._pages.pop(sid, None)
@@ -170,15 +184,30 @@ class Session:
 
     @_mutating
     def start_upload(self, title, files, ocr=None, propose=None) -> Job:
-        sid = f"up-{uuid.uuid4().hex[:8]}"
-        job = Job(sid, "upload", total=2 * len(files))  # each page is read (OCR), then its speakers are asked
-        return self._start(job, self._run_upload, title, files, ocr or uploads.sidecar_ocr,
-                           propose or uploads.vision_propose)
+        if self.upload and self.upload.state == "running":
+            raise JobBusy("đang tải lên bộ khác")
+        job = Job(f"up-{uuid.uuid4().hex[:8]}", "upload", total=len(files))  # done: pages ready to read
+        self.upload, self._last = job, "upload"
+        self._upload_stop.clear()
+        self._upload_thread = threading.Thread(
+            target=self._run_upload, daemon=True,
+            args=(job, title, files, ocr or uploads.sidecar_ocr, propose or uploads.vision_propose))
+        self._upload_thread.start()
+        return job
 
-    def add_series(self, series: Series) -> None:
-        # new dicts, not inserts: request threads iterate them while the upload job calls this
-        self._state = {**self._state, series.id: _Series()}
-        self.registry = {**self.registry, series.id: series}
+    def publish_series(self, series: Series) -> None:
+        """Add an uploading series, or give it the pages that arrived. Its translations and locks stay."""
+        pages = load_annotations(series.path)[1]
+        with self._mut:
+            # pages first: a request never finds the series without them, and never loads a half-written list
+            self._pages[series.id] = pages
+            # new dicts, not inserts: request threads iterate them while this runs
+            if series.id not in self._state:
+                self._state = {**self._state, series.id: _Series()}
+            self.registry = {**self.registry, series.id: series}
+
+    def _uploading(self, sid) -> bool:
+        return bool(self.upload and self.upload.state == "running" and self.upload.series_id == sid)
 
     # ----- internals ----------------------------------------------------------
     def _rebuild(self, sid, remembered, drop_all=False) -> Job | None:
@@ -195,11 +224,11 @@ class Session:
         seq = [p.page_id for p in self.pages(sid)]
         return seq[: seq.index(last) + 1] if last else seq
 
-    def _launch(self, sid, kind, pages, refresh=frozenset()) -> Job:
-        return self._start(Job(sid, kind), self._run, pages, set(refresh))
+    def _launch(self, sid, kind, pages, refresh=frozenset(), follow=False) -> Job:
+        return self._start(Job(sid, kind), self._run, pages, set(refresh), follow)
 
     def _start(self, job, target, *args) -> Job:
-        self.job = job
+        self.job, self._last = job, "job"
         self._stop.clear()
         self._thread = threading.Thread(target=target, args=(job, *args), daemon=True)
         self._thread.start()
@@ -214,16 +243,17 @@ class Session:
 
         def check_stop():
             job.elapsed_s = time.monotonic() - t0
-            self._check_stop()
+            if self._upload_stop.is_set():
+                raise Stopped()
 
         try:
-            self.add_series(uploads.run_upload(job.series_id, title, files, ocr, propose, job, check_stop))
+            uploads.run_upload(job.series_id, title, files, ocr, propose, self.publish_series, job, check_stop)
             state, error = "done", None
         except Stopped:
             state, error = "stopped", None
         except redraw_client.RedrawUnavailable:
             error = redraw_client.INSTALL_MSG
-        except Exception as e:  # noqa: BLE001 - sidecar, timeout or disk error: run_upload removed the folder
+        except Exception as e:  # noqa: BLE001 - sidecar, timeout or disk error: run_upload kept the ready pages
             error = f"Lỗi khi tải lên: {e}"
         finally:
             job.elapsed_s = time.monotonic() - t0
@@ -251,7 +281,7 @@ class Session:
                              timeline_gate=s.timeline_gate, theta=s.theta, translator=translator,
                              address_mode=address_mode)
 
-    def _run(self, job: Job, todo_all: list[str], refresh: set[str]) -> None:
+    def _run(self, job: Job, todo_all: list[str], refresh: set[str], follow: bool) -> None:
         series, st = self.registry[job.series_id], self._state[job.series_id]
         t0, pid, translator, state, error = time.monotonic(), None, None, "done", None
         published = st.published
@@ -280,20 +310,33 @@ class Session:
                 work = [self._make_runner(translator, mode, series.path) for mode in ("ledger", "none")]
                 for (spk, adr, sc), (s_p, t_p) in st.locks.items():  # reader locks only mean something with the ledger
                     work[0].lock_pair(spk, adr, s_p, t_p, time_scope=sc)
-            todo = [p for p in todo_all if p not in work[0].results]
-            job.total = len(todo)
             if hasattr(translator, "refresh"):
                 translator.refresh = refresh
                 if isinstance(translator, CachingTranslator):
                     translator.evict(refresh)  # every cached version of these pages goes to one backup folder
-            for i, pid in enumerate(todo):
+            while True:
+                growing = follow and self._uploading(job.series_id)  # read before the page list
+                wanted = [p.page_id for p in self.pages(job.series_id)] if follow else todo_all
+                todo = [p for p in wanted if p not in work[0].results]
+                coming = self.upload.total - len(wanted) if growing else 0
+                job.total = job.done + len(todo) + coming
                 tick(0)
+                if not todo:
+                    if not growing:
+                        break
+                    job.page_id = None
+                    time.sleep(0.2)
+                    continue
+                pid = todo[0]
+                for runner in work:
+                    runner.add_pages(self.pages(job.series_id))
                 job.page_id = pid
-                run_cancellable(lambda pid=pid: [r.process_page(pid) for r in work], tick)
-                if pid == todo[-1]:
+                # the two versions share no runner state, and the model calls are what takes the time
+                run_cancellable(lambda pid=pid: run_together(*(partial(r.process_page, pid) for r in work)), tick)
+                if len(todo) == 1:
                     work[0].prefetch(pid)
                 st.published = tuple(copy.deepcopy(r, memo(r)) for r in work)
-                job.done = i + 1
+                job.done += 1
         except Stopped:
             state = "stopped"
         except Exception as e:  # noqa: BLE001 - model or network error: finished pages stay published

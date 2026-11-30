@@ -27,8 +27,7 @@ export function TranslateButton(p: Props) {
   const wasRunning = useRef(false)
   const [open, setOpen] = useState(false)
   const [ended, setEnded] = useState('') // announced when a job finishes
-  const uploading = p.job?.state === 'running' && p.job.kind === 'upload'
-  const running = p.job?.state === 'running' && !uploading // a translate or replay job
+  const running = p.job?.state === 'running' // a translate or replay job
   const anyTranslated = p.remaining < p.pages
   const redoPage = p.translatable && p.pageTranslated // nothing left to do but do it again
 
@@ -73,8 +72,7 @@ export function TranslateButton(p: Props) {
         <div className="split">
           <button
             className="go"
-            disabled={uploading || !p.hasPage || (p.pageTranslated && !redoPage)}
-            title={uploading ? 'Đang tải trang lên' : undefined}
+            disabled={!p.hasPage || (p.pageTranslated && !redoPage)}
             onClick={() => (redoPage ? pageDialog.current?.showModal() : p.onAction('page'))}
           >
             {redoPage ? 'Dịch lại trang…' : mainLabel(p.translatable)}
@@ -83,8 +81,6 @@ export function TranslateButton(p: Props) {
             id="translate-trigger"
             ref={trigger}
             className="chev"
-            disabled={uploading} // every action in the menu would be refused
-            title={uploading ? 'Đang tải trang lên' : undefined}
             aria-label="Thêm tuỳ chọn dịch"
             aria-haspopup="menu"
             aria-expanded={open}

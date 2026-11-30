@@ -83,7 +83,7 @@ def test_parse_reply_ignores_wrong_types():
 def test_propose_pages_passes_people_forward(marks):
     first = json.dumps({"regions": [{"id": "r1"}], "people": [{"label": "(girl, short hair)", "looks": "bob cut"}]})
     client = FakeClient(first, REPLY)
-    propose_pages([PAGE, PAGE], client)
+    list(propose_pages([PAGE, PAGE], client))
     text, image = client.messages[1][1]["content"]
     assert "r1: 待ってよ" in text["text"]
     assert "(girl, short hair): bob cut" in text["text"]
@@ -93,20 +93,20 @@ def test_propose_pages_passes_people_forward(marks):
 
 def test_propose_pages_survives_one_failed_page(marks):
     errors = []
-    result = propose_pages([PAGE, PAGE], FakeClient(RuntimeError("boom"), REPLY), errors)
+    result = list(propose_pages([PAGE, PAGE], FakeClient(RuntimeError("boom"), REPLY), errors))
     assert result == [{}, {"r1": Proposal("Hina", "Sota", "dialogue")}]
     assert errors == ["trang 1: boom"]
 
 
 def test_propose_pages_reports_a_reply_with_no_proposal(marks):
     errors = []
-    assert propose_pages([PAGE], FakeClient("sorry"), errors) == [{}]
+    assert list(propose_pages([PAGE], FakeClient("sorry"), errors)) == [{}]
     assert len(errors) == 1
 
 
 def test_propose_pages_skips_a_page_without_regions(marks):
     client, errors = FakeClient(), []
-    assert propose_pages([(b"png", [])], client, errors) == [{}]
+    assert list(propose_pages([(b"png", [])], client, errors)) == [{}]
     assert marks == [] and client.messages == [] and errors == []
 
 

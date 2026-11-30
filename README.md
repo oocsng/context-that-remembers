@@ -285,10 +285,12 @@ Giới hạn cần nêu khi báo cáo (với các bộ có sẵn; bộ tải lê
 
 ### Upload và vẽ lại
 
-Bấm **Tải trang lên** ở thanh bên, đặt tên (không bắt buộc) và chọn ảnh trang tiếng Nhật: tối đa 40 trang, mỗi ảnh 20 MB, PNG, JPEG hoặc WebP, xếp theo số trong tên tệp. Ứng dụng đọc chữ (OCR), hỏi model đọc ảnh ai đang nói (một lần gọi mỗi trang, có tính phí), rồi thêm bộ vào nhóm "Tải lên". Dịch như các bộ khác.
+Bấm **Tải trang lên** ở thanh bên, đặt tên (không bắt buộc) và chọn ảnh trang tiếng Nhật: tối đa 40 trang, mỗi ảnh 20 MB, PNG, JPEG hoặc WebP, xếp theo số trong tên tệp. Ứng dụng đọc chữ (OCR), đồng thời hỏi model đọc ảnh ai đang nói cho các trang đã đọc xong (lần lượt từng trang, một lần gọi mỗi trang, có tính phí).
+
+Bộ xuất hiện trong nhóm "Tải lên" **ngay khi trang đầu xong**, rồi dài dần: đọc và dịch được trong lúc các trang sau còn đang tải (dịch bắt đầu tính phí từ lúc đó). Bấm "Dịch cả bộ" lúc này thì lượt dịch đợi và dịch tiếp các trang mới cho đến khi tải xong. Bấm "Dừng" ở phần tải lên, hoặc lỗi giữa chừng, thì **giữ lại các trang đã xong** (thanh bên ghi còn thiếu); chưa trang nào xong thì không còn gì. Hai bản dịch của mỗi trang (có sổ / không sổ) được gọi cùng lúc.
 
 - Ảnh và kết quả đọc nằm ở `results/uploads/<mã bộ>/` (git bỏ qua).
-- Xoá bộ đã tải lên bằng nút thùng rác cạnh tên bộ: xoá cả bộ cùng ảnh trên máy, **không hoàn tác được**. Không xoá được từng trang. Nút bị khoá khi đang có tác vụ chạy.
+- Xoá bộ đã tải lên bằng nút thùng rác cạnh tên bộ: xoá cả bộ cùng ảnh trên máy, **không hoàn tác được**. Không xoá được từng trang. Nút bị khoá khi đang dịch, và với bộ đang tải lên.
 - Nếu Windows còn giữ tệp lúc xoá, thư mục `results/uploads/<mã bộ>.deleted/` có thể còn lại: xoá tay.
 - Người nói do model đoán và chữ do OCR đọc, nên có thể sai; không dùng bộ tải lên để lấy số liệu.
 
@@ -302,6 +304,7 @@ cd .. && python -m src.web                   # tự khởi động sidecar và t
 - Thiếu Node hoặc model thì web vẫn chạy và chế độ đọc tiếng Nhật có sẵn vẫn dùng được; các chức năng cần sidecar báo "Chưa cài OCR/vẽ lại: chạy npm run models trong redraw/".
 - Sidecar đang chạy sẵn thì phải khởi động lại sau `npm run models` hoặc sau khi mã trong `redraw/` thay đổi: ứng dụng dùng lại tiến trình đang nghe ở cổng 8788.
 - Đoán người nói cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` (model đọc được ảnh). Thiếu thì vẫn upload được, nhưng bộ không có người nói và dòng cảnh báo hiện ở thanh bên. Điền xong thì khởi động lại app, xoá bộ đó và tải lên lại. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
+- Máy Windows có card rời: thêm `OCR_DEVICE=dml` vào `.env` rồi khởi động lại app và sidecar. Trên RTX 3070 Laptop, đọc chữ 40 trang mất 52 giây thay vì khoảng 160 giây; 540/554 câu giống hệt bản đọc bằng CPU.
 
 Ghi công:
 

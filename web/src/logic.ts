@@ -92,11 +92,12 @@ export const mainLabel = (translatable: boolean) => (translatable ? 'Dịch tran
 export const progressLabel = (job: { done: number; total: number; elapsed_s: number }) =>
   `Đang dịch ${job.done} / ${job.total} · ${Math.round(job.elapsed_s)} s`
 
-/** an upload job has two steps per page: reading the text, then asking who speaks */
-export function uploadLabel({ done, total }: { done: number; total: number }) {
-  const pages = total / 2
-  return done < pages ? `Đang đọc chữ ${done} / ${pages} trang` : `Đang đoán người nói ${done - pages} / ${pages} trang`
-}
+/** an upload counts the pages that are ready: text read and speakers asked */
+export const uploadLabel = ({ done, total }: { done: number; total: number }) => `Đang tải lên: xong ${done} / ${total} trang`
+
+/** Leave the raw preview for the real series: once the page being looked at is ready, or nothing more is coming. */
+export const openUpload = (readyPages: number | undefined, looking: number, uploading: boolean) =>
+  readyPages !== undefined && (readyPages > looking || !uploading)
 
 export const progressFraction = (job: { done: number; total: number }) => (job.total > 0 ? Math.min(1, job.done / job.total) : 0)
 
@@ -213,12 +214,22 @@ export function wrapLines(text: string, maxWidth: number, measure: (s: string) =
 export const NO_SPEAKERS = 'Chưa có nhãn người nói: chỉ chạy phát hiện'
 
 /** The sidebar's whole-series button: blue when it can be clicked, gray while a job runs or when it has nothing to do. */
-export function allButton(s: { job: 'translate' | 'upload' | null; translatable: boolean; pages: number; remaining: number }): { label: string; disabled: boolean; redo: boolean; title?: string; hint?: string } {
+export function allButton(s: { job: 'translate' | null; translatable: boolean; pages: number; remaining: number }): { label: string; disabled: boolean; redo: boolean; title?: string; hint?: string } {
   const off = (label: string, title?: string) => ({ label, title, disabled: true, redo: false })
   if (s.job === 'translate') return off('Đang dịch…')
-  if (s.job === 'upload') return off('Dịch cả bộ', 'Đang tải trang lên')
   if (!s.translatable) return off('Dịch cả bộ', NO_SPEAKERS)
   if (!s.pages) return off('Dịch cả bộ') // the page list is still loading
   const redo = s.remaining === 0
   return { label: redo ? 'Dịch lại cả bộ…' : 'Dịch cả bộ', hint: callsLabel(redo ? s.pages : s.remaining), disabled: false, redo }
+}
+
+/** The server's page order for file names (2.png before 10.png), so the preview matches the saved series. */
+export function byPageNumber(a: string, b: string): number {
+  const x = a.split(/(\d+)/), y = b.split(/(\d+)/)
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const p = x[i].toLowerCase(), q = y[i].toLowerCase()
+    const d = i % 2 ? Number(p) - Number(q) : p < q ? -1 : p > q ? 1 : 0 // odd parts are the digit runs
+    if (d) return d
+  }
+  return x.length - y.length
 }

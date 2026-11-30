@@ -5,10 +5,10 @@ import type { components } from './schema'
 export type JobOut = components['schemas']['JobOut']
 
 /**
- * The server's one job: read once on mount, then every 500 ms while it runs. `version` changes when `done` or `state` does.
+ * One of the server's two jobs (translation, upload): read once on mount, then every 500 ms while it runs. `version` changes when `done` or `state` does.
  * `onError` gets the message of a job that has just failed.
  */
-export function useJob(onError: (message: string) => void) {
+export function useJob(onError: (message: string) => void, path: '/api/job' | '/api/upload' = '/api/job') {
   const [job, setJob] = useState<JobOut | null>(null)
   const [version, setVersion] = useState(0)
   const fails = useRef(0) // consecutive failed polls
@@ -24,7 +24,7 @@ export function useJob(onError: (message: string) => void) {
     seen.current = key
     setJob(j)
   }, [onError])
-  const get = useCallback(() => unwrap(api.GET('/api/job')), [])
+  const get = useCallback(() => unwrap(api.GET(path)), [path])
 
   useEffect(() => {
     get().then((j) => apply(j, false), () => {}) // no server yet: the data hooks show their own error

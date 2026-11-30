@@ -20,7 +20,9 @@ interface Props {
   pages: number
   remaining: number // pages not translated yet
   translatable: boolean
-  job: JobOut | null
+  job: JobOut | null // translate or replay
+  upload: JobOut | null
+  onStopUpload(): void
   onAction(a: Act): void
   onSelect(id: string): void
   onSettings(): void
@@ -28,21 +30,21 @@ interface Props {
   onDelete(it: SeriesOut): void
 }
 
-export function Sidebar({ series, status, seriesId, onSelect, open, pages, remaining, translatable, job, onAction, onSettings, onUpload, onDelete }: Props) {
+export function Sidebar({ series, status, seriesId, onSelect, open, pages, remaining, translatable, job, upload, onStopUpload, onAction, onSettings, onUpload, onDelete }: Props) {
   const groups = new Map<string, NonNullable<typeof series.data>>()
   for (const it of series.data ?? []) groups.set(it.group, [...(groups.get(it.group) ?? []), it])
   const s = status.data
-  const running = job?.state === 'running'
-  const uploading = running && job.kind === 'upload'
-  const translating = running && !uploading
-  const all = allButton({ job: running ? (uploading ? 'upload' : 'translate') : null, translatable, pages, remaining })
+  const translating = job?.state === 'running'
+  const uploading = upload?.state === 'running'
+  const busy = translating || uploading // a new upload is refused while either runs
+  const all = allButton({ job: translating ? 'translate' : null, translatable, pages, remaining })
   const allRef = useRef<HTMLButtonElement>(null)
   const redoDialog = useRef<HTMLDialogElement>(null)
   // Stop also goes away when the job ends by itself: hand its focus on. Stable, so the cleanup runs only on removal
   const keepFocus = useCallback((el: HTMLButtonElement | null) => () => {
     if (document.activeElement === el) allRef.current?.focus()
   }, [])
-  const uploadStatus = job && uploading ? uploadLabel(job) : ''
+  const uploadStatus = upload && uploading ? uploadLabel(upload) : ''
   return (
     <>
       <nav id="sidebar" className={'sidebar' + (open ? ' open' : '')} aria-label="Bộ truyện">
@@ -70,15 +72,16 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
                   </button>
                 )
                 if (it.group !== 'Tải lên') return row
+                const locked = translating || (uploading && it.id === upload.series_id) // the server refuses these
                 return (
                   <div key={it.id} className="rowline">
                     {row}
                     <button
                       className="icon-btn"
                       aria-label={`Xoá bộ ${it.title}`}
-                      title={running ? 'Đang có một tác vụ chạy' : 'Xoá bộ đã tải lên'}
-                      aria-disabled={running || undefined}
-                      onClick={() => !running && onDelete(it)}
+                      title={locked ? 'Đang có một tác vụ chạy' : 'Xoá bộ đã tải lên'}
+                      aria-disabled={locked || undefined}
+                      onClick={() => !locked && onDelete(it)}
                     >
                       <Trash2 size={14} strokeWidth={1.6} aria-hidden />
                     </button>
@@ -91,26 +94,27 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
         <div className="foot">
           <span className="sr-only" aria-live="polite">{uploadStatus}</span>
           <div className="all">
-            {job && uploading && (
+            {upload && uploading && (
               <>
                 <span className="prog num" aria-hidden>{uploadStatus}</span>
                 <button
                   className="btn-quiet"
+                  aria-label="Dừng tải lên"
                   onClick={(e) => {
                     ;(e.currentTarget.nextElementSibling as HTMLElement).focus() // this button goes away when the job stops
-                    onAction('stop')
+                    onStopUpload()
                   }}
                 >
-                  Dừng<i className="fill" style={{ '--p': progressFraction(job) } as React.CSSProperties} aria-hidden />
+                  Dừng<i className="fill" style={{ '--p': progressFraction(upload) } as React.CSSProperties} aria-hidden />
                 </button>
               </>
             )}
             <button
               id="upload-btn"
               className="btn-primary"
-              aria-disabled={running || undefined}
-              title={uploading ? UPLOADING : running ? 'Đang có một lượt dịch chạy' : undefined}
-              onClick={() => !running && onUpload()}
+              aria-disabled={busy || undefined}
+              title={uploading ? UPLOADING : translating ? 'Đang có một lượt dịch chạy' : undefined}
+              onClick={() => !busy && onUpload()}
             >
               {uploading ? 'Đang tải lên…' : 'Tải trang lên'}
             </button>
@@ -120,7 +124,7 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
               {job && translating && (
                 <>
                   <span className="prog num" aria-hidden>{progressLabel(job)}</span>
-                  <button ref={keepFocus} className="btn-quiet" onClick={() => onAction('stop')}>
+                  <button ref={keepFocus} className="btn-quiet" aria-label="Dừng dịch" onClick={() => onAction('stop')}>
                     Dừng<i className="fill" style={{ '--p': progressFraction(job) } as React.CSSProperties} aria-hidden />
                   </button>
                 </>

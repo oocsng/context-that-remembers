@@ -58,6 +58,20 @@ def test_translate_runs_every_page_up_to_the_target_in_order(session, stub):
     assert stub.calls == 8  # both runners, four pages
 
 
+def test_both_versions_of_a_page_are_translated_at_the_same_time(make_session):
+    meet = threading.Barrier(2)
+
+    class MeetingStub(StubTranslator):
+        def translate_page(self, *args, **kwargs):
+            meet.wait(5)  # breaks, and fails the job, unless the other version's call is in flight too
+            return super().translate_page(*args, **kwargs)
+
+    session = make_session(MeetingStub())
+    session.start_translate(TOJ, seq_of(session)[1])
+    job = session.wait()
+    assert (job.state, job.error) == ("done", None)
+
+
 def test_stop_keeps_finished_pages_and_deletes_the_partial_page_cache(make_session, tmp_path):
     session, seq, release = blocked_job(make_session, cache=True)
     session.stop()
