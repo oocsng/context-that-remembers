@@ -91,6 +91,9 @@ class DRPG:
         self.timeline_gate = timeline_gate
         self.seed_relations: list[dict] = []
         self.locks: dict[tuple[str, str, str], tuple[str, str]] = {}
+        # Khóa có hiệu lực từ trang thứ mấy của chương (0 = cả chương); page_index do ChapterRunner đặt cho từng trang.
+        self.lock_from: dict[tuple[str, str, str], int] = {}
+        self.page_index = 0
 
     # ----- nút -------------------------------------------------------------
     def ensure_node(self, entity_id: str, page_id: str, evidence: str) -> tuple[EntityProfile, bool]:
@@ -183,15 +186,20 @@ class DRPG:
         edge.time_scope = "flashback" if time_label == "flashback" else "present"
 
     def lock_pair(self, speaker: str, addressee: str, self_p: str, target_p: str,
-                  time_scope: str = "present") -> None:
+                  time_scope: str = "present", from_index: int = 0) -> None:
         self.locks[(speaker, addressee, time_scope)] = (self_p, target_p)
+        self.lock_from[(speaker, addressee, time_scope)] = from_index
 
     def unlock_pair(self, speaker: str, addressee: str, time_scope: str = "present") -> None:
         self.locks.pop((speaker, addressee, time_scope), None)
+        self.lock_from.pop((speaker, addressee, time_scope), None)
 
     def get_lock(self, speaker: str, addressee: str, time_label: str) -> tuple[str, str] | None:
         scope = "flashback" if time_label == "flashback" else "present"
-        return self.locks.get((speaker, addressee, scope))
+        key = (speaker, addressee, scope)
+        if key not in self.locks or self.page_index < self.lock_from.get(key, 0):
+            return None  # chưa tới trang mà khóa bắt đầu có hiệu lực
+        return self.locks[key]
 
     # ----- ngăn xếp ngữ cảnh ----------------------------------------------
     def push_snapshot(self, page_id: str) -> None:

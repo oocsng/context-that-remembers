@@ -106,8 +106,10 @@ class ChapterRunner:
         self.results: dict[str, PageResult] = {}
         self.prefetch_cache: dict[str, dict] = {}
 
-    def lock_pair(self, speaker, addressee, self_p, target_p, time_scope="present"):
-        self.drpg.lock_pair(speaker, addressee, self_p, target_p, time_scope)
+    def lock_pair(self, speaker, addressee, self_p, target_p, time_scope="present", from_page=None):
+        """Khóa cặp xưng hô; from_page = id trang bắt đầu có hiệu lực (các trang trước giữ nguyên), None = cả chương."""
+        from_index = self.sequence.index(from_page) if from_page is not None else 0
+        self.drpg.lock_pair(speaker, addressee, self_p, target_p, time_scope, from_index)
 
     def unlock_pair(self, speaker, addressee, time_scope="present"):
         self.drpg.unlock_pair(speaker, addressee, time_scope)
@@ -149,6 +151,7 @@ class ChapterRunner:
         t_total0 = time.perf_counter()
 
         self._maybe_reset(page, events)
+        self.drpg.page_index = self.sequence.index(page_id)  # để khóa "từ trang này" biết đang ở trang nào
         # Event của DRPG/Tier4 ghi đè theo từng trang (không tích lũy).
         self.drpg.events = []
         self.tier4.summary_events = []
