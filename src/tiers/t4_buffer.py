@@ -75,15 +75,16 @@ class Tier4Buffer:
     # ----- truy xuất ------------------------------------------------------------
     def build_context_pack(self, page_id: str, time_label: str,
                            present_entities: list[str], drpg: DRPG,
-                           scene_label="present", address_lines=None) -> ContextPack:
+                           scene_label="present", address_lines=None, recent_units=None) -> ContextPack:
         cards = []
         for eid in present_entities:
             node = drpg.nodes.get(eid)
             if node:
                 cards.append(node.card())
-        recent = [
-            f"{u.speaker or 'narrator'}: {u.text_vi}" for u in list(self.buffer)[-RECENT_UNITS:]
-        ]
+        # Chỉ các dòng của trang trước (recent_units, chụp trước khi trang này vào bộ đệm). Bóng của trang đang dịch
+        # đã nằm trong bộ đệm nhưng chưa có bản dịch; lấy chúng thì khối này chỉ còn tên người nói.
+        earlier = recent_units if recent_units is not None else [u for u in self.buffer if u.page_id != page_id]
+        recent = [f"{u.speaker or 'narrator'}: {u.text_vi}" for u in earlier[-RECENT_UNITS:]]
         warnings = []
         if time_label == "flashback":
             warnings.append("đang trong hồi tưởng — giữ thì quá khứ, không cập nhật quan hệ hiện tại")
