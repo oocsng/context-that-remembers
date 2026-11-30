@@ -12,7 +12,7 @@ import type { DecodedPage } from "./image";
 import { CTD_FILE, CTD_INPUT, CTD_SHA256 } from "./ctd";
 import { assertModelAllowed } from "./licenses";
 import { LAMA_MODELS, loadLama, runLama, type LamaVariant } from "./lama";
-import { clearOthers, keepGrey, keepPictures, snapBoxesToPaper, snapToPaper, textColours, wholeBoxes, withNeighbours } from "./redraw";
+import { clearOthers, darkGroundBoxes, keepGrey, keepPictures, snapBoxesToPaper, snapToPaper, textColours, wholeBoxes, withNeighbours } from "./redraw";
 
 /** andraniksargsyan/migan @ 406830d0fa60666da0071c342ad2fbc8f30c5c64, MIT (Picsart AI Research). */
 export const MIGAN_FILE = join(ROOT, "models", "inpaint", "migan_pipeline_v2.onnx");
@@ -322,7 +322,7 @@ export async function inpaintRegions(
     const learned = pageMask ?? (masker ? await learnedTextMask(masker, full, members) : undefined);
     // Other regions' text boxes and balloons: their own erase works there and must find them as they were.
     const othersText = all.filter((o) => o.id !== r.id).flatMap((o) => (o.bubble ? [...o.members, o.bubble] : o.members));
-    const job = clearOthers(artTextMask(full, members, { charSize: cs, learned, grow: GROW }), members, othersText);
+    const job = clearOthers(darkGroundBoxes(full, artTextMask(full, members, { charSize: cs, learned, grow: GROW }), members), members, othersText);
     if (job.bold) {
       rejected.push({ id: r.id, reason: "bold-text", coverage: job.coverage });
       continue;

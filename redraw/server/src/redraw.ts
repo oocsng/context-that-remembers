@@ -244,11 +244,41 @@ function erode(mask: Uint8Array, w: number, h: number, r: number): Uint8Array {
 /** Ring share that must sit close to one light paper tone for a hole to count as plain paper. */
 const PAPER_SHARE = 0.85;
 const PAPER_MIN_LUM = 200;
+/** A ring this dark, one tone like paper, is a plain dark ground (light letters on a black page). */
+const DARK_MAX_LUM = 55;
+
+/**
+ * Light letters on a plain dark ground (a black prologue page): the ring around their boxes is one
+ * dark tone, so the boxes hold nothing but the letters. They become the whole hole: the glyph mask
+ * leaves out furigana (too small) and dense kanji (taken for filled shapes), which stay as ghosts.
+ */
+export function darkGroundBoxes(full: RGBAImage, job: InpaintJob, members: Box[], pad = 4): InpaintJob {
+  const { crop } = job;
+  const W = crop.w, H = crop.h;
+  const box = new Uint8Array(W * H);
+  for (const m of members)
+    for (let y = Math.max(0, Math.floor(m.y - pad) - crop.y); y < Math.min(H, Math.ceil(m.y + m.h + pad) - crop.y); y++)
+      for (let x = Math.max(0, Math.floor(m.x - pad) - crop.x); x < Math.min(W, Math.ceil(m.x + m.w + pad) - crop.x); x++) box[y * W + x] = 1;
+  const ring = dilate(box, W, H, 6);
+  const lums: number[] = [];
+  for (let p = 0; p < W * H; p++) {
+    if (!ring[p] || box[p]) continue;
+    const x = p % W;
+    lums.push(lumOf(full.data, ((crop.y + (p - x) / W) * full.width + crop.x + x) * 4));
+  }
+  if (lums.length < 20) return job;
+  const m = median(lums);
+  if (m > DARK_MAX_LUM || lums.filter((v) => Math.abs(v - m) <= 24).length / lums.length < PAPER_SHARE) return job;
+  const hole = Uint8Array.from(job.hole);
+  for (let p = 0; p < W * H; p++) if (box[p]) hole[p] = 1;
+  return { ...job, hole };
+}
 
 /**
  * A hole in plain paper (the ring around it, outside every pending hole, is one light tone):
  * reconstructed pixels lighter than `lum(paper) - 90` become the paper colour, darker ones (a
- * line the model continued) stay. Returns how many pixels were snapped.
+ * line the model continued) stay. A plain dark ground likewise, with light and dark swapped.
+ * Returns how many pixels were snapped.
  */
 export function snapToPaper(full: RGBAImage, result: Uint8Array, job: InpaintJob, masked: InpaintJob = job): number {
   const { crop, hole } = job;
@@ -265,7 +295,8 @@ export function snapToPaper(full: RGBAImage, result: Uint8Array, job: InpaintJob
   }
   if (lums.length < 20) return 0;
   const m = median(lums);
-  if (m < PAPER_MIN_LUM) return 0;
+  const dark = m <= DARK_MAX_LUM;
+  if (m < PAPER_MIN_LUM && !dark) return 0;
   const near = lums.filter((v) => Math.abs(v - m) <= 24).length;
   if (near / lums.length < PAPER_SHARE) return 0;
   const rgb: number[][] = [[], [], []];
@@ -278,7 +309,7 @@ export function snapToPaper(full: RGBAImage, result: Uint8Array, job: InpaintJob
   for (let p = 0; p < n; p++) {
     if (!hole[p]) continue;
     const v = 0.299 * result[p] + 0.587 * result[n + p] + 0.114 * result[2 * n + p];
-    if (v < m - 90) continue;
+    if (dark ? v > m + 90 : v < m - 90) continue;
     result[p] = paper[0];
     result[n + p] = paper[1];
     result[2 * n + p] = paper[2];
