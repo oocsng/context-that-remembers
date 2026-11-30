@@ -89,8 +89,23 @@ export function who(l: Line): string {
 
 export const mainLabel = (translatable: boolean) => (translatable ? 'Dịch trang' : 'Phân tích trang')
 
+/** "42 s" under a minute, then m:ss */
+export function duration(seconds: number) {
+  const s = Math.round(seconds)
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
 export const progressLabel = (job: { done: number; total: number; elapsed_s: number }) =>
-  `Đang dịch ${job.done} / ${job.total} · ${Math.round(job.elapsed_s)} s`
+  `Đang dịch ${job.done} / ${job.total} · ${duration(job.elapsed_s)}`
+
+/** What the last job did and how long it took, kept on screen after it ends. Nothing for a failed one: the notice says that. */
+export function tookLabel(job: { kind: string; state: string; done: number; elapsed_s: number }, translatable = true): string | null {
+  const time = duration(job.elapsed_s)
+  if (job.state === 'stopped') return `Đã dừng · ${job.done} trang · ${time}`
+  if (job.state !== 'done') return null
+  const did = job.kind === 'upload' ? 'Tải xong' : !translatable ? 'Đã phân tích' : job.kind === 'replay' ? 'Đã dịch lại' : 'Đã dịch'
+  return `${did} ${job.done} trang · ${time}`
+}
 
 /** an upload counts the pages that are ready: text read and speakers asked */
 export const uploadLabel = ({ done, total }: { done: number; total: number }) => `Đang tải lên: xong ${done} / ${total} trang`
@@ -105,7 +120,7 @@ export const progressFraction = (job: { done: number; total: number }) => (job.t
  * Window width from which the toolbar (job running, the widest case) fits one row. `wide`: the sidebar is a column (>= 1200px).
  * The column is counted open or collapsed alike, so collapsing it never changes the rows (the toolbar would be squeezed while it slides).
  */
-export const oneRowWidth = (inspector: boolean, wide: boolean, lang = false) => 920 + (inspector ? 340 : 0) + (wide ? 220 : 0) + (lang ? 130 : 0)
+export const oneRowWidth = (inspector: boolean, wide: boolean, lang = false) => 920 + (inspector ? 340 : 0) + (wide ? 220 : 0) + (lang ? 190 : 0) // lang: the toggle, and the time of the last job
 
 /** the pipeline makes two model calls per page (ledger run and no-ledger run) */
 export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`

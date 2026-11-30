@@ -128,6 +128,8 @@ export default function App() {
     setSt((s) => ({ ...s, showJa: !s.showJa }))
   }
   const running = jobs.job?.state === 'running'
+  // the server keeps the ended job with its final time, until the next one starts; a reset leaves nothing it could describe
+  const last = !running && jobs.job?.series_id === sid && strip?.some((p) => p.translated) ? jobs.job : null
   // pages an upload has yet to add: "translate all" follows them, and each one is billed
   const coming = uploading && uploads.job?.series_id === sid && strip ? Math.max(0, uploads.job.total - strip.length) : 0
   const pages = (strip?.length ?? 0) + coming
@@ -224,6 +226,7 @@ export default function App() {
         translatable={!!info?.translatable}
         job={jobs.job}
         upload={uploads.job}
+        last={last}
         onStopUpload={stopUpload}
         onAction={act}
         onSettings={() => setSettingsOpen(true)}
@@ -270,6 +273,7 @@ export default function App() {
               pageTranslated={pageTranslated}
               hasPage={!!pid}
               job={jobs.job}
+              last={last}
               onAction={act}
             />
           )}

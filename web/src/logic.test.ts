@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allButton, byPageNumber, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { allButton, byPageNumber, duration, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -186,13 +186,34 @@ describe('openUpload', () => {
   })
 })
 
+describe('duration and tookLabel', () => {
+  const job = { kind: 'translate', state: 'done', done: 3, elapsed_s: 35.4 }
+  it('is seconds under a minute, then minutes and seconds', () => {
+    expect(duration(0.2)).toBe('0 s')
+    expect(duration(59.4)).toBe('59 s')
+    expect(duration(59.6)).toBe('1:00')
+    expect(duration(492)).toBe('8:12')
+  })
+  it('says what the finished job did and how long it took', () => {
+    expect(tookLabel(job)).toBe('Đã dịch 3 trang · 35 s')
+    expect(tookLabel({ ...job, kind: 'replay' })).toBe('Đã dịch lại 3 trang · 35 s')
+    expect(tookLabel(job, false)).toBe('Đã phân tích 3 trang · 35 s')
+    expect(tookLabel({ ...job, kind: 'upload', done: 40, elapsed_s: 228 })).toBe('Tải xong 40 trang · 3:48')
+    expect(tookLabel({ ...job, state: 'stopped' })).toBe('Đã dừng · 3 trang · 35 s')
+  })
+  it('is nothing while the job runs or after it failed', () => {
+    expect(tookLabel({ ...job, state: 'running' })).toBeNull()
+    expect(tookLabel({ ...job, state: 'error' })).toBeNull()
+  })
+})
+
 describe('oneRowWidth', () => {
   it('is 920 plus the inspector and the sidebar column; the column counts whether open or collapsed', () => {
     expect(oneRowWidth(false, false)).toBe(920)
     expect(oneRowWidth(true, false)).toBe(1260)
     expect(oneRowWidth(false, true)).toBe(1140)
     expect(oneRowWidth(true, true)).toBe(1480)
-    expect(oneRowWidth(true, true, true)).toBe(1610) // room for the language toggle
+    expect(oneRowWidth(true, true, true)).toBe(1670) // room for the language toggle and the last job's time
   })
 })
 

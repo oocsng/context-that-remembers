@@ -1,6 +1,6 @@
 import { BookOpen, Settings, Trash2 } from 'lucide-react'
 import { useCallback, useRef } from 'react'
-import { allButton, callsLabel, NO_SPEAKERS, progressFraction, progressLabel, uploadLabel } from '../logic'
+import { allButton, callsLabel, NO_SPEAKERS, progressFraction, progressLabel, tookLabel, uploadLabel } from '../logic'
 import type { components } from '../schema'
 import type { JobOut } from '../useJob'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -22,6 +22,7 @@ interface Props {
   translatable: boolean
   job: JobOut | null // translate or replay
   upload: JobOut | null
+  last: JobOut | null // the ended translate job, when it was this series'
   onStopUpload(): void
   onAction(a: Act): void
   onSelect(id: string): void
@@ -30,7 +31,7 @@ interface Props {
   onDelete(it: SeriesOut): void
 }
 
-export function Sidebar({ series, status, seriesId, onSelect, open, pages, remaining, translatable, job, upload, onStopUpload, onAction, onSettings, onUpload, onDelete }: Props) {
+export function Sidebar({ series, status, seriesId, onSelect, open, pages, remaining, translatable, job, upload, last, onStopUpload, onAction, onSettings, onUpload, onDelete }: Props) {
   const groups = new Map<string, NonNullable<typeof series.data>>()
   for (const it of series.data ?? []) groups.set(it.group, [...(groups.get(it.group) ?? []), it])
   const s = status.data
@@ -44,7 +45,10 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
   const keepFocus = useCallback((el: HTMLButtonElement | null) => () => {
     if (document.activeElement === el) allRef.current?.focus()
   }, [])
-  const uploadStatus = upload && uploading ? uploadLabel(upload) : ''
+  // the finished upload's time stays while its series does
+  const uploadTook = upload && series.data?.some((it) => it.id === upload.series_id) ? tookLabel(upload) : null
+  const uploadStatus = upload && uploading ? uploadLabel(upload) : uploadTook ?? ''
+  const took = last && tookLabel(last, translatable)
   return (
     <>
       <nav id="sidebar" className={'sidebar' + (open ? ' open' : '')} aria-label="Bộ truyện">
@@ -94,6 +98,7 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
         <div className="foot">
           <span className="sr-only" aria-live="polite">{uploadStatus}</span>
           <div className="all">
+            {!uploading && uploadTook && <span className="prog num" aria-hidden>{uploadTook}</span>}
             {upload && uploading && (
               <>
                 <span className="prog num" aria-hidden>{uploadStatus}</span>
@@ -121,6 +126,7 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
           </div>
           {seriesId && (
             <div className="all">
+              {took && <span className="prog num">{took}</span>}
               {job && translating && (
                 <>
                   <span className="prog num" aria-hidden>{progressLabel(job)}</span>
