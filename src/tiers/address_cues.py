@@ -11,6 +11,8 @@ import re
 
 DELIM = "、，。！!？?…・ 　「」『』"   # ranh giới từ cho hô ngữ
 NAME_SUFFIXES = ("さん", "くん", "君", "ちゃん", "様", "さま", "先輩", "先生")
+# Tên kèm hậu tố đứng cuối cụm ("レーネさん、"): hô ngữ gọi người nghe dù tên chưa có trong sổ nhân vật.
+SUFFIXED_NAME = re.compile(r"\w+(?:" + "|".join(map(re.escape, NAME_SUFFIXES)) + r")(?=[、，。！!？?…\s]|$)")
 TITLES = ("先生", "先輩", "部長", "社長", "課長", "校長")
 KINSHIP = {  # hô ngữ thân tộc -> (tự xưng Vi, gọi người nghe Vi)
     "お姉ちゃん": ("em", "chị"), "お姉さん": ("em", "chị"), "姉ちゃん": ("em", "chị"), "姉さん": ("em", "chị"),

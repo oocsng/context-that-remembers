@@ -3,6 +3,9 @@
 Input: a JSON file {bubble_id: vietnamese_line} with the system's output for OpenMantra boxes.
 Metrics (over gold rows that have a speaker; human-verified only unless --include-drafts):
   address_accuracy  line contains one of the accepted address_terms (rows with a listener)
+  address_in_line   the same, only on rows whose Japanese addresses the listener (a second-person word, a
+                    vocative such as kinship or a title, or a name with さん/くん/...); the other rows often talk only about the speaker
+                    ("my father..."), where a natural translation has no address term at all
   self_accuracy     line contains one of the accepted self_terms (rows that list any)
   consistency       share of speaker->listener pairs (2+ lines) that always use the same address term
   names_kept        line keeps an accepted spelling of every name in the Japanese (dataset/openmantra/address_names.json);
@@ -16,10 +19,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src.tiers.address_cues import SUFFIXED_NAME, extract_cues  # noqa: E402
+
 GOLD = ROOT / "dataset" / "openmantra" / "address_gold.json"
 NAMES = ROOT / "dataset" / "openmantra" / "address_names.json"
 
@@ -41,6 +48,7 @@ def score(output: dict[str, str], gold_pages: list[dict], names: dict, include_d
             if b["candidate"] and b["gold"]["speaker"] and b["bubble_id"] in output
             and (b["human_verified"] or (include_drafts and b.get("drafted_by")))]
     addr = {"all": [], "needs_context": [], "no_context": []}
+    in_line = {"all": [], "needs_context": [], "no_context": []}
     selfh = {"all": [], "needs_context": [], "no_context": []}
     used = defaultdict(list)  # (series, speaker, listener) -> address term found per line
     for book, b in rows:
@@ -48,8 +56,11 @@ def score(output: dict[str, str], gold_pages: list[dict], names: dict, include_d
         part = "needs_context" if g["needs_context"] else "no_context"
         if g["listener"] and g["address_terms"]:
             term = find_term(line, g["address_terms"])
+            cues = extract_cues(b["text_ja"] or "")
             for k in ("all", part):
                 addr[k].append(term is not None)
+                if cues.second_person or cues.vocatives or SUFFIXED_NAME.search(b["text_ja"] or ""):
+                    in_line[k].append(term is not None)
             used[(book, g["speaker"], g["listener"])].append(term)
         if g["self_terms"]:
             hit = find_term(line, g["self_terms"]) is not None
@@ -70,6 +81,7 @@ def score(output: dict[str, str], gold_pages: list[dict], names: dict, include_d
     return {
         "rows_scored": len(rows),
         "address_accuracy": {k: _rate(v) for k, v in addr.items()},
+        "address_in_line": {k: _rate(v) for k, v in in_line.items()},
         "self_accuracy": {k: _rate(v) for k, v in selfh.items()},
         "consistency": {"pairs": len(pairs), **_rate(consistent)},
         "names_kept": _rate(kept),

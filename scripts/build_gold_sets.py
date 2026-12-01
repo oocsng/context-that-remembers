@@ -25,7 +25,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from src.tiers.address_cues import NAME_SUFFIXES, extract_cues  # noqa: E402
+from src.tiers.address_cues import SUFFIXED_NAME, extract_cues  # noqa: E402
 from src.tiers.gutter import TAU_A, TAU_C, TIME_CUE_PATTERNS, gutter_band_score, ring_dark_ratio  # noqa: E402
 
 DATASET = ROOT / "dataset"
@@ -38,7 +38,6 @@ PAGES_PER_SERIES = 40
 FLASHBACK_SERIES = ("BurariTessenTorimonocho", "Hamlet", "PrismHeart", "UchiNoNyan'sDiary", "YumeNoKayoiji")
 EN_PRONOUN = re.compile(r"\b(I|me|my|mine|you|your|yours|we|us|our|ours)\b", re.IGNORECASE)
 # Name + honorific as a vocative (健太くん、). Bare names need a cast list, which OpenMantra lacks.
-SUFFIXED_NAME = re.compile(r"\w+(?:" + "|".join(map(re.escape, NAME_SUFFIXES)) + r")(?=[、，。！!？?…\s]|$)")
 ADDRESS_GOLD_FIELDS = {"speaker": "", "listener": "", "self_terms": [], "address_terms": [],
                        "needs_context": None, "evidence_bubbles": [], "time": ""}
 

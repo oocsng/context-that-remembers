@@ -24,6 +24,15 @@ problem/*.md
 # Tài liệu thiết kế/kế hoạch do công cụ AI sinh ra: chỉ giữ cục bộ
 docs/superpowers/
 
+# Local state of coding tools (index, caches, design notes)
+.codegraph/
+.fast/
+.impeccable/
+.superpowers/
+motion/**/.om/history/
+motion/**/.om/history.jsonl
+motion/**/.om/music/
+
 # Redraw sidecar: fetched models and dependencies
 redraw/models/
 redraw/node_modules/

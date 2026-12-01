@@ -64,3 +64,9 @@ def test_a_name_that_is_not_the_listener_must_still_be_written():
         box("b9", "レーネが来た", "Siora", "Don", ["em"], ["anh"])]}]
     assert sa.score({"b9": "Anh Don, cô ấy đến rồi"}, gold, NAMES)["names_kept"]["accuracy"] == 0.0
     assert sa.score({"b9": "Anh Don, Lene đến rồi"}, gold, NAMES)["names_kept"]["accuracy"] == 1.0
+
+
+def test_address_in_line_counts_only_rows_whose_japanese_addresses_the_listener():
+    r = sa.score({"b1": "Chị đợi em với", "b2": "Cảm ơn nhiều"}, GOLD, NAMES)
+    assert r["address_accuracy"]["all"] == {"n": 2, "accuracy": 0.5}  # "ありがとう" has no address, still counted
+    assert r["address_in_line"]["all"] == {"n": 1, "accuracy": 1.0}   # only "レーネさん、待って"
