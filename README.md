@@ -282,7 +282,7 @@ sẵn trong `dataset/`.
 
 ### Chạy nhanh
 
-**Windows:** cài [Python](https://www.python.org/downloads/) (3.10 trở lên, tick "Add python.exe to PATH") và [Node.js](https://nodejs.org/) 24, rồi bấm đúp `setup.bat` một lần (tải thư viện và model, rồi hỏi dịch bằng API từ xa hay model cục bộ: API thì chọn nhà cung cấp (DeepSeek, OpenRouter hoặc API tương thích OpenAI khác) và dán khoá; cục bộ thì chọn [Ollama](https://ollama.com) hoặc [LM Studio](https://lmstudio.ai), nhập cổng và tên model (Ollama: setup tự tải model), `start.bat` tự chạy gateway. Không cần tự sửa file; chạy lại `setup.bat` và chọn "start over" để làm lại từ đầu, file cũ đổi tên thành `.env.old`). Từ đó chạy bằng `start.bat`.
+**Windows:** cài [Python](https://www.python.org/downloads/) (3.10 trở lên, tick "Add python.exe to PATH") và [Node.js](https://nodejs.org/) 24, rồi bấm đúp `setup.bat` một lần (tải thư viện và model, rồi hỏi dịch bằng API từ xa hay model cục bộ: API thì chọn nhà cung cấp (DeepSeek, OpenRouter hoặc API tương thích OpenAI khác) và dán khoá; cục bộ thì chọn [Ollama](https://ollama.com) hoặc [LM Studio](https://lmstudio.ai), nhập cổng và tên model (Ollama: setup tự tải model), có thể chọn thêm model đọc ảnh cục bộ trên cùng server để đoán người nói ở trang tải lên, `start.bat` tự chạy gateway; cuối cùng hỏi đọc và xoá chữ bằng CPU hay card đồ hoạ rời. Không cần tự sửa file; chạy lại `setup.bat` và chọn "start over" để làm lại từ đầu, file cũ đổi tên thành `.env.old`). Từ đó chạy bằng `start.bat`.
 
 Cài thủ công:
 
@@ -350,10 +350,10 @@ cd .. && python -m src.web                   # tự khởi động sidecar và t
 
 - Thiếu Node hoặc model thì web vẫn chạy và chế độ đọc tiếng Nhật có sẵn vẫn dùng được; các chức năng cần sidecar báo "Chưa cài OCR/vẽ lại: chạy npm run models trong redraw/".
 - Sidecar đang chạy sẵn thì phải khởi động lại sau `npm run models` hoặc sau khi mã trong `redraw/` thay đổi: ứng dụng dùng lại tiến trình đang nghe ở cổng 8788.
-- Đoán người nói cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` (model đọc được ảnh). Thiếu thì vẫn upload được, nhưng bộ không có người nói và dòng cảnh báo hiện ở thanh bên. Điền xong thì khởi động lại app, xoá bộ đó và tải lên lại. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
+- Đoán người nói cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` (model đọc được ảnh; `setup.bat` ghi ba dòng này khi chọn model đọc ảnh cục bộ, hoặc dùng khoá OpenRouter). Thiếu thì vẫn upload được, nhưng bộ không có người nói và dòng cảnh báo hiện ở thanh bên. Điền xong thì khởi động lại app, xoá bộ đó và tải lên lại. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
 - Trang đã xoá chữ Nhật được lưu ở `results/redraw_cache/` (git bỏ qua): mở lại, tải lại trang hay khởi động lại app đều không phải chờ.
-- Xoá chữ Nhật trên card rời (Windows): thêm `INPAINT_DEVICE=dml` vào `.env` rồi khởi động lại app và sidecar. Trên RTX 3070 Laptop, mỗi trang mất 1,5-1,9 giây thay vì 8-16 giây trên CPU.
-- Máy Windows có card rời: thêm `OCR_DEVICE=dml` vào `.env` rồi khởi động lại app và sidecar. Trên RTX 3070 Laptop, đọc chữ 40 trang mất 52 giây thay vì khoảng 160 giây; 540/554 câu giống hệt bản đọc bằng CPU.
+- Xoá chữ Nhật trên card rời (Windows): chọn card đồ hoạ ở câu hỏi cuối của `setup.bat` (hoặc thêm `INPAINT_DEVICE=dml` vào `.env`) rồi khởi động lại app và sidecar. Trên RTX 3070 Laptop, mỗi trang mất 1,5-1,9 giây thay vì 8-16 giây trên CPU.
+- Đọc chữ (OCR) cũng chạy trên card khi có `INPAINT_DEVICE=dml`; chỉ cần `OCR_DEVICE` (`dml` hoặc `cpu`) khi muốn khác. Trên RTX 3070 Laptop, đọc chữ 40 trang mất 52 giây thay vì khoảng 160 giây; 540/554 câu giống hệt bản đọc bằng CPU.
 
 Ghi công:
 

@@ -52,7 +52,7 @@ def fill(env: Path, example: Path, ask=input, run=subprocess.run) -> None:
     text = (env if env.exists() else example).read_text(encoding="utf-8")
 
     if get(text, "MVP_TRANSLATOR") != "local" and (get(text, "MVP_API_KEY") or "") in UNSET:
-        if choose("\nTranslate with:\n  1) a remote API (needs an API key)\n  2) a local model on this computer (Ollama)\n"
+        if choose("\nTranslate with:\n  1) a remote API (needs an API key)\n  2) a local model on this computer (Ollama or LM Studio)\n"
                   "Choose 1 or 2 (Enter = 1): ", "12") == "2":
             server, port, key, model = LOCAL_SERVERS[choose(
                 "\nLocal model server:\n" + "".join(f"  {k}) {v[0]}\n" for k, v in LOCAL_SERVERS.items())
@@ -65,13 +65,22 @@ def fill(env: Path, example: Path, ask=input, run=subprocess.run) -> None:
             for name, value in (("MVP_TRANSLATOR", "local"), ("LOCALAI_LOCAL_BASE", f"http://127.0.0.1:{p}/v1"),
                                 ("LOCALAI_LOCAL_KEY", key), ("LOCALAI_MODEL", m), ("MVP_API_KEY", "")):
                 text = put(text, name, value)
+            pull = [m]
+            if choose(f"\nVision model for guessing speakers on uploaded pages:\n  1) skip, or use a remote one\n"
+                      f"  2) a local one on {server}\nChoose 1 or 2 (Enter = 1): ", "12") == "2":
+                v = say(f"\nVision model name (it must read images; Enter = {m}): ") or m
+                for name, value in (("MVP_VISION_API_BASE", f"http://127.0.0.1:{p}/v1"),
+                                    ("MVP_VISION_API_KEY", key), ("MVP_VISION_MODEL", v)):
+                    text = put(text, name, value)
+                pull += [v] if v != m else []
             if server == "Ollama":
-                if shutil.which("ollama"):
-                    run(["ollama", "pull", m])
-                else:
-                    print(f"\nInstall Ollama from https://ollama.com, then run: ollama pull {m}")
+                for x in pull:
+                    if shutil.which("ollama"):
+                        run(["ollama", "pull", x])
+                    else:
+                        print(f"\nInstall Ollama from https://ollama.com, then run: ollama pull {x}")
             else:
-                print(f"\nIn LM Studio, load {m} and start the server on port {p} before start.bat.")
+                print(f"\nIn LM Studio, load {' and '.join(pull)} and start the server on port {p} before start.bat.")
         else:
             name, base, model = PROVIDERS[choose(
                 "\nProvider:\n" + "".join(f"  {k}) {v[0]}\n" for k, v in PROVIDERS.items()) + "Choose 1-3 (Enter = 1): ",
@@ -93,6 +102,10 @@ def fill(env: Path, example: Path, ask=input, run=subprocess.run) -> None:
         key = say(f"\n{VISION[1]}\nPaste it and press Enter (Enter alone skips): ")
         if key:
             text = put(text, VISION[0], key)
+    if get(text, "INPAINT_DEVICE") is None:  # also sets OCR_DEVICE (redraw/server/src/ocr.ts)
+        gpu = choose("\nRead and erase text on uploaded pages with:\n  1) the CPU\n"
+                     "  2) a separate graphics card (DirectML; OCR about 3x faster)\nChoose 1 or 2 (Enter = 1): ", "12")
+        text = put(text, "INPAINT_DEVICE", "dml" if gpu == "2" else "cpu")
     env.write_text(text, encoding="utf-8")
 
 
