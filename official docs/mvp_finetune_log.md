@@ -132,7 +132,25 @@ cài trung chuyển; nếu cài máy móc, C luôn ≈ 0 trên trang hồi tư�
 - 10 trang Manga109-thật: A = 0.005–0.102, C = 0.000 → **cờ đen tắt toàn bộ** —
   arc hồi tưởng 06–08 của bộ truyện này dùng cue lời thoại, không dùng gutter đen.
   Phát hiện flashback trên 10 trang: **P = R = F1 = 1.0** (3/3 trang nhãn flashback
-  đúng; 0 báo sai). Quy mô nhỏ, không suy ra đại trà.
+  đúng; 0 báo sai). Quy mô nhỏ, không suy ra đại trà. **Đã thay bằng số đo trên 200
+  trang ở mục 2.3b; không dùng con số 1.0 này trong báo cáo.**
+
+### 2.3b Tinh chỉnh Thuật toán 1 trên 200 trang Manga109 (12/2026)
+
+Bộ `flashback_gold.json` (5 bộ × 40 trang, 55 trang hồi tưởng) đã đủ nhãn `is_narration`
+và `time`. Chạy offline, luật cũ báo nhầm **67/145 trang hiện tại** là hồi tưởng
+(P 0.33, R 0.60, F1 0.43). Hai thay đổi trong `src/tiers/flashback_score.py`:
+
+1. Từ chỉ quá khứ **mơ hồ** trong lời dẫn (昔, あの日, その日, 思い出, かつて…) chỉ còn
+   **+2** (cần thêm một tín hiệu nữa mới vào hồi tưởng); từ **nêu khoảng cách thời gian**
+   (〜年前, 数年前, 当時) giữ **+3** (`W_NARRATION_LOOKBACK_VAGUE`, `EXPLICIT_LOOKBACK`).
+2. Điểm thoát thêm **+1** khi trang trắng không còn từ chỉ quá khứ nào
+   (`W_EXIT_NO_LOOKBACK`): vào bằng trang tối thì ra ở trang trắng đầu tiên không nhắc quá khứ.
+
+Kết quả: báo nhầm 67 → **16**, P 0.33 → **0.65**, R 0.60 → **0.55**, F1 0.43 → **0.59**.
+Chọn luật trên 4 bộ và thử trên bộ thứ 5 (lần lượt từng bộ): P 0.47, R 0.55, F1 0.50,
+nên một phần cải thiện là khớp riêng với bộ này. Chi tiết, bảng theo từng bộ và giới hạn:
+`official docs/Flashback_Algorithm_Changes.pdf`.
 - Unit test ảnh tổng hợp (`tests/test_guardrails_gutter.py`): trang 2×2 panel có
   viền + gutter đen → A = 0.96, C > 0.5, cờ BẬT; trang đối chứng trắng → cờ tắt.
   Nghĩa là **đường gutter đen hoạt động thật**, còn dữ liệu demo chỉ tình cờ
@@ -239,13 +257,15 @@ Ba chỗ tinh chỉnh/ra quyết định khi cài:
 | `TAU_A` / `TAU_C` | 0.30 / 0.50 | `src/tiers/gutter.py:27-28` | Giữ nguyên từ Bảng 7 proposal |
 | `UNIFORM_FRAC` | 0.90 | `gutter.py:32` | Mới — do cách cài lại bộ dò C (mục 2.3) |
 | `DARK_THR` / `WHITE_THR` | 100 / 200 (trên 255) | `gutter.py:29-30` | Theo nhãn thay thế của thí nghiệm gốc (median sáng < 100) |
-| `EXIT_GRACE_DEFAULT` | 2 trang | `src/chapter.py:23` | Quy ước làm mượt 2 trang của proposal; khớp nhãn 06–08 |
+| `EXIT_GRACE_DEFAULT` | 2 trang | `src/chapter.py:23` | Quy ước làm mượt 2 trang của proposal; khớp nhãn 06–08; giữ nguyên khi tinh chỉnh 200 trang (3 trang chỉ hơn 2 trang đúng) |
+| `W_NARRATION_LOOKBACK` / `_VAGUE` | 3 / 2 | `src/tiers/flashback_score.py` | Tinh chỉnh trên 200 trang Manga109 (mục 2.3b) |
+| `W_EXIT_NO_LOOKBACK` | 1 | `flashback_score.py` | Mới, đối xứng với −1 khi vào (mục 2.3b) |
 | FIFO `k` | 12 (mặc định, chưa chốt) | `src/chapter.py:46` | Proposal mục 4.4 — để quét thực nghiệm |
 | `RECENT_UNITS` | 6 | `src/tiers/t4_buffer.py` | Cân bằng token prompt vs ngữ cảnh gần |
 | `MAX_SUMMARY_CHARS` | 1600 | `t4_buffer.py:19` | Ngân sách token ~400 token cho tóm tắt |
 | `AREA_PER_CHAR` | 300 px²/ký tự | `src/guardrails.py:15` | Đo lại trên 81 bóng thật (gốc 800 của script mock) |
 | `temperature` (API) | 0.3 | `src/mt/translate_api.py` | Ổn định đầu ra dịch |
-| Regex cue thời gian | 10 mẫu | `gutter.py:34-36` | 数年前/年前/昔/あの頃/当時/思い出/むかし/その日/あの日 |
+| Regex cue thời gian | 13 mẫu | `gutter.py` (`TIME_CUE_PATTERNS`) | 数年前/年前/昔/あの頃/当時/思い出/むかし/その日/あの日/子供の頃/かつて…; chỉ 〜年前 và 当時 tính là "nêu khoảng cách" (+3) |
 
 ---
 
@@ -254,9 +274,10 @@ Ba chỗ tinh chỉnh/ra quyết định khi cài:
 | Chỉ số | Giá trị | Ghi chú minh bạch |
 |---|---|---|
 | Kendall τ Tier 1 (ours / baseline naive) | **0.9408** / 0.575 | 10 trang có nhãn; 2 trang yếu: 0.667 (MN109-07), 0.818 (MN109-03) |
-| Flashback P / R / F1 | 1.0 / 1.0 / 1.0 | 10 trang, 3 trang nhãn flashback; quy mô nhỏ |
+| Flashback P / R / F1 | 1.0 / 1.0 / 1.0 | 10 trang, 3 trang nhãn flashback; quy mô nhỏ. **Đã thay:** trên 200 trang là 0.65 / 0.55 / 0.59 (mục 2.3b) |
 | Guardrail pass-all | 62.6% | 37/81 cảnh báo đều là TRÀN BONG BÓNG — bản gold chưa tối ưu độ dài; live mode sẽ auto-cô đọng (chưa cài → Improvement) |
 | Pronoun C1 / C0-giả-lập | 100% / 0% (3 bóng) | Số của cơ chế, không phải mô hình (mục 2.7) |
+| Xưng hô OpenMantra, mô hình thật (có / không ledger) | **45.6% / 3.4%** (reasoning bật); **42.1% / 19.0%** (reasoning tắt, cấu hình hiện tại) (673 dòng) | 1/12/2026, `anthropic/claude-haiku-5.5`, người nói oracle, 5 bộ; riêng 22 dòng hồi tưởng: 13.6% / 27.3% và 40.9% / 54.5% (bộ dò không bắt được hồi tưởng nào của OpenMantra). Tắt reasoning: cả hai lượt 5.4 phút thay vì khoảng 80. Bảng đầy đủ: README mục 5 |
 | Đơn vị nội dung / tệp tóm tắt | 81 đơn vị / 1600 ký tự | FIFO k=12 đầy từ trang 03 |
 | Latency p50/p95 mỗi trang (toàn tầng, không gồm API) | ~10–14ms / ~44–60ms | Python thuần trên máy cá nhân |
 

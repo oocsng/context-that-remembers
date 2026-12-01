@@ -12,7 +12,7 @@ import shutil
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 
 from src.chapter import ChapterRunner, load_annotations
@@ -31,7 +31,7 @@ load_dotenv(ROOT / ".env")
 
 @dataclass(frozen=True)
 class Settings:
-    model: str = "live"
+    model: str = field(default_factory=lambda: "local" if os.environ.get("MVP_TRANSLATOR") == "local" else "live")
     cache: bool = True
     theta: float = 0.7
     k: int = 12

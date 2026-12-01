@@ -106,7 +106,7 @@ def test_address_shift_entry():
 
 
 def test_exit_visual_return_and_present_address():
-    """exit: entered_with_visual=True, white page, observed {'b1':['先生']}, present_terms {('haru','kenta'):['先生']} -> 3, fired."""
+    """exit: entered_with_visual=True, white page with no past word, present address -> 2+1+1 = 4, fired."""
     page = _make_page([Bubble("b1", 0, 0, 10, 10, text_ja="先生、おはよう")])
     gutter = _make_gutter(black_flag=False)
     assignments = [
@@ -115,20 +115,54 @@ def test_exit_visual_return_and_present_address():
     observed = {"b1": ["先生"]}
     present_terms = {("haru", "kenta"): ["先生"]}
     res = score_exit(page, gutter, True, assignments, observed, present_terms)
-    assert res.score == 3
+    assert res.score == 4
     assert res.fired is True
     assert ("visual_return", 2) in res.signals
+    assert ("no_lookback", 1) in res.signals
     assert ("present_address:haru->kenta", 1) in res.signals
 
 
 def test_exit_not_entered_with_visual_no_cues():
-    """exit: entered_with_visual=False, white, no cues -> 0, not fired."""
+    """exit: entered_with_visual=False, white, no cues -> only no_lookback (1), not fired: grace decides."""
     page = _make_page([Bubble("b1", 0, 0, 10, 10, text_ja="おはよう")])
     gutter = _make_gutter(black_flag=False)
     res = score_exit(page, gutter, False, [], {}, {})
-    assert res.score == 0
+    assert res.score == 1
     assert res.fired is False
-    assert res.signals == []
+    assert res.signals == [("no_lookback", 1)]
+
+
+def test_exit_visual_return_alone_fires_on_a_page_without_past_words():
+    """entered on a black page; a white page with no past word leaves at once (2+1)."""
+    page = _make_page([Bubble("b1", 0, 0, 10, 10, text_ja="おはよう")])
+    res = score_exit(page, _make_gutter(black_flag=False), True, [], {}, {})
+    assert res.fired is True
+
+
+def test_exit_past_word_keeps_flashback():
+    """a white page that still says 昔 gets no no_lookback point: visual_return alone (2) does not fire."""
+    page = _make_page([Bubble("b1", 0, 0, 10, 10, text_ja="昔の話だ")])
+    res = score_exit(page, _make_gutter(black_flag=False), True, [], {}, {})
+    assert res.score == 2 and res.fired is False
+
+
+def test_vague_narration_lookback_needs_another_signal():
+    """narration 昔── alone scores 2 (vague), not fired; with a black gutter 4, fired."""
+    page = _make_page([Bubble("b1", 0, 0, 10, 10, text_ja="昔──", bubble_type="narration")])
+    white = score_entry(page, _make_gutter(black_flag=False), [], {}, {})
+    assert ("narration_lookback_vague:b1:昔", 2) in white.signals
+    assert white.score == 2 and white.fired is False
+    black = score_entry(page, _make_gutter(black_flag=True), [], {}, {})
+    assert black.score == 4 and black.fired is True
+
+
+def test_explicit_narration_lookback_wins_over_a_vague_one():
+    """a page with both 昔 and 三年前 in narration counts the explicit one (3)."""
+    page = _make_page([Bubble("b1", 0, 0, 10, 10, text_ja="昔のこと", bubble_type="narration"),
+                       Bubble("b2", 0, 0, 10, 10, text_ja="三年前の秋", bubble_type="narration")])
+    res = score_entry(page, _make_gutter(black_flag=False), [], {}, {})
+    assert ("narration_lookback:b2:三年前", 3) in res.signals
+    assert res.fired is True
 
 
 def test_bubble_positional_and_is_narration():

@@ -1,3 +1,5 @@
 # CI rebuilds the app and compares it with the committed copy: same line endings on every machine
+# cmd.exe needs CRLF, also in a downloaded zip
+*.bat text eol=crlf
 web/index.html text eol=lf
 src/web/static/index.html text eol=lf

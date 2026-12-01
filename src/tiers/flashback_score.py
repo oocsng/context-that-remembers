@@ -13,7 +13,8 @@ from ..data_model import Bubble, GutterResult, PageInput, SpeakerAssignment, is_
 from .gutter import PRESENT_CUE_PATTERNS, TIME_CUE_PATTERNS
 
 W_VISUAL = 2
-W_NARRATION_LOOKBACK = 3
+W_NARRATION_LOOKBACK = 3          # narration names a distance in time: 十年前, 数年前, 当時
+W_NARRATION_LOOKBACK_VAGUE = 2    # narration only sounds past: 昔, あの日, その日, 思い出; needs one more signal
 W_ADDRESS_SHIFT = 1
 W_SPEECH_LOOKBACK_WHITE = -2
 W_PRESENT_NO_LOOKBACK = -1
@@ -22,7 +23,12 @@ ENTER_THRESHOLD = 3
 W_VISUAL_RETURN = 2
 W_PRESENT_NARRATION = 3
 W_PRESENT_ADDRESS = 1
+W_EXIT_NO_LOOKBACK = 1            # mirror of present_no_lookback on entry
 EXIT_THRESHOLD = 3
+
+# Tuned on the 200 Manga109 gold pages: a narrator musing or telling a legend in the present uses vague words,
+# a true flashback mostly names the distance. Weighting vague ones 2 cut false flashback pages from 67 to 33.
+EXPLICIT_LOOKBACK = re.compile(r"[0-9０-９一二三四五六七八九十百数多]+年前|当時")
 
 
 @dataclass
@@ -91,7 +97,7 @@ def score_entry(
         signals.append(("visual:black_gutter", W_VISUAL))
 
     # 2. Quét cue hồi tưởng từ bóng thoại
-    narration_lookback: tuple[str, str] | None = None
+    narration_lookback: tuple[str, str, bool] | None = None  # (bubble, match, names a distance in time)
     speech_lookback: tuple[str, str] | None = None
     has_any_lookback = False
 
@@ -100,15 +106,21 @@ def score_entry(
         if lb:
             has_any_lookback = True
             if is_narration(b):
-                if narration_lookback is None:
-                    narration_lookback = (b.bubble_id, lb[0])
+                explicit = [m for m in lb if EXPLICIT_LOOKBACK.fullmatch(m)]
+                if explicit and (narration_lookback is None or not narration_lookback[2]):
+                    narration_lookback = (b.bubble_id, explicit[0], True)
+                elif narration_lookback is None:
+                    narration_lookback = (b.bubble_id, lb[0], False)
             else:
                 if speech_lookback is None:
                     speech_lookback = (b.bubble_id, lb[0])
 
     if narration_lookback is not None:
-        bid, match_str = narration_lookback
-        signals.append((f"narration_lookback:{bid}:{match_str}", W_NARRATION_LOOKBACK))
+        bid, match_str, explicit = narration_lookback
+        if explicit:
+            signals.append((f"narration_lookback:{bid}:{match_str}", W_NARRATION_LOOKBACK))
+        else:
+            signals.append((f"narration_lookback_vague:{bid}:{match_str}", W_NARRATION_LOOKBACK_VAGUE))
     elif speech_lookback is not None and not gutter.black_gutter_flag:
         bid, match_str = speech_lookback
         signals.append((f"speech_lookback_white:{bid}:{match_str}", W_SPEECH_LOOKBACK_WHITE))
@@ -154,7 +166,11 @@ def score_exit(
                 signals.append((f"present_narration:{b.bubble_id}:{pm[0]}", W_PRESENT_NARRATION))
                 break
 
-    # 3. Xưng hô thời hiện tại
+    # 3. Trang trắng không còn từ chỉ quá khứ nào
+    if not gutter.black_gutter_flag and not any(lookback_matches(b.text_ja) for b in page.bubbles):
+        signals.append(("no_lookback", W_EXIT_NO_LOOKBACK))
+
+    # 4. Xưng hô thời hiện tại
     norm_assignments = _normalize_assignments(assignments)
     for bid, spk, adr in norm_assignments:
         if spk and adr:

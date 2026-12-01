@@ -323,3 +323,32 @@ def test_unlock_forgets_the_start_page():
     runner.lock_pair("kenta", "haru", "thầy", "Haru", from_page=runner.sequence[3])
     runner.unlock_pair("kenta", "haru")
     assert ("kenta", "haru", "present") not in runner.drpg.lock_from
+
+
+def test_post_retries_dropped_connection_and_5xx_but_not_4xx(monkeypatch):
+    import requests
+    from src.mt import translate_api
+
+    def resp(code):
+        r = requests.Response()
+        r.status_code = code
+        return r
+
+    monkeypatch.setattr(translate_api.time, "sleep", lambda s: None)
+    replies = [requests.ConnectionError("reset"), resp(503), resp(200)]
+
+    def post(url, **kw):
+        r = replies.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    monkeypatch.setattr(translate_api.requests, "post", post)
+    assert translate_api._post("u").status_code == 200
+
+    calls = []
+    monkeypatch.setattr(translate_api.requests, "post", lambda url, **kw: calls.append(1) or resp(400))
+    try:
+        translate_api._post("u")
+        raise AssertionError("400 must raise")
+    except requests.HTTPError:
+        assert len(calls) == 1

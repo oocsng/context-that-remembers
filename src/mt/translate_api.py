@@ -16,6 +16,7 @@ import json
 import random
 import re
 import os
+import time
 
 import requests
 
@@ -45,7 +46,8 @@ QUY TẮC BẮT BUỘC:
 [
   {"bubble_id": "...", "translation_vi": "...", "chosen_pronouns": "...",
    "confidence_score": 0.0, "notes": "..."}
-]"""
+]
+"notes" là chuỗi rỗng "" trừ trường hợp ở quy tắc 6 và 7: viết thêm chữ làm câu trả lời chậm hơn."""
 
 # Ép model cục bộ trả đúng mảng mà SYSTEM_PROMPT yêu cầu (chosen_pronouns có thể null).
 _ITEM_FIELDS = {
@@ -161,12 +163,13 @@ class ApiTranslator:
             "messages": build_request_messages(
                 page, order, assignments, drpg, pack, decisions=decisions),
         }
+        # OpenRouter-only field (other endpoints may reject it); reasoning on is about 3x slower per page
+        if "openrouter.ai" in self.base and os.environ.get("MVP_API_REASONING", "off") != "on":
+            body["reasoning"] = {"enabled": False}
         for attempt in range(1 + JSON_RETRIES):
-            resp = requests.post(
-                f"{self.base}/chat/completions",
-                headers={"Authorization": f"Bearer {self.key}"},
-                json=body, timeout=self.timeout_s)
-            resp.raise_for_status()
+            resp = _post(f"{self.base}/chat/completions",
+                         headers={"Authorization": f"Bearer {self.key}"},
+                         json=body, timeout=self.timeout_s)
             content = resp.json()["choices"][0]["message"]["content"]
             try:
                 parsed = json.loads(_extract_json(content), strict=False)  # chấp nhận xuống dòng thật trong chuỗi
@@ -192,6 +195,24 @@ class ApiTranslator:
                 chosen_pronouns=None, source=self.source,
                 notes="THIẾU: model không trả về"))
         return results
+
+
+def _post(url: str, tries: int = 3, **kwargs) -> requests.Response:
+    """POST, asking again after a dropped connection, a timeout, 429 or 5xx; other errors raise at once."""
+    for attempt in range(tries):
+        try:
+            resp = requests.post(url, **kwargs)
+            resp.raise_for_status()
+            return resp
+        except requests.HTTPError as e:
+            code = e.response.status_code if e.response is not None else 0
+            if (code != 429 and code < 500) or attempt == tries - 1:
+                raise
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt == tries - 1:
+                raise
+        time.sleep(2 * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def _extract_json(text: str) -> str:

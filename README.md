@@ -46,7 +46,10 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │   ├── Huong_dan_chay_app.pdf             # Vietnamese guide to running the app (remote and local model, page upload)
 │   ├── JapaneseVietnameseLinguisticSpecifics.pdf # Linguistic foundation survey (Yoshimoto 1988)
 │   ├── Deep research.pdf                  # In-depth technical report on manga grammar & Yakuwarigo
-│   └── Manga_Page_Input_Specification.pdf # Geometric specifications for Manga109 page layouts
+│   ├── Manga_Page_Input_Specification.pdf # Geometric specifications for Manga109 page layouts
+│   ├── Algorithm_Overview_Notes.pdf / _Slides.pdf # MVP demo-day speaking notes and slides
+│   ├── Flashback_Algorithm_Changes.pdf    # What changed in Algorithm 1 after tuning on the 200 labelled pages
+│   └── mvp_finetune_log.md                # Every tuned parameter, with before/after measurements (Vietnamese)
 │
 ├── problem/                               # Formal scientific problem definition (2-page PDF + Markdown)
 │   ├── problem.pdf                        # Formatted monochrome publication-ready PDF
@@ -71,6 +74,19 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │
 ├── tools/                                 # Annotation & benchmark utilities
 │   └── manage_benchmark.py                # Two-way CSV export/import & progress tracking CLI
+│
+├── src/                                   # The pipeline (Python)
+│   ├── chapter.py                         # ChapterRunner: Tier 1 -> 4, translation, guardrails, page by page
+│   ├── tiers/                             # Reading order, speakers, address ledger (DRPG), FIFO buffer,
+│   │                                      #   dark-gutter detector (gutter.py), flashback score (flashback_score.py)
+│   ├── mt/                                # Translators (remote API, mock), disk cache, vision speaker guess
+│   ├── localai/                           # Local model gateway with fallback to the remote API
+│   └── web/                               # FastAPI app behind the web UI (python -m src.web)
+├── web/                                   # Web UI source (React + TypeScript); the build is in src/web/static/
+├── redraw/                                # Node sidecar: bubble detection, OCR, erasing Japanese, drawing Vietnamese
+├── scripts/                               # Gold-set builders, translate_openmantra.py, score_address.py, evaluations
+├── tests/                                 # pytest suite (no model or network needed)
+├── results/                               # Run outputs and the model cache (not in git)
 │
 └── archive/                               # Archived legacy documents (early Chrome Extension / UX scope)
     ├── Persona.pdf                        # Legacy user persona study
@@ -108,6 +124,20 @@ Two gold sets, each measuring one thing, labelled by people (labels an AI fills 
 Scoring (no reference translation needed):
 1. Translate the address set with the pipeline: `python scripts/translate_openmantra.py --mode live --out results/om_ledger.json`, and the context-free baseline with `--address-mode none --out results/om_none.json`. `--mode local` uses the Local AI gateway.
 2. Score each: `python scripts/score_address.py results/om_ledger.json` (add `--include-drafts` for a preview on unverified rows). It reports address-term accuracy, self-term accuracy, consistency per speaker→listener pair and names kept (`dataset/openmantra/address_names.json`), each split by `needs_context`.
+
+Results, 1 December 2026 (model `anthropic/claude-haiku-5.5` via OpenRouter, oracle speakers, all 717 verified candidate rows of the 5 series; outputs in `results/`, not in git). Two settings: the first runs had the model's reasoning on and a `notes` field on every line (`om_live_*_reasoning.json`); the code now turns reasoning off on OpenRouter and asks for `notes` only when a line needs review (`om_live_ledger.json`, `om_live_none.json`). That made both passes together take 5.4 minutes instead of about 80.
+
+| Metric | Ledger, reasoning on | Without, reasoning on | Ledger, now | Without, now |
+|---|---|---|---|---|
+| Address term accepted, all (673 rows) | **45.6%** | 3.4% | **42.1%** | 19.0% |
+| ... needs context (659) | 45.4% | 2.7% | 41.3% | 17.8% |
+| ... line alone is enough (14) | 57.1% | 35.7% | 78.6% | 78.6% |
+| Self term accepted (715) | 36.8% | 23.4% | 37.3% | 26.3% |
+| Same term for a speaker→listener pair every time (36 pairs) | 5.6% | 2.8% | 5.6% | 5.6% |
+| Names kept (52) | 92.3% | 78.9% | 90.4% | 82.7% |
+| Address term accepted, rows labelled `time: flashback` (22) | 13.6% | 27.3% | 40.9% | 54.5% |
+
+Per series, with vs without the ledger (reasoning on): tojime 55.0% vs 0.7%, balloon_dream 34.8% vs 3.8%, tencho 56.3% vs 3.7%, boureisougi 37.2% vs 5.1%, rasetugari 43.2% vs 4.2%. Now: tojime 44.4% vs 17.2%, balloon_dream 34.1% vs 22.0%, tencho 49.6% vs 7.4%, boureisougi 38.0% vs 15.3%, rasetugari 44.1% vs 35.6%. With reasoning on, the run without the ledger followed its neutral "tôi - bạn" instruction almost every time; with reasoning off the model often picks a natural term from the line itself, so the gap the ledger makes shrinks from 42 to 23 points. The two changes were made together and not measured apart. On the flashback rows the ledger does worse in both settings: Algorithm 1 detects none of these OpenMantra flashbacks, so the present-day pair is used (Tsubame calls Suzume "chị" where the labels want "em/mày") or, for a pair that only appears in the past, the neutral "tôi - bạn". The scorer counts a line only when it contains an accepted term, so lines that drop the pronoun count as misses. One run per setting.
 
 The pipeline takes who speaks to whom as input, so `translate_openmantra.py` feeds the labelled speaker and listener (`--speakers gold`). Report this as an **oracle-speaker** setting: it measures the choice of Vietnamese pair once the speakers are known. The ledger also needs each series' **character table** (who is older, family, teacher/student...), the proposal's fourth input; without one it falls back to the peer pair "tớ - cậu" for almost everyone. `dataset/openmantra/characters.json` holds the tables for all five series: each character's facts plus one Vietnamese pair per speaker-to-listener pair. They were drafted by an AI from the English text and the page art, not copied from `address_gold`, and must be checked by the person who labelled the series (Khoa for tojime, Huy for tencho, Nghia for balloon_dream, boureisougi and rasetugari). The drafter and the checkers have all seen the labels, so report the table as team-written, not independent. `--address-mode none` ignores the table.
 
@@ -240,6 +270,10 @@ sẵn trong `dataset/`.
 
 ### Chạy nhanh
 
+**Windows:** cài [Python](https://www.python.org/downloads/) (3.10 trở lên, tick "Add python.exe to PATH") và [Node.js](https://nodejs.org/) 24, rồi bấm đúp `setup.bat` một lần (tải thư viện và model, rồi hỏi dịch bằng API từ xa hay model cục bộ: API thì chọn nhà cung cấp (DeepSeek, OpenRouter hoặc API tương thích OpenAI khác) và dán khoá; cục bộ thì chọn [Ollama](https://ollama.com) hoặc [LM Studio](https://lmstudio.ai), nhập cổng và tên model (Ollama: setup tự tải model), `start.bat` tự chạy gateway. Không cần tự sửa file; chạy lại `setup.bat` và chọn "start over" để làm lại từ đầu, file cũ đổi tên thành `.env.old`). Từ đó chạy bằng `start.bat`.
+
+Cài thủ công:
+
 ```bash
 pip install -r requirements.txt
 
@@ -266,7 +300,7 @@ cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_AP
 python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặc Local)
 ```
 
-1. Thanh bên liệt kê các bộ truyện. Hai bộ OpenMantra dịch được: **tojime_no_siora**, **tencho_isoro** (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) cũng dịch được; các bộ còn lại chỉ xem. Nút ở đầu thanh công cụ đóng/mở thanh bên (nhớ lại lần sau). Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`; dấu **?** cạnh các mục giải thích ngắn từng thông số.
+1. Thanh bên liệt kê các bộ truyện. Cả 5 bộ OpenMantra dịch được (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) cũng dịch được; các bộ còn lại chỉ xem. Nút ở đầu thanh công cụ đóng/mở thanh bên (nhớ lại lần sau). Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`; dấu **?** cạnh các mục giải thích ngắn từng thông số.
 2. Bấm "Dịch cả bộ" (góc dưới trái thanh bên, hoặc mũi tên cạnh "Dịch trang") để điền cache trước khi trình bày (≈ 2 lần gọi mô hình mỗi trang; có nút "Dừng" khi đang chạy). Nút màu xanh là bấm được; đang chạy thì chuyển xám và không bấm được. Trang hoặc bộ đã dịch xong thì nút đổi thành "Dịch lại trang…" / "Dịch lại cả bộ…" và hỏi lại trước khi chạy. Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
 3. Trang đã dịch hiện **tiếng Việt vẽ thẳng lên tranh** (cần sidecar, xem "Upload và vẽ lại"). Bấm "Hiện chữ Nhật" (phím J) để xem tranh gốc: mỗi bong bóng được tô màu theo người nói và gắn nhãn cặp xưng hô; cùng màu đó hiện ở danh sách lời thoại bên phải. Phóng to trang bằng nút − / % / + ở góc dưới phải, hoặc phím `+`, `-`, `0` (vừa khung); đổi Nhật/Việt vẫn giữ nguyên chỗ đang xem. Bật/tắt công tắc **Sổ xưng hô** để xem hai lần chạy (có sổ / không sổ); chế độ "So sánh" xếp hai bản cạnh nhau (C0 vs C1); "Ngữ cảnh" hiện Tier 1-4, đồ thị sổ và gói ngữ cảnh đưa vào lời nhắc.
 4. Chế độ "Số liệu": OpenMantra hiện độ chính xác địa chỉ/tự xưng, độ nhất quán và tên riêng của hai lần chạy (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra); Manga109 hiện precision/recall/F1 hồi tưởng.
@@ -282,7 +316,7 @@ python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặ
 - **Xoá toàn bộ bộ nhớ đệm…** (cuối Cài đặt, có hộp xác nhận): xoá `results/cache/` và `results/redraw_cache/`; mọi bộ trở về chưa dịch ngay, lần dịch sau gọi lại mô hình từ đầu (có thể tốn phí) và vẽ lại từ đầu. Giữ khoá xưng hô và `results/cache_backup/`. Không tự dịch lại, bị khoá khi đang dịch, không hoàn tác được.
 - **Đổi `.env`** (địa chỉ, khóa hoặc tên mô hình) thì ứng dụng tự dựng lại translator ở lần chạy kế tiếp, không cần khởi động lại.
 
-Giới hạn cần nêu khi báo cáo (với các bộ có sẵn; bộ tải lên xem mục "Upload và vẽ lại"): người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 chưa có người nói nên không đo xưng hô.
+Giới hạn cần nêu khi báo cáo (với các bộ có sẵn; bộ tải lên xem mục "Upload và vẽ lại"): người nói/người nghe và chữ/hộp thoại lấy từ nhãn (oracle, không chạy OCR); tóm tắt Tier 4 là tóm tắt trích xuất theo quy tắc, không dùng LLM; số liệu chỉ có giá trị cho mô hình và cấu hình vừa chạy; bộ Manga109 có người nói (Manga109Dialog) nhưng không có nhãn cặp xưng hô nên không đo xưng hô; hồi tưởng chỉ đo trên Manga109 (xem `official docs/Flashback_Algorithm_Changes.pdf`).
 
 ### Upload và vẽ lại
 
@@ -357,6 +391,7 @@ src/
     t3_drpg.py          # DRPG + đóng băng hồi tưởng + push/pop ngăn xếp ngữ cảnh
     t4_buffer.py        # FIFO k + tóm tắt dài hạn + truy xuất đồ thị con
     gutter.py           # bộ dò gutter A+C + cue lời thoại thời gian
+    flashback_score.py  # Thuật toán 1: điểm vào/ra hồi tưởng (đã tinh chỉnh 12/2026, xem official docs/Flashback_Algorithm_Changes.pdf)
   mt/
     translate_mock.py   # offline-deterministic (gold + giả lập C0)
     translate_api.py    # adapter API tương thích OpenAI (đọc .env)
