@@ -103,6 +103,10 @@ class LocalFirstRouter:
             content = self.external.chat(messages, temperature)
         except BackendError as e:
             dec.reasons.append(f"external {e.reason}")
+            if dec.content:  # local answered but failed a quality check: a weak answer beats a failed page
+                dec.route = "local"
+                self._record(dec, expected)
+                return dec
             return self._fail(dec)
         dec.route = "external"
         dec.external_ms = (time.perf_counter() - t0) * 1000

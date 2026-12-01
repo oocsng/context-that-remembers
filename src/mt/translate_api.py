@@ -41,6 +41,9 @@ QUY TẮC BẮT BUỘC:
 
 7. Dùng CHÍNH XÁC cặp xưng hô trong "address" của từng bóng, ưu tiên hơn "relation".
    Nếu "needs_review" là true, dùng "tôi - bạn" và ghi rõ cần review trong "notes".
+8. KHÔNG giữ hậu tố gọi tên tiếng Nhật (-san, -kun, -chan, -sama, -senpai, -sensei, 〜屋さん):
+   đổi thành từ gọi người nghe trong cặp "address" của bóng, kèm tên nếu có
+   (相川さん, cặp "em - anh" -> "anh Aikawa"; 葬儀屋さん, cặp "tôi - anh" -> "anh").
 
 ĐẦU RA BẮT BUỘC: JSON hợp lệ, dạng danh sách:
 [

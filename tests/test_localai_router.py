@@ -82,6 +82,14 @@ def test_both_fail_is_error(tmp_path):
     assert rt.stats.failed == 1
 
 
+def test_failed_fallback_keeps_the_local_answer(tmp_path):
+    local, ext = FakeBackend(BAD), FakeBackend(error=("http_403", "key limit"))
+    rt = LocalFirstRouter(local, ext, make_cfg(tmp_path))
+    dec = rt.handle(MSGS)
+    assert dec.route == "local" and dec.content == BAD
+    assert any("http_403" in r for r in dec.reasons)
+
+
 def test_log_jsonl_written(tmp_path):
     cfg = make_cfg(tmp_path)
     rt = LocalFirstRouter(FakeBackend(GOOD), None, cfg)

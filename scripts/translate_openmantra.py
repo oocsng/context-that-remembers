@@ -59,9 +59,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     books = args.books.split(",")
-    # One local model answers one page at a time, so parallel series would only queue up there.
     out = translate(books, build_translator(args.mode), args.address_mode, args.speakers,
-                    ROOT / "results" / "openmantra_chapters", workers=1 if args.mode == "local" else len(books))
+                    ROOT / "results" / "openmantra_chapters", workers=len(books))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{len(out)} lines -> {args.out}  (mode={args.mode}, address_mode={args.address_mode}, speakers={args.speakers})")
