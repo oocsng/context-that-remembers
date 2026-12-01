@@ -48,7 +48,7 @@ def main() -> None:
     ap.add_argument("--address-mode", choices=["ledger", "none"], default="ledger")
     ap.add_argument("--speakers", choices=["gold", "none"], default="gold",
                     help="gold = feed annotated speaker/listener (oracle); none = no speaker information")
-    ap.add_argument("--books", default="tojime_no_siora,tencho_isoro", help="comma-separated series")
+    ap.add_argument("--books", default="tojime_no_siora,balloon_dream,tencho_isoro,boureisougi,rasetugari", help="comma-separated series")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     out = translate(args.books.split(","), build_translator(args.mode), args.address_mode, args.speakers,

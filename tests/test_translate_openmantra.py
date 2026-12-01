@@ -34,7 +34,7 @@ def test_no_speakers_means_no_pairs(tmp_path):
 
 def test_character_tables_cover_the_speakers():
     pages = json.loads(tom.GOLD.read_text(encoding="utf-8"))
-    for book in ("tojime_no_siora", "tencho_isoro"):
+    for book in ("tojime_no_siora", "balloon_dream", "tencho_isoro", "boureisougi", "rasetugari"):
         chapter = tom.to_chapter(pages, book, "gold")
         ids = {e["id"] for e in chapter["entities"]}
         assert chapter["relations"]

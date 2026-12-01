@@ -192,6 +192,8 @@ def test_retranslate_all_runs_every_page(session):
 def test_detection_only_series_never_builds_the_model(registry, tmp_path):
     def never(mode):
         raise AssertionError("model built")
+    # every bundled series has speakers now, so fake one without
+    registry = {**registry, "balloon_dream": replace(registry["balloon_dream"], translatable=False)}
     session = Session(registry, build_translator=never, cache_dir=tmp_path / "c", backup_dir=tmp_path / "b")
     seq = seq_of(session, "balloon_dream")
     session.start_translate("balloon_dream", seq[1])

@@ -20,7 +20,7 @@ def test_series_and_status(client):
     assert {"id", "title", "group", "pages", "translatable", "speakers"} <= series[0].keys()
     by_id = {s["id"]: s for s in series}
     assert by_id[TOJ]["speakers"] == ["Bill", "Don", "Lene", "Siora"]
-    assert by_id["balloon_dream"]["speakers"] == []
+    assert by_id["balloon_dream"]["speakers"]  # labelled; names may change when checked
     assert client.get("/api/status").json()["settings"]["theta"] == 0.7
     assert client.get("/api/job").json() is None
 

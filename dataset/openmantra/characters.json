@@ -1,5 +1,5 @@
 {
-  "_about": "Character tables (Step 3) for the two OpenMantra test series. Drafted by an AI from the English text and the page art, the way a translator sets up a series before starting; the pronoun pairs were NOT copied from address_gold. Entity ids are the speaker spellings used in address_gold. Each relation is one speaker -> addressee pair with a fixed Vietnamese pair. People with too little evidence (the clerk, passers-by) get no relation on purpose: no relation means no forced pair. To be checked by the person who labelled the series (Khoa: tojime_no_siora, Huy: tencho_isoro).",
+  "_about": "Character tables (Step 3) for the five OpenMantra test series. Drafted by an AI from the English text and the page art, the way a translator sets up a series before starting; the pronoun pairs were NOT copied from address_gold. Entity ids are the speaker spellings used in address_gold. Each relation is one speaker -> addressee pair with a fixed Vietnamese pair. People with too little evidence (the clerk, passers-by) get no relation on purpose: no relation means no forced pair. To be checked by the person who labelled the series (Khoa: tojime_no_siora, Huy: tencho_isoro, Nghia: balloon_dream, boureisougi, rasetugari). All five tables have been checked and approved: Khoa (tojime_no_siora), Huy (tencho_isoro), Nghia (balloon_dream, boureisougi, rasetugari).",
   "tojime_no_siora": {
     "entities": [
       {"id": "Siora", "name_ja": "シオラ", "name_vi": "Siora", "gender": "F", "age_group": "thiếu niên",
@@ -20,13 +20,13 @@
        "politeness": "người lớn, quan tâm, nói thẳng", "time": "present", "ja_terms": [], "note": null},
       {"speaker": "Siora", "addressee": "Bill", "self": "tôi", "target": "anh", "third_person_ref": "Bill",
        "politeness": "lịch sự, giữ khoảng cách, không sợ", "time": "present", "ja_terms": [], "note": "kẻ thù, nhưng Siora nói lịch sự với mọi người"},
-      {"speaker": "Siora", "addressee": "Don", "self": "tôi", "target": "anh", "third_person_ref": "Don",
-       "politeness": "lịch sự, lạnh lùng", "time": "present", "ja_terms": [], "note": "kẻ thù"},
+      {"speaker": "Siora", "addressee": "Don", "self": "tôi", "target": "ông", "third_person_ref": "Don",
+       "politeness": "lịch sự, lạnh lùng", "time": "present", "ja_terms": [], "note": "kẻ thù; Don là trùm nên gọi ông (đổi từ anh sau lần kiểm tra của Khoa; Nghia đã kiểm tra thay đổi này)"},
       {"speaker": "Siora", "addressee": "mafia", "self": "tôi", "target": "các người", "third_person_ref": "bọn chúng",
        "politeness": "lạnh lùng, đối đầu", "time": "present", "ja_terms": [], "note": "nói với cả đám"},
       {"speaker": "Lene", "addressee": "Bill", "self": "tôi", "target": "anh", "third_person_ref": "Bill",
        "politeness": "đối đầu, gắt", "time": "present", "ja_terms": [], "note": "bị Bill đòi nợ của cha"},
-      {"speaker": "Lene", "addressee": "Don", "self": "tôi", "target": "anh", "third_person_ref": "Don",
+      {"speaker": "Lene", "addressee": "Don", "self": "tôi", "target": "ông", "third_person_ref": "Don",
        "politeness": "đối đầu, căm ghét", "time": "present", "ja_terms": [], "note": null},
       {"speaker": "Bill", "addressee": "Siora", "self": "tao", "target": "mày", "third_person_ref": "con nhóc",
        "politeness": "hung hăng, đe dọa", "time": "present", "ja_terms": [], "note": null},
@@ -63,6 +63,71 @@
        "politeness": "trẻ nhỏ nói với khách lớn tuổi, lễ phép", "time": "present", "ja_terms": [], "note": null},
       {"speaker": "old lady", "addressee": "Mel", "self": "bà", "target": "cháu", "third_person_ref": "thằng bé",
        "politeness": "người già nói với trẻ nhỏ, thân thiện", "time": "present", "ja_terms": [], "note": null}
+    ]
+  },
+  "balloon_dream": {
+    "entities": [
+      {"id": "Teacher", "name_ja": null, "name_vi": "cô giáo", "gender": "F", "age_group": "người lớn", "voice": "nữ giáo viên chủ nhiệm, cố vấn câu lạc bộ thiên văn; nói kiểu bề trên, cộc, hay gán việc cho học sinh", "provisional": false, "self_ref_ja": "先生"},
+      {"id": "Jin", "name_ja": "仁", "name_vi": "Jin", "gender": "M", "age_group": "thiếu niên", "voice": "nam sinh cuối cấp (họ Aikawa), thực dụng, cộc cằn, hay càu nhàu, mềm lòng dần; trong hồi tưởng là cậu bé con", "provisional": false, "self_ref_ja": "俺"},
+      {"id": "Mizuki", "name_ja": "みずき", "name_vi": "Mizuki", "gender": "F", "age_group": "thiếu niên", "voice": "nữ sinh (họ Sonoyama), chủ nhiệm câu lạc bộ thiên văn, hồn nhiên, mơ mộng, nói kính ngữ lễ phép", "provisional": false, "self_ref_ja": "私"},
+      {"id": "Jin's father", "name_ja": null, "name_vi": "bố của Jin", "gender": "M", "age_group": "người lớn", "voice": "người cha hiền, trưởng nhóm phát triển tên lửa Asagao; chỉ xuất hiện trong hồi tưởng", "provisional": false, "self_ref_ja": "お父さん"}
+    ],
+    "relations": [
+      {"speaker": "Teacher", "addressee": "Jin", "self": "cô", "target": "em", "third_person_ref": "Aikawa", "politeness": "giáo viên nói với học sinh, bề trên, trêu chọc, ép buộc", "time": "present", "ja_terms": ["お前", "相川", "先生"], "note": "cô tự xưng 先生"},
+      {"speaker": "Jin", "addressee": "Teacher", "self": "em", "target": "cô", "third_person_ref": "cô giáo", "politeness": "học sinh với giáo viên, lúc đầu giữ phép, sau cáu và vặc lại", "time": "present", "ja_terms": ["俺"], "note": "gọi qua điện thoại cũng giữ em/cô dù lời lẽ gắt"},
+      {"speaker": "Jin", "addressee": "Mizuki", "self": "tôi", "target": "cậu", "third_person_ref": "Sonoyama", "politeness": "bạn cùng trường, thẳng thừng, cộc, hay mắng nhưng quan tâm", "time": "present", "ja_terms": ["お前", "園山", "俺"], "note": "Jin gọi お前; khi mắng gay gắt có thể dùng 'cô' ('風船女')"},
+      {"speaker": "Mizuki", "addressee": "Jin", "self": "tớ", "target": "cậu", "third_person_ref": "cậu Aikawa", "politeness": "lễ phép, kính ngữ, biết ơn", "time": "present", "ja_terms": ["相川さん", "私"], "note": "không gọi 先輩 nên coi như cùng lứa; nói kính ngữ vì tính cách"},
+      {"speaker": "Jin's father", "addressee": "Jin", "self": "bố", "target": "con", "third_person_ref": "Jin", "politeness": "cha nói với con nhỏ, trìu mến", "time": "flashback", "ja_terms": ["仁", "お父さん"], "note": null},
+      {"speaker": "Jin", "addressee": "Jin's father", "self": "con", "target": "bố", "third_person_ref": "bố", "politeness": "con nhỏ nói với cha, thân mật", "time": "flashback", "ja_terms": ["お父さん"], "note": null}
+    ]
+  },
+  "boureisougi": {
+    "entities": [
+      {"id": "Narrator", "name_ja": null, "name_vi": "người dẫn truyện", "gender": null, "age_group": null, "voice": "lời dẫn trong khung chữ, giọng trầm suy ngẫm về cái chết và nghề tang lễ (giống độc thoại của Kururu)", "provisional": false},
+      {"id": "Old man", "name_ja": null, "name_vi": "ông lão", "gender": "M", "age_group": "người già", "voice": "hồn ma ông lão hói tại đám tang của chính mình, vui vẻ, khoe khoang, giọng ông già (ワシ, 〜ですなぁ, 〜ますぞ)", "provisional": false, "self_ref_ja": "ワシ"},
+      {"id": "Kururu", "name_ja": "烏丸枢", "name_vi": "Kururu", "gender": "M", "age_group": "người lớn", "voice": "giám đốc nhà tang lễ Karasuma, 25 tuổi, nhìn thấy ma; nói lịch sự kính ngữ với khách, điềm tĩnh, hơi trêu chọc", "provisional": false, "self_ref_ja": "私"},
+      {"id": "Suzume", "name_ja": "桜野すずめ", "name_vi": "Suzume", "gender": "F", "age_group": "người lớn", "voice": "19 tuổi, em gái Tsubame, học trường nghề trang điểm, làm thêm ở quán mì; lễ phép với Kururu, nũng nịu với chị", "provisional": false, "self_ref_ja": "私"},
+      {"id": "Tsubame", "name_ja": "桜野ツバメ", "name_vi": "Tsubame", "gender": "F", "age_group": "người lớn", "voice": "hồn ma nữ diễn viên nổi tiếng mất năm 25 tuổi, chị gái nuôi Suzume; kiêu kỳ, gắt gỏng, nói trống không", "provisional": false, "self_ref_ja": "アタシ"},
+      {"id": "TV host", "name_ja": null, "name_vi": "người dẫn chương trình", "gender": null, "age_group": "người lớn", "voice": "dẫn chương trình truyền hình về cái chết của Tsubame, giọng lịch sự trang trọng", "provisional": false},
+      {"id": "TV panelists", "name_ja": null, "name_vi": "các khách mời", "gender": null, "age_group": null, "voice": "nhóm khách mời trong chương trình truyền hình; chỉ là người nghe", "provisional": false},
+      {"id": "TV commentator (older man)", "name_ja": null, "name_vi": "bình luận viên lớn tuổi", "gender": "M", "age_group": "người lớn", "voice": "khách mời nam lớn tuổi trên TV, buôn chuyện tin đồn", "provisional": false},
+      {"id": "TV panelist", "name_ja": null, "name_vi": "khách mời", "gender": null, "age_group": null, "voice": "khách mời trên TV hỏi lại, nói ít", "provisional": false},
+      {"id": "Customer", "name_ja": null, "name_vi": "khách quán", "gender": null, "age_group": null, "voice": "khách trong quán mì, chỉ xuất hiện thoáng qua", "provisional": false},
+      {"id": "Shop owner", "name_ja": null, "name_vi": "chủ quán", "gender": null, "age_group": "người lớn", "voice": "chủ quán mì nơi Suzume làm thêm, gọi Suzume thân mật (すずめちゃん)", "provisional": false}
+    ],
+    "relations": [
+      {"speaker": "Old man", "addressee": "Kururu", "self": "ông", "target": "cậu", "third_person_ref": "cậu nhân viên tang lễ", "politeness": "ông già nói với người trẻ, thân thiện, khoe khoang", "time": "present", "ja_terms": [], "note": "hồn ma ở đám tang của chính mình; Kururu là người duy nhất thấy ông"},
+      {"speaker": "Kururu", "addressee": "Suzume", "self": "tôi", "target": "cô", "third_person_ref": "cô Suzume", "politeness": "lịch sự, trang trọng như với khách hàng", "time": "present", "ja_terms": ["すずめさん", "貴女"], "note": "Kururu lớn hơn 6 tuổi nhưng luôn dùng kính ngữ với thân chủ"},
+      {"speaker": "Suzume", "addressee": "Kururu", "self": "em", "target": "anh", "third_person_ref": "anh Kururu", "politeness": "nhỏ tuổi hơn, lễ phép, dần thân thiết", "time": "present", "ja_terms": ["烏丸さん", "葬儀屋さん", "枢さん"], "note": "lúc kể chuyện quá khứ chuyển sang giọng thân mật hơn"},
+      {"speaker": "Tsubame", "addressee": "Kururu", "self": "tôi", "target": "anh", "third_person_ref": "tay làm tang lễ", "politeness": "bằng tuổi, kiêu kỳ, gắt gỏng, cuối cùng ngượng ngùng cảm ơn", "time": "present", "ja_terms": ["葬儀屋さん", "アンタ"], "note": "アンタ thô nhưng không đến mức mày-tao"},
+      {"speaker": "Kururu", "addressee": "Tsubame", "self": "tôi", "target": "cô", "third_person_ref": "cô Tsubame", "politeness": "lịch sự, điềm tĩnh, hơi trêu chọc", "time": "present", "ja_terms": ["ツバメさん", "貴女"], "note": null},
+      {"speaker": "Tsubame", "addressee": "Suzume", "self": "chị", "target": "em", "third_person_ref": "con bé", "politeness": "chị gái nuôi em thay cha mẹ, trêu chọc, nghiêm khắc mà thương", "time": "flashback", "ja_terms": ["すずめ", "アンタ"], "note": "phần lớn là hồi tưởng; vài câu được Kururu truyền lại ở hiện tại"},
+      {"speaker": "Suzume", "addressee": "Tsubame", "self": "em", "target": "chị", "third_person_ref": "chị em", "politeness": "em gái nói với chị, nũng nịu, có lúc giận dỗi", "time": "flashback", "ja_terms": ["お姉ちゃん"], "note": null}
+    ]
+  },
+  "rasetugari": {
+    "entities": [
+      {"id": "Hiroya", "name_ja": "在藤宏也", "name_vi": "Arifuji Hiroya", "gender": "M", "age_group": "người lớn", "voice": "thanh niên, thợ săn quỷ (羅刹狩り討伐士) dòng dõi đại âm dương sư; cả nhà bị quỷ ăn thịt 10 năm trước khi còn nhỏ; nói cộc, cổ phong, lạnh lùng, đầy hận thù", "provisional": false, "self_ref_ja": "俺"},
+      {"id": "Giant demon", "name_ja": null, "name_vi": "con quỷ khổng lồ", "gender": null, "age_group": null, "voice": "ác quỷ khổng lồ bị Hiroya thiêu ở đầu truyện; không nói, chỉ là đối tượng bị nói tới", "provisional": false},
+      {"id": "Demon hunter A", "name_ja": null, "name_vi": "thợ săn quỷ A", "gender": "M", "age_group": "người lớn", "voice": "lính thợ săn quỷ mặc quân phục, đứng xem hiện trường; nói chuyện bàn tán, suồng sã", "provisional": false},
+      {"id": "Demon hunter B", "name_ja": null, "name_vi": "thợ săn quỷ B", "gender": "M", "age_group": "người lớn", "voice": "lính thợ săn quỷ, đồng đội của A và C; người nghe bàn tán về Hiroya", "provisional": false},
+      {"id": "Demon hunter C", "name_ja": null, "name_vi": "thợ săn quỷ C", "gender": "M", "age_group": "người lớn", "voice": "lính thợ săn quỷ lớn tuổi hơn, giọng từng trải (巣食っとる), nhắc đồng đội giữ mồm", "provisional": false},
+      {"id": "Kakyomaru", "name_ja": "華鏡丸", "name_vi": "Kakyomaru", "gender": "M", "age_group": "người lớn", "voice": "ác quỷ trăm tuổi đã ăn cả nhà Hiroya; giọng ngạo mạn, khoái trá, khinh miệt, thích nếm hận thù", "provisional": false, "self_ref_ja": "俺"},
+      {"id": "Kureha", "name_ja": "呉葉", "name_vi": "Kureha", "gender": "F", "age_group": "người già", "voice": "thức thần (式神) phục vụ nhà Arifuji từ thời Heian, khoảng 1000 tuổi nhưng mang dáng cô gái trẻ tai cáo; giọng cổ phong, nghiêm khắc mắng mỏ mà thương Hiroya như bậc trưởng bối", "provisional": false, "self_ref_ja": "私"},
+      {"id": "Messenger shikigami", "name_ja": null, "name_vi": "thức thần đưa tin", "gender": null, "age_group": null, "voice": "thức thần truyền lệnh, giọng máy móc kiểu điện báo (伝令!); chỉ báo tin", "provisional": false},
+      {"id": "Elite demon hunter", "name_ja": null, "name_vi": "thợ săn quỷ tinh nhuệ", "gender": "M", "age_group": "người lớn", "voice": "thợ săn quỷ tinh nhuệ còn sót lại sau khi đội 12 người bị Kakyomaru giết sạch; hoảng loạn, chửi thề", "provisional": false},
+      {"id": "Child", "name_ja": null, "name_vi": "đứa bé", "gender": null, "age_group": "trẻ em", "voice": "đứa trẻ mặc kimono sống sót giữa đống xác, bị Kakyomaru dọa; chỉ khóc xin cứu", "provisional": false},
+      {"id": "Hiroya's parents", "name_ja": null, "name_vi": "cha mẹ Hiroya", "gender": null, "age_group": "người lớn", "voice": "cha mẹ (và em gái Kazune) đã chết của Hiroya, hiện ra trong ảo ảnh lời nguyền đeo mặt nạ quỷ; không nói", "provisional": false}
+    ],
+    "relations": [
+      {"speaker": "Hiroya", "addressee": "Kureha", "self": "ta", "target": "ngươi", "third_person_ref": "Kureha", "politeness": "chủ nhân nói với thức thần, cổ phong, cộc nhưng biết ơn", "time": "present", "ja_terms": ["呉葉", "お前"], "note": "Hiroya là chủ (主), Kureha lớn tuổi hơn rất nhiều; giữ cổ phong ta/ngươi"},
+      {"speaker": "Kureha", "addressee": "Hiroya", "self": "ta", "target": "ngươi", "third_person_ref": "Hiroya", "politeness": "trưởng bối nghiêm khắc, mắng mỏ mà thương, hết lòng che chở", "time": "present", "ja_terms": ["宏也", "お前", "小童"], "note": "thức thần ngàn tuổi; vẫn gọi chủ là 主 nhưng đối xử như bậc trên (たわけ, 尻に敷く)"},
+      {"speaker": "Hiroya", "addressee": "Kakyomaru", "self": "ta", "target": "ngươi", "third_person_ref": "Kakyomaru", "politeness": "thù địch, căm hận, khinh miệt", "time": "present", "ja_terms": ["貴様", "お前", "華鏡丸"], "note": "kẻ thù giết cả nhà; có vài câu trong hồi tưởng tuổi nhỏ (p6-8: やめろ, 和音を離せ, よくも父上を) vẫn hợp ta/ngươi hoặc kêu khóc không đại từ"},
+      {"speaker": "Kakyomaru", "addressee": "Hiroya", "self": "ta", "target": "ngươi", "third_person_ref": "thằng nhãi Arifuji", "politeness": "ngạo mạn, khoái trá, khinh thường như con mồi", "time": "present", "ja_terms": ["在藤", "お前", "小童"], "note": "gọi Hiroya bằng họ 在藤"},
+      {"speaker": "Kureha", "addressee": "Kakyomaru", "self": "ta", "target": "ngươi", "third_person_ref": "Kakyomaru", "politeness": "đối đầu, coi thường kẻ ít tuổi hơn", "time": "present", "ja_terms": ["華鏡丸", "お前"], "note": "Kureha ngàn tuổi chê Kakyomaru mới trăm tuổi"},
+      {"speaker": "Kakyomaru", "addressee": "Kureha", "self": "ta", "target": "ngươi", "third_person_ref": "con thức thần", "politeness": "khinh miệt, giận dữ", "time": "present", "ja_terms": ["式神風情", "式神如き"], "note": null},
+      {"speaker": "Kakyomaru", "addressee": "Child", "self": "ta", "target": "ngươi", "third_person_ref": "đứa nhóc", "politeness": "dọa dẫm, tàn ác, khinh thường", "time": "present", "ja_terms": ["お前", "喰い残し"], "note": "quỷ nói với đứa trẻ sống sót; không phải Hiroya hồi nhỏ"},
+      {"speaker": "Hiroya", "addressee": "Hiroya's parents", "self": "con", "target": "cha mẹ", "third_person_ref": "cha mẹ", "politeness": "con nói với cha mẹ, lễ phép, ngây thơ", "time": "flashback", "ja_terms": ["父上", "母上"], "note": "Hiroya lúc nhỏ trong ảo ảnh do lời nguyền gợi lại; dùng kính ngữ (のです, お顔)"}
     ]
   }
 }

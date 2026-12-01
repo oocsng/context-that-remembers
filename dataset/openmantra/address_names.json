@@ -8,5 +8,26 @@
   },
   "tencho_isoro": {
     "メル": ["Mel", "Meru"]
+  },
+  "balloon_dream": {
+    "相川仁": ["Jin Aikawa", "Jin", "Aikawa"],
+    "園山みずき": ["Mizuki Sonoyama", "Mizuki", "Sonoyama"]
+  },
+  "boureisougi": {
+    "枢": ["Kururu"],
+    "烏丸": ["Karasuma"],
+    "桜野　すずめ": ["Suzume Sakurano"],
+    "すずめ": ["Suzume"],
+    "桜野ツバメ": ["Tsubame Sakurano"],
+    "ツバメ": ["Tsubame"],
+    "烏丸枢": ["Kururu Karasuma"]
+  },
+  "rasetugari": {
+    "在藤宏也": ["Hiroya Arifuji", "Hiroya", "Arifuji"],
+    "宏也": ["Hiroya"],
+    "在藤": ["Arifuji"],
+    "呉葉": ["Kureha"],
+    "華鏡丸": ["Kakyomaru"],
+    "和音": ["Kazune"]
   }
 }
