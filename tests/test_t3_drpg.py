@@ -97,3 +97,16 @@ def test_observed_terms_and_ledger_views_are_isolated():
     assert g.get_edge("new", "nana") is e
     g.pop_snapshot("p5")
     assert g.get_edge("new", "nana") is None
+
+
+def test_a_table_row_from_the_other_time_is_the_fallback_but_never_enters_the_ledger():
+    from src.tiers.address_cues import extract_cues
+    from src.tiers.address_mapper import decide_address
+    g = DRPG()
+    g.seed_edge({"speaker": "tsubame", "addressee": "suzume", "self": "chị", "target": "em", "time": "flashback"})
+    g.seed_edge({"speaker": "a", "addressee": "b", "self": "tôi", "target": "bạn", "time": "present"})
+    assert g.get_edge("tsubame", "suzume") is None              # the gate and Algorithm 1 see what they saw before
+    d = decide_address(g, "p1", "b1", "tsubame", "suzume", extract_cues("分かっているでしょう?"), "present", 0.9)
+    assert (d.pair, d.source, d.confidence) == (("chị", "em"), "ledger", 0.75)  # not keigo's "tôi - chị"
+    assert g.get_edge("tsubame", "suzume") is None
+    assert g.table_fallback("x", "y") is None

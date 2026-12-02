@@ -47,7 +47,7 @@ class CaptureTranslator:
         target_items, results = [], []
         bubbles = {b.bubble_id: b for b in page.bubbles}
         assign = {a.bubble_id: a for a in assignments}
-        for bid in order:
+        for i, bid in enumerate(order):
             b = bubbles[bid]
             a = assign.get(bid)
             edge = (drpg.get_edge(a.speaker if a else None, a.addressee if a else None)
@@ -61,7 +61,7 @@ class CaptureTranslator:
                 pair = decision.pair_text() if decision and decision.pair else None
             vi = (b.text_vi_gold or "").strip()
             target_items.append({
-                "bubble_id": bid, "translation_vi": vi,
+                "bubble_id": str(i + 1), "translation_vi": vi,  # the short id the prompt gives
                 "chosen_pronouns": pair, "confidence_score": 1.0, "notes": ""})
             results.append(TranslationResult(
                 bubble_id=bid, vi_c1=vi, vi_c0=vi, chosen_pronouns=pair,

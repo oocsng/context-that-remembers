@@ -142,6 +142,16 @@ class DRPG:
         elif key not in self.edges:
             self.edges[key] = self._seed_relation(rel)
 
+    def table_fallback(self, speaker: str, addressee: str) -> RelationEdge | None:
+        """The table's row for this pair from the other time (sisters, father and son: who the two are to each
+        other holds in both); never stored, so the timeline gate and Algorithm 1 see the same ledger."""
+        for rel in self.seed_relations:
+            if (rel["speaker"], rel["addressee"]) == (speaker, addressee) and rel.get("self") and rel.get("target"):
+                edge = self._seed_relation(rel)
+                edge.source, edge.confidence = "seed-other-time", 0.75  # below a row for this time, above θ
+                return edge
+        return None
+
     def update_edge(self, speaker: str, addressee: str, page_id: str, bubble_id: str,
                     flashback_active: bool, confidence: float = 1.0,
                     ja_terms: list[str] | None = None) -> RelationEdge:

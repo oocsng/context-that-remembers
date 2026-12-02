@@ -86,7 +86,8 @@ def check_content(content: str, cfg: LocalAIConfig,
             continue
         if ja_char_count(vi) > 0:
             reasons.append(f"{bid}: còn sót chữ Nhật trong bản dịch")
-        if not (_VI_RE.search(vi) or re.search(r"[a-zA-Z]", vi)):
+        # "..." or "?!" answering a line with no Japanese letters is right, not a failure
+        if not (_VI_RE.search(vi) or re.search(r"[a-zA-Z]", vi)) and ja_char_count(src_by_id.get(bid, "x")):
             reasons.append(f"{bid}: không phải văn bản tiếng Việt")
         ratio = len(vi) / max(1, len(src_by_id.get(bid, "")))
         if src_by_id.get(bid) and not (cfg.min_len_ratio <= ratio <= cfg.max_len_ratio):

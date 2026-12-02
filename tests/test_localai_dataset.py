@@ -56,17 +56,19 @@ def test_format_matches_api_contract(built):
 def test_target_is_gold(built):
     out, _ = built
     ann = json.loads(ANN.read_text(encoding="utf-8"))
-    gold = {(p["page_id"], b["bubble_id"]): b["vi_gold"]
-            for p in ann["pages"] for b in p["bubbles"]}
     seen_gold = False
     for sample in _read(out / "train.jsonl"):
         user = sample["messages"][1]["content"]
         payload = json.loads(user[user.find("{"):])
         if payload["page_id"].startswith("aug_"):
             continue
+        real = {d["bubble_id"]: d["text_ja"] for d in payload["dialogues"]}  # the prompt numbers the bubbles
+        by_text = {}  # the same Japanese line can appear twice on a page
+        for p in ann["pages"]:
+            for b in p["bubbles"]:
+                by_text.setdefault((p["page_id"], b["ja"]), set()).add(b["vi_gold"])
         for item in json.loads(sample["messages"][2]["content"]):
-            assert item["translation_vi"] == gold[(payload["page_id"],
-                                                   item["bubble_id"])]
+            assert item["translation_vi"] in by_text[(payload["page_id"], real[item["bubble_id"]])]
             seen_gold = True
     assert seen_gold
 

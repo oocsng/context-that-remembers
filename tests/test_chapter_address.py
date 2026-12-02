@@ -178,7 +178,7 @@ def test_malformed_model_json_is_asked_again(monkeypatch):
     calls = []
 
     def fake_post(*a, **k):
-        calls.append(1)
+        calls.append(round(k["json"]["temperature"], 2))
         body = {"choices": [{"message": {"content": next(replies)}}]}
         return SimpleNamespace(raise_for_status=lambda: None, json=lambda: body)
 
@@ -186,7 +186,7 @@ def test_malformed_model_json_is_asked_again(monkeypatch):
     monkeypatch.setattr(translate_api, "build_request_messages", lambda *a, **k: [])
     tr = translate_api.ApiTranslator(base="http://x", key="k")
     out = tr.translate_page(None, ["a"], [], None, None)
-    assert len(calls) == 2 and out[0].vi_c1 == "xin chào"
+    assert calls == [0.3, 0.6] and out[0].vi_c1 == "xin chào"  # a retry at the same temperature loops the same way
 
 
 def test_raw_newline_inside_model_string_is_accepted(monkeypatch):
@@ -352,3 +352,109 @@ def test_post_retries_dropped_connection_and_5xx_but_not_4xx(monkeypatch):
         raise AssertionError("400 must raise")
     except requests.HTTPError:
         assert len(calls) == 1
+
+
+def test_line_problem_flags_terms_outside_the_pair_and_leftover_japanese():
+    from src.mt.translate_api import line_problem
+    assert line_problem("Cô biết gì đâu.", "知るもんかっ", ("tao", "mày"))   # "cô" is not in tao - mày
+    assert not line_problem("Mày biết gì đâu.", "知るもんかっ", ("tao", "mày"))
+    assert not line_problem("Anh ấy đi rồi, mày biết không?", "", ("tao", "mày"))  # third person does not count
+    assert not line_problem("Đi thôi.", "行こう", ("tao", "mày"))                # no address word: fine
+    assert line_problem("Hoa Kính丸!!", "華鏡丸!!", ())                          # Japanese left in, even without a pair
+    assert line_problem("", "待って", ()) and not line_problem("", "...", ())
+    assert line_problem("Không sao đâu, Lene-san", "レーネさん", ("em", "chị")).startswith("giữ hậu tố")
+    assert not line_problem("Không sao đâu, Lene-san", "レーネさん", ())  # no pair (no ledger): nothing to ask for
+    assert line_problem("Không phải bi kịch bằng cha đâu", "あなたの父親ほど悲劇ではない", ("em", "chị")).startswith("bỏ mất")
+    assert not line_problem("Không phải bi kịch bằng cha chị đâu", "あなたの父親ほど悲劇ではない", ("em", "chị"))
+    assert line_problem("Cũng có thể làm được chứ?", "私もなれる!?", ("em", "chị")).startswith("bỏ mất người nói")
+    assert not line_problem("Em cũng làm được chứ?", "私もなれる!?", ("em", "chị"))
+    assert not line_problem("Trò lừa đảo như thế", "そのような惑わしに", ("ta", "ngươi"))  # わし inside a word
+    assert not line_problem("Tôi không muốn em gái ghét", "妹には引かれたくない", ("tôi", "anh"))  # "em gái" is a noun
+    assert line_problem("Aikawa.", "相川さん", ("em", "anh")).startswith("bỏ mất người nghe")   # a bare call
+    assert not line_problem("'Sinh nhật mẹ thì đi ăn' mà", "「私の誕生日だから食べに行こう」ってって", ("con", "bố"))  # quoted
+    assert line_problem("Không đứng cạnh đâu", "「私は側になんていてやらない」", ("chị", "em"))  # all quote: the speaker's
+    assert not line_problem("Anh Aikawa!", "相川さん!", ("em", "anh"))
+    assert not line_problem("Không sao đâu, chị Lene", "レーネさん", ("em", "chị"))
+    assert line_problem("The taste of what you wasted", "お前が無駄にしたものの味", ())   # English, not Vietnamese
+    assert not line_problem("OK", "オーケー", ())
+
+
+def test_repair_asks_again_only_for_broken_lines_and_keeps_a_fix_only_if_it_passes(monkeypatch):
+    import json as js
+    from types import SimpleNamespace as NS
+    from src.mt.translate_api import ApiTranslator
+    page = NS(page_id="p", bubbles=[NS(bubble_id="a", text_ja="知るもんかっ"), NS(bubble_id="b", text_ja="行こう"),
+                                    NS(bubble_id="c", text_ja="馬鹿か")])
+    pair = NS(pair=("tao", "mày"), needs_review=False, source="ledger")
+    decisions = {"a": pair, "b": pair, "c": pair}
+    replies = iter(['[{"bubble_id": "1", "translation_vi": "Cô biết gì đâu."}, {"bubble_id": "2", "translation_vi": "Đi thôi."},'
+                    ' {"bubble_id": "3", "translation_vi": "Cô ngu à."}]',
+                    '[{"bubble_id": "1", "translation_vi": "Mày biết gì đâu."}, {"bubble_id": "3", "translation_vi": "Ngu à."}]',
+                    '[{"bubble_id": "3", "translation_vi": "Mày ngu à."}]'])
+    sent = []
+
+    class Resp:
+        def __init__(self):
+            self.content = next(replies)
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": self.content}}]}
+
+    monkeypatch.setattr("src.mt.translate_api.requests.post", lambda url, json=None, **kw: sent.append(json) or Resp())
+    monkeypatch.setattr("src.mt.translate_api.build_request_messages", lambda *a, **k: [
+        {"role": "system", "content": "s"},
+        {"role": "user", "content": "Dịch các câu sau (JSON đầu vào):\n" + js.dumps({"page_id": "p", "dialogues": [
+            {"bubble_id": str(i + 1), "text_ja": b.text_ja} for i, b in enumerate(page.bubbles)]}, ensure_ascii=False)}])
+    out = ApiTranslator(base="http://x", key="k", model="m").translate_page(page, ["a", "b", "c"], [], None, None,
+                                                                            decisions=decisions)
+    asked = js.loads(sent[1]["messages"][1]["content"].split("\n", 1)[1])["dialogues"]
+    assert [d["bubble_id"] for d in asked] == ["1", "3"] and asked[0]["previous_translation"] == "Cô biết gì đâu."
+    # "Ngu à." drops the pronoun, so the old line stays for a second ask, which only carries what is still broken
+    assert [d["bubble_id"] for d in js.loads(sent[2]["messages"][1]["content"].split("\n", 1)[1])["dialogues"]] == ["3"]
+    assert sent[2]["temperature"] == 0.6 and len(sent) == 3
+    lines = {t.bubble_id: t.vi_c1 for t in out}
+    assert lines == {"a": "Mày biết gì đâu.", "b": "Đi thôi.", "c": "Mày ngu à."}
+
+
+def test_output_cap_is_left_off_when_openrouter_reasoning_counts_against_it(monkeypatch):
+    from types import SimpleNamespace
+    from src.mt import translate_api
+    sent = []
+
+    def fake_post(*a, **k):
+        sent.append(dict(k["json"]))
+        body = {"choices": [{"message": {"content": '[{"bubble_id": "a", "translation_vi": "x"}]'}}]}
+        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: body)
+
+    monkeypatch.setattr(translate_api.requests, "post", fake_post)
+    msgs = [{"role": "user", "content": '{"dialogues": [{"bubble_id": "1"}, {"bubble_id": "2"}]}'}]
+    monkeypatch.setattr(translate_api, "build_request_messages", lambda *a, **k: msgs)
+    for base, reasoning in (("http://127.0.0.1:8001/v1", "off"), ("https://openrouter.ai/api/v1", "off"),
+                            ("https://openrouter.ai/api/v1", "on")):
+        monkeypatch.setenv("MVP_API_REASONING", reasoning)
+        translate_api.ApiTranslator(base=base, key="k").translate_page(None, ["a"], [], None, None)
+    assert [s.get("max_tokens") for s in sent] == [700, 700, None]
+
+
+def test_names_on_the_page_go_to_the_model_with_their_vietnamese_spelling():
+    import json
+    from types import SimpleNamespace
+    from src.mt.translate_api import build_request_messages
+    from src.tiers.t3_drpg import DRPG
+    g = DRPG()
+    g.add_seed({"id": "Kakyomaru", "name_ja": "華鏡丸", "name_vi": "Kakyomaru"})
+    g.add_seed({"id": "Kureha", "name_ja": "呉葉", "name_vi": "Kureha"})
+    page = SimpleNamespace(page_id="p1", bubbles=[SimpleNamespace(bubble_id="b1", text_ja="華鏡丸!!")])
+    msgs = build_request_messages(page, [], [], g, SimpleNamespace(render_prompt_block=lambda: ""))
+    payload = json.loads(msgs[1]["content"].split("\n", 1)[1])
+    assert payload["names"] == {"華鏡丸": "Kakyomaru"}   # only names on this page
+    g.add_seed({"id": "Hiroya", "name_ja": "在藤宏也", "name_vi": "Arifuji Hiroya"})
+    g.add_seed({"id": "Suzume", "name_ja": "桜野すずめ", "name_vi": "Suzume"})
+    g.add_seed({"id": "Tsubame", "name_ja": "桜野ツバメ", "name_vi": "Tsubame"})
+    page.bubbles = [SimpleNamespace(bubble_id="b1", text_ja="宏也! 桜野さん、すずめは?")]
+    payload = json.loads(build_request_messages(page, [], [], g, SimpleNamespace(render_prompt_block=lambda: ""))[1]
+                         ["content"].split("\n", 1)[1])
+    assert payload["names"] == {"宏也": "Arifuji Hiroya", "すずめ": "Suzume"}  # 桜野 is both sisters: left out

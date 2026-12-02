@@ -182,6 +182,7 @@ def test_refreshed_page_samples_with_a_different_temperature(chapter, tmp_path, 
     run_page(chapter, cached)
     cached.refresh = {"OM-tojime_no_siora-002"}
     run_page(chapter, cached)
+    bodies[:] = [b for b in bodies if '"problem"' not in b["messages"][1]["content"]]  # "[]" leaves lines out: repair asks
     assert len(bodies) == 2
     assert bodies[0]["temperature"] == 0.3
     assert 0.5 <= bodies[1]["temperature"] <= 0.9
@@ -272,6 +273,7 @@ def test_a_refreshed_page_gets_a_new_temperature_even_without_a_cache(chapter, m
     run_page(chapter, api)
     api.refresh = {PAGE2}
     run_page(chapter, api)
+    bodies[:] = [b for b in bodies if '"problem"' not in b["messages"][1]["content"]]
     assert bodies[0]["temperature"] == 0.3 and 0.5 <= bodies[1]["temperature"] <= 0.9
 
 
