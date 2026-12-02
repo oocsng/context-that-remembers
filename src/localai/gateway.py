@@ -32,6 +32,7 @@ class ChatRequest(BaseModel):
     model: str
     messages: list[dict[str, Any]]
     temperature: float = 0.3
+    max_tokens: int | None = None
     stream: bool = False
 
 
@@ -62,12 +63,12 @@ def create_app(cfg: LocalAIConfig | None = None,
             if external is None:
                 raise HTTPException(503, "Chưa cấu hình API ngoài (MVP_API_*)")
             t0 = time.perf_counter()
-            content = external.chat(req.messages, req.temperature)
+            content = external.chat(req.messages, req.temperature, max_tokens=req.max_tokens)
             return _openai_response(content, external.model, {
                 "route": "external-forced",
                 "external_ms": round((time.perf_counter() - t0) * 1000, 1)})
 
-        dec = rt.handle(req.messages, req.temperature)
+        dec = rt.handle(req.messages, req.temperature, req.max_tokens)
         if not dec.ok:
             raise HTTPException(
                 503, f"Local lỗi và không có (hoặc lỗi) API ngoài: {'; '.join(dec.reasons)}")

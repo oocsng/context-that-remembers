@@ -21,7 +21,7 @@ class FakeBackend:
         self.calls = 0
         self.response_format = None
 
-    def chat(self, messages, temperature=0.3, model=None, response_format=None):
+    def chat(self, messages, temperature=0.3, model=None, response_format=None, max_tokens=None):
         self.calls += 1
         self.response_format = response_format
         if self.error:

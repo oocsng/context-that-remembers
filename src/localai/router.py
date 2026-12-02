@@ -65,19 +65,20 @@ class LocalFirstRouter:
         self.stats = RouterStats()
 
     # ------------------------------------------------------------------ core
-    def handle(self, messages: list[dict], temperature: float = 0.3) -> RouteDecision:
+    def handle(self, messages: list[dict], temperature: float = 0.3,
+               max_tokens: int | None = None) -> RouteDecision:
         expected, glossary = parse_user_payload(messages)
 
         t0 = time.perf_counter()
         try:
             content = self.local.chat(
                 messages, temperature,
-                response_format=RESPONSE_FORMAT if expected else None)
+                response_format=RESPONSE_FORMAT if expected else None, max_tokens=max_tokens)
         except BackendError as e:
             dec = RouteDecision("external" if self.external else "error",
                                 reasons=[f"local {e.reason}"])
             dec.local_ms = (time.perf_counter() - t0) * 1000
-            return (self._escalate(messages, temperature, dec, expected, glossary)
+            return (self._escalate(messages, temperature, dec, expected, glossary, max_tokens)
                     if self.external else self._fail(dec))
         dec = RouteDecision("local", content=content,
                             model=self.local.model,
@@ -90,17 +91,17 @@ class LocalFirstRouter:
 
         dec.reasons = verdict.reasons
         if self.external:
-            return self._escalate(messages, temperature, dec, expected, glossary)
+            return self._escalate(messages, temperature, dec, expected, glossary, max_tokens)
         # Không có API ngoài: vẫn trả bản local kèm cảnh báo trong log.
         self._record(dec, expected)
         return dec
 
     def _escalate(self, messages: list[dict], temperature: float,
                   dec: RouteDecision, expected: list[dict],
-                  glossary: dict[str, str]) -> RouteDecision:
+                  glossary: dict[str, str], max_tokens: int | None = None) -> RouteDecision:
         t0 = time.perf_counter()
         try:
-            content = self.external.chat(messages, temperature)
+            content = self.external.chat(messages, temperature, max_tokens=max_tokens)
         except BackendError as e:
             dec.reasons.append(f"external {e.reason}")
             if dec.content:  # local answered but failed a quality check: a weak answer beats a failed page

@@ -29,13 +29,16 @@ class OpenAICompatBackend:
         self.timeout_s = timeout_s
 
     def chat(self, messages: list[dict], temperature: float = 0.3,
-             model: str | None = None, response_format: dict | None = None) -> str:
+             model: str | None = None, response_format: dict | None = None,
+             max_tokens: int | None = None) -> str:
         """Gửi messages, trả về chuỗi content của choices[0].message."""
         body = {"model": model or self.model,
                 "temperature": temperature,
                 "messages": messages}
         if response_format is not None:
             body["response_format"] = response_format
+        if max_tokens is not None:
+            body["max_tokens"] = max_tokens
         try:
             resp = requests.post(
                 f"{self.base}/chat/completions",

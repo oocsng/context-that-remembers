@@ -151,6 +151,18 @@ Local model, 2 December 2026 (`qwen/qwen3-vl-4b` in LM Studio through the Local 
 
 With rule 8 the ledger is right on 38 of the 72 lines where the run without it is wrong, and wrong on 2 where it is right (paired sign test p < 0.001); rule 8 itself fixed 13 of those lines and broke 1 (p = 0.002). The ledger adds more on the 4B model (+50 points on the 72 lines) than on Haiku (+18), which already gets many terms right without it. Both passes together took about 100 minutes, 10 series at a time.
 
+Speed and accuracy changes, 2 December 2026 (PR #35, local model, same rows and oracle speakers, ledger runs; `results/om_local_ledger_v10*.json`, `_v11`, `om_8b*_ledger.json`). Shorter replies (bubble ids "1", "2"..., one-line JSON, empty `notes`) and an output cap of 300 + 200 tokens per bubble stop the small model looping for minutes: the same 3 series took 885 s before and 472 s after. Lines that break the page's own rules (a term outside the pair, a dropped "I" or "you" where the Japanese has one, a kept -san, Japanese left in, an empty line) are asked again, at most twice, and a fix is kept only if it passes. The prompt gets each character's Vietnamese name, and a table pair given only for the past now also serves the present when the present has none (the ledger and Algorithm 1 are unchanged: every page gets the same time label as before).
+
+| Metric | Before, 4B | **After, 4B** (3 runs) | After, `qwen/qwen3-vl-8b` (2 runs) |
+|---|---|---|---|
+| Address term, lines that address the listener (72) | 87.5% | **94.0%** | 95.8-98.6% |
+| Self term (715) | 35.2% | **42.6%** | 37.3-38.5% |
+| Names kept (52) | 67.3% | **75.6%** | 82.7-84.6% |
+| Address term, all (673 rows) | 41.0% | 42.3% | 39.8-40.7% |
+| Empty lines | 17 | 7-8 | 8-9 |
+
+Self term beats the old run in each 4B run (p < 0.00001); with vs without the ledger on the new code: 238 rows better, 6 worse. The 8B drops "I" and "you" where Japanese drops them, so it scores lower on the all-row metrics, and is about 2.7 times slower (1,720 s for all 5 series against about 630 s). Every fix came from reading misses on these rows and no held-out set exists, so the gains are optimistic. About 70 self rows are lost because the character table and the labels disagree (Mizuki to Jin "tớ" against tôi/em/mình, Don to Lene "tôi" against "ta"); neither file was changed.
+
 The pipeline takes who speaks to whom as input, so `translate_openmantra.py` feeds the labelled speaker and listener (`--speakers gold`). Report this as an **oracle-speaker** setting: it measures the choice of Vietnamese pair once the speakers are known. The ledger also needs each series' **character table** (who is older, family, teacher/student...), the proposal's fourth input; without one it falls back to the peer pair "tớ - cậu" for almost everyone. `dataset/openmantra/characters.json` holds the tables for all five series: each character's facts plus one Vietnamese pair per speaker-to-listener pair. They were drafted by an AI from the English text and the page art, not copied from `address_gold`, and must be checked by the person who labelled the series (Khoa for tojime, Huy for tencho, Nghia for balloon_dream, boureisougi and rasetugari). The drafter and the checkers have all seen the labels, so report the table as team-written, not independent. `--address-mode none` ignores the table.
 
 Workflow (add `--set address` for the address set):
@@ -373,6 +385,8 @@ bong bóng, sai glossary…). Gateway nói giao thức OpenAI nên MVP không s�
 python3 -m src.localai          # terminal 1: gateway :8001
 python3 -m src.cli --mode local # terminal 2: MVP qua Local AI
 ```
+
+LM Studio: nạp model với context length ít nhất 16384. Các luồng chạy song song chia nhau context, nên `qwen/qwen3-vl-8b` ở mặc định 10240 báo "Context size has been exceeded" ở trang dài và gateway trả 503.
 
 ### Kiểm tra tự động (CI)
 

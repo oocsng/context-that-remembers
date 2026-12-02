@@ -47,6 +47,16 @@ def test_leftover_japanese_fails():
     assert not v.ok and any("sót chữ Nhật" in r for r in v.reasons)
 
 
+def test_punctuation_for_a_punctuation_line_passes():
+    dialogues = [{"bubble_id": "b01", "text_ja": "......"}, {"bubble_id": "b02", "text_ja": "!?"}]
+    content = assistant([{"bubble_id": "b01", "translation_vi": "......", "confidence_score": 0.9},
+                         {"bubble_id": "b02", "translation_vi": "!?", "confidence_score": 0.9}])
+    assert check_content(content, CFG, dialogues).ok
+    content = assistant([{"bubble_id": "b01", "translation_vi": "Mày là ai?", "confidence_score": 0.9},
+                         {"bubble_id": "b02", "translation_vi": "...", "confidence_score": 0.9}])
+    assert not check_content(content, CFG, DIALOGUES).ok  # "..." for ありがとう。 still fails
+
+
 def test_missing_bubble_fails():
     content = assistant([
         {"bubble_id": "b01", "translation_vi": "Mày là ai thế?", "confidence_score": 0.9},
