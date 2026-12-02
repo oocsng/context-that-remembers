@@ -80,7 +80,8 @@ def fill(env: Path, example: Path, ask=input, run=subprocess.run) -> None:
                     else:
                         print(f"\nInstall Ollama from https://ollama.com, then run: ollama pull {x}")
             else:
-                print(f"\nIn LM Studio, load {' and '.join(pull)} and start the server on port {p} before start.bat.")
+                print(f"\nIn LM Studio, load {' and '.join(pull)} with context length 16384 or more"
+                      f" and start the server on port {p} before start.bat.")
         else:
             name, base, model = PROVIDERS[choose(
                 "\nProvider:\n" + "".join(f"  {k}) {v[0]}\n" for k, v in PROVIDERS.items()) + "Choose 1-3 (Enter = 1): ",
