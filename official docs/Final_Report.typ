@@ -1,0 +1,724 @@
+#import "@preview/fletcher:0.5.8": diagram, node, edge
+
+#let accent = rgb("#2F5F7A")
+#let tint = rgb("#E3EBF0")
+#let muted = rgb("#555555")
+#let warn = rgb("#9A3B2C")
+
+#set document(title: "Context that remembers: final report")
+#set page(paper: "a4", margin: (x: 2.2cm, y: 2.2cm))
+#set text(font: ("Libertinus Serif", "Yu Gothic"), size: 11pt, lang: "en")
+#set par(justify: true, leading: 0.65em, spacing: 0.9em)
+#set heading(numbering: "1.1")
+#show heading.where(level: 1): it => block(above: 1.4em, below: 0.9em, width: 100%, stroke: (bottom: 0.8pt + accent), inset: (bottom: 5pt), text(size: 15pt, weight: "bold", fill: accent, it))
+#show heading.where(level: 2): it => block(above: 1.1em, below: 0.6em, text(size: 12pt, weight: "bold", fill: accent, it))
+#show table: set par(justify: false)
+#set table(stroke: 0.5pt + rgb("#BBBBBB"), inset: 5pt)
+#show table.cell.where(y: 0): set text(weight: "bold")
+#show figure.where(kind: table): set figure.caption(position: top)
+#show figure: set block(breakable: false, above: 1.1em, below: 1.1em)
+#show figure.caption: set text(size: 9.5pt, fill: muted)
+#show raw: set text(font: "Consolas", size: 9pt)
+#show raw.where(block: true): it => block(fill: luma(246), inset: 9pt, radius: 4pt, width: 100%, breakable: false, it)
+#let ja(t) = text(font: "Yu Gothic", lang: "ja", t)
+#let note(body) = block(fill: tint, inset: 9pt, radius: 4pt, width: 100%, body)
+#let todo(body) = block(stroke: 1pt + warn, inset: 9pt, radius: 4pt, width: 100%)[#text(fill: warn, weight: "bold")[TODO (team):] #body]
+
+// ---------- result charts ----------
+#let s1 = rgb("#257de0")
+#let s2 = rgb("#f47230")
+#let s3 = rgb("#00b894")
+#let swatch(c, t) = box(width: 8pt, height: 8pt, fill: c, radius: 1pt) + h(4pt) + t + h(14pt)
+#let bar(w, c) = box(width: w, height: 8pt, fill: c, radius: (right: 3pt))
+#let barline(v, c) = bar(v * 0.08cm, c) + h(4pt) + text(size: 8.5pt)[#{ let s = str(v); if s.contains(".") { s } else { s + ".0" } }%]
+#let pair(a, b) = stack(spacing: 2pt, barline(a, s1), barline(b, s2))
+#let seg(n, c) = if n > 0 { (box(width: n * 0.24cm, height: 11pt, fill: c),) } else { () }
+#let counts(found, missed, wrong) = box(stack(dir: ltr, spacing: 2pt, ..seg(found, s1), ..seg(missed, s3), ..seg(wrong, s2))) + h(5pt) + text(size: 8.5pt)[#found / #missed / #wrong]
+#let chart(legend, ..rows) = {
+  set par(justify: false)
+  set text(size: 9.5pt)
+  align(left, stack(spacing: 8pt, legend, grid(columns: (5.6cm, 1fr), row-gutter: 9pt, align: (right + horizon, left + horizon), column-gutter: 7pt, ..rows)))
+}
+
+// ---------- title page ----------
+#align(center)[
+  #v(2.5cm)
+  #text(fill: muted)[CSC10014 Computational Thinking · Final project report]
+  #v(1cm)
+  #text(size: 24pt, weight: "bold", fill: accent)[Context that remembers]
+  #v(0.4em)
+  #text(size: 14pt)[Address terms and flashbacks in Japanese-Vietnamese manga translation]
+  #v(1.6cm)
+  Instructor: Le Trung Hoang, PhD
+  #v(0.6cm)
+  Group 2, "Generation of Miracles"
+  #v(0.4cm)
+  #table(columns: (auto, auto), align: (left, left),
+    [Student ID], [Name],
+    [25127452], [Châu Tiến Phát],
+    [25127317], [Ao Trường Giang],
+    [25127077], [Hồ Anh Khoa],
+    [25127198], [Lê Nhật Huy],
+    [25127429], [Nguyễn Minh Nghĩa],
+  )
+  #v(1fr)
+  December 2026
+]
+#pagebreak()
+
+#set page(numbering: "1")
+#counter(page).update(1)
+
+#heading(level: 1, numbering: none, outlined: false)[Abstract]
+
+Japanese manga dialogue often leaves out who is speaking to whom. Vietnamese needs a pair of address terms that depends on that relationship. Flashbacks add a second difficulty, because two characters may have addressed each other differently in the past. This report applies the seven problem-solving steps of CSC10014 to both problems. The design keeps a directed ledger of address pairs, one for each speaker and listener, and scores every page to decide when a flashback starts and ends. During a flashback the present ledger is set aside and a temporary one is used. The system is implemented in Python with a web reader.
+
+On 200 hand-labelled Manga109 pages, with narration boxes and Japanese text taken from the labels, the flashback score reaches precision 0.47, recall 0.55 and F1 0.50 under leave-one-series-out tuning (0.65, 0.55 and 0.59 on the pages it was tuned on); the held-out figure is likely still optimistic. On 673 OpenMantra lines with speaker and listener taken from the labels, an accepted address term appears in 41.8% of translations when the model receives the ledger, which is filled mainly from character tables drafted by an AI assistant and approved by team members. It appears in 18.7% when the context built from earlier analysis is removed and the model is told to use the neutral pair. With a 4-billion-parameter model run locally and a prompt rule, added after the error analysis, that turns Japanese honorifics into Vietnamese address terms, the figures are 39.7% and 13.2%. Later speed and repair changes raised the local figure to 40.5 to 41.1% (93.5 to 94.4% on the lines that address the listener) and cut the run on three series from 885 s to 472 s. Neither of the two numeric targets that we measured is met. We report where the method fails and what these measurements do not cover.
+
+#pagebreak()
+
+#outline(title: [Contents], depth: 2, indent: auto)
+#pagebreak()
+
+= Problem analysis
+
+== Motivation
+
+A manga page carries much of its meaning in the picture: who speaks, to whom, and when. A bubble holds only a few words, and Japanese often omits the pronoun. Yoshimoto @yoshimoto studied zero pronouns in 94 sentences of simulated typed dialogue (not manga) and found that 51 of the 53 personal pronouns in the English translation corresponded to zero pronouns in the Japanese. In Vietnamese, by contrast, a speaker usually refers to themself and to the listener with terms that encode age, kinship, rank and closeness, and the pair from A to B differs from the pair from B to A.
+
+@tab-example shows one Japanese sentence that needs three different Vietnamese lines. In this report a pair is written as self/listener, for example tớ/cậu.
+
+#figure(
+  table(columns: (1fr, 1fr), align: left,
+    [Speaker and listener], [Natural Vietnamese for #ja[私はここで待っているよ。] ("I will wait here.")],
+    [Mother to her 8-year-old daughter], [Mẹ ở đây chờ con.],
+    [Boyfriend to girlfriend], [Anh ở đây chờ em.],
+    [Girlfriend to boyfriend], [Em ở đây chờ anh.],
+  ),
+  caption: [One source sentence, three address pairs. The Vietnamese lines are illustrations written by the team, not system output.],
+) <tab-example>
+
+In the pilot for our proposal, the sentence-level translator NLLB-200 returned the same line, "Tôi sẽ đợi ở đây.", for all three relationships. The same pilot rendered an elder sister as a younger sister and lost a character's name. The pilot used 24 simulated situations written with AI help and was reviewed qualitatively without an independent rater, so it shows that these errors occur and says nothing about how often.
+
+The consequence for a reader is that a wrong pair changes the relationship the story describes. A teacher and a student speak as thầy/em, while two childhood classmates speak as tớ/cậu. If a translator carries the present pair into a scene from ten years earlier, the page says something false about the past.
+
+== Stakeholders
+
+- Readers of Vietnamese manga translations, who need relationships to stay consistent from page to page.
+- Translators and localizers, who want a first draft they can inspect, correct and lock.
+- Authors and publishers, whose characterization is partly carried by how characters address each other.
+- The team and course staff, who need results that can be checked and reproduced.
+
+== Problem statements
+
+=== Address terms
+
+Given a line of Japanese dialogue that may omit both subject and object, determine who is speaking to whom and choose the Vietnamese pair that fits their relationship, consistently across the whole series. When the identity of a character is deliberately hidden by the author, the system should not guess it.
+
+=== Flashbacks
+
+Given the pages of a chapter in order, detect where the story moves into the past and where it returns, and keep the address pairs of each time period apart.
+
+The second problem sets the context for the first: the system must know when a scene takes place before it can decide how two characters address each other in it.
+
+== Input, output and constraints
+
+#figure(
+  table(columns: (1fr, 1fr), align: left,
+    [Input], [Output],
+    [Page image], [Scene label: present or flashback],
+    [Bubble positions and shapes], [Who speaks to whom],
+    [Japanese text from existing OCR], [Vietnamese address pair],
+    [Character table with address rules], [Translated line, flagged "Needs Review" when unsure],
+  ),
+  caption: [Input and output defined in the proposal.],
+) <tab-io>
+
+In the evaluated configuration, bubble positions, Japanese text, speaker and listener are all read from dataset annotations. The system does not predict them.
+
+The project worked under these constraints. The scope is address terms, flashback isolation and a reader lock. Training OCR models and professional typesetting are outside it, and existing components are reused for OCR and text removal. No Vietnamese address labels or flashback labels existed, so the team had to label its own evaluation data. Analysis runs on a consumer CPU, while translation calls a third-party language model. The datasets restrict how page images may be used.
+
+== Success criteria
+
+The input and output specification set numeric targets: more than 90% of lines with the correct address pair, more than 95% of past scenes detected, more than 98% of translated lines fitting inside their bubbles, and translations that read naturally. The proposal's evaluation plan listed five things to measure: correct address terms, names and titles kept, consistent address across lines, flashback precision and recall on 200 hand-labelled pages, and the effort a reader spends editing. @tab-targets in Section 7 records the status of each.
+
+== Related work
+
+Hinami et al. @hinami built a fully automated manga translation system that uses information from the page image and released the OpenMantra evaluation set. Kaino et al. @kaino showed that context longer than a single speech bubble helps with omitted subjects in Japanese-English manga translation, and Lippmann et al. @lippmann studied which kinds of context help multimodal language models translate manga. Manga109 @manga109 provides page images with text and panel annotations, and Manga109Dialog @dialog adds speaker annotations. Kinsui's work on role language @kinsui describes how Japanese fiction signals a character's age, gender and social type through word choice. In our limited search, which was not a systematic review, we found no work that evaluates Vietnamese address pairs or the separation of flashback context.
+
+= Decomposition
+
+Computational thinking, in Wing's description @wing and in the course textbook @dejesus, starts by breaking a problem into parts that can be solved and checked separately. We split the task along the questions that must be answered before a line can be translated. @tab-modules lists the parts and the module that implements each one. Each module takes the output of earlier ones through a defined interface, so it can be tested and replaced separately.
+
+#figure(
+  table(columns: (1.5fr, 1.6fr, 1.4fr), align: left,
+    [Question], [Part], [Module],
+    [In what order are bubbles read?], [Panel-first, right-to-left ordering], [#raw("tiers/t1_layout.py")],
+    [Who speaks to whom?], [Speaker and listener assignment], [#raw("tiers/t2_speaker.py")],
+    [What does the line itself reveal?], [Address and role cues], [#raw("tiers/address_cues.py")],
+    [Is the page in the past?], [Dark-gutter detector and flashback score], [#raw("tiers/gutter.py"), #raw("tiers/flashback_score.py")],
+    [What is known about this pair?], [Address ledger with push and pop], [#raw("tiers/t3_drpg.py")],
+    [Which pair should be used?], [Address resolver], [#raw("tiers/address_mapper.py")],
+    [What context does the translator need?], [Recent lines and summary], [#raw("tiers/t4_buffer.py")],
+    [What is the Vietnamese line?], [Constrained translation], [#raw("mt/translate_api.py")],
+    [Is the output usable?], [Length, glossary and pronoun checks], [#raw("guardrails.py")],
+  ),
+  caption: [Decomposition of the problem into modules under #raw("src/"). One class, #raw("ChapterRunner"), calls them page by page.],
+) <tab-modules>
+
+The order matters most between time and address: the flashback state is decided before any pair is chosen, so a pair is always looked up in the ledger of the correct time period. The proposal also gave a practical reason to avoid asking one model to do everything. In a single run on 8 hand-made pages, a small language model did not label the return to the present in either of 2 cases, and its output format failed once (8 of 8 correct, then 7 of 8) after earlier pages were added to its input.
+
+The implementation differs from the proposal's five stages in two places. The first stage, which dropped covers, blank pages and sound effects, was not built as a separate step; the evaluation sets supply selected pages and text boxes. Speaker assignment reads the dataset annotations in place of a model that follows bubble tails.
+
+= Pattern recognition and abstraction
+
+== Patterns that signal a flashback
+
+Authors mark a move into the past both visually and in words. A dark page surround and dark gutters between panels are one drawing convention for memories. Narration boxes may name a time (#ja[十年前], "ten years ago") or use vaguer past words (#ja[昔], "long ago"). Neither signal is reliable alone, which led to three working hypotheses in the proposal:
+
+- A dark surround together with "ten years ago" indicates a flashback.
+- "When I was a child" inside a speech bubble on a white page is usually a story told in the present.
+- A dark background during something like a power cut shows night, not the past.
+
+For the visual part, the proposal measured how well a simple test finds dark page surrounds on Manga109 and obtained F1 0.68, against a reference derived from panel boxes. This measures detection of dark surrounds only. It is not a flashback score.
+
+== Patterns that signal a relationship
+
+Japanese leaves other traces of the relationship even when pronouns are absent: kinship words used as names, titles, honorific suffixes, polite verb forms, rough or casual sentence endings, and role language @kinsui. The system extracts these cues with regular expressions and maps the strongest ones to default Vietnamese pairs (@tab-cues).
+
+#figure(
+  table(columns: (1.6fr, 1.6fr, 1.2fr), align: left,
+    [Japanese cue], [Meaning], [Default pair],
+    [#ja[お姉ちゃん] / #ja[お兄ちゃん]], [elder sister / elder brother], [em/chị, em/anh],
+    [#ja[お母さん] / #ja[お父さん]], [mother / father], [con/mẹ, con/bố],
+    [#ja[先生] / #ja[先輩]], [teacher / senior], [em/thầy or cô, em/anh or chị],
+    [#ja[部長], #ja[社長]], [department head, company president], [tôi/trưởng phòng, tôi/giám đốc],
+    [#ja[です], #ja[ます]], [polite speech], [tôi/anh or chị],
+    [rough speech, for example #ja[ぜ]], [rough, between peers], [tao/mày],
+    [casual speech or a name with suffix], [casual, between peers], [tớ/cậu],
+  ),
+  caption: [Cues and default pairs. These are defaults that context and the character table override.],
+) <tab-cues>
+
+== What is kept and what is discarded
+
+A page is millions of pixels, but choosing an address pair needs very little of it. The central data structure is a directed relational pronoun graph (called the ledger in this report). Its nodes are characters, with gender recorded only when there is evidence for it. Each directed edge from a speaker to a listener holds:
+
+- the speaker's self term and the term for the listener,
+- the time period the pair belongs to,
+- a confidence value, and
+- the evidence that supports it, such as a page and bubble.
+
+Line art, fonts, furigana and faces are discarded. "Unknown" is a valid value: the system records no pair when it cannot justify one. @lst-edge shows an entry from the team's character table.
+
+#figure(
+  [#raw(block: true, lang: "json", "{\"speaker\": \"Siora\", \"addressee\": \"Lene\",\n \"self\": \"em\", \"target\": \"chị\",\n \"politeness\": \"nhỏ tuổi hơn, lịch sự, biết ơn\",\n \"time\": \"present\"}")],
+  caption: [One directed relation (abridged) from #raw("dataset/openmantra/characters.json"). The reverse direction is a separate entry with chị/em.],
+  kind: raw,
+) <lst-edge>
+
+The proposal intended to discard the text of earlier pages. The implementation keeps a first-in, first-out buffer of 12 recent lines and a short rule-based summary, because the translator needs some continuity that the ledger alone does not carry.
+
+= Algorithm design
+
+== Flashback score
+
+Each page gets two image measurements on a copy reduced to at most 500 by 500 pixels. _A_ is the share of dark pixels in a ring covering the outer 4% of the page. _C_ is the share of dark area among the uniform horizontal and vertical bands that separate panels. The page has a dark gutter when _A_ is above 0.30 and _C_ is above 0.50.
+
+Outside a flashback the system computes an entry score, and inside one it computes an exit score (@tab-weights). A dark gutter alone scores 2 and the threshold is 3, so darkness by itself never starts a flashback.
+
+#figure(
+  table(columns: (auto, 1fr, auto), align: (left, left, center),
+    [Score], [Signal], [Points],
+    [Entry], [Dark gutter], [+2],
+    [Entry], [Narration names a distance in time (a number of years ago, or #ja[当時])], [+3],
+    [Entry], [Narration has only a vague past word], [+2],
+    [Entry], [Past word only in speech, page without dark gutter], [−2],
+    [Entry], [No past word anywhere on the page], [−1],
+    [Entry], [A line's address terms clash with the ledger], [+1],
+    [Exit], [Page without dark gutter, after entering on a dark one], [+2],
+    [Exit], [Present-time word in narration], [+3],
+    [Exit], [Page without dark gutter and without past words], [+1],
+    [Exit], [A line uses the pair's present-day terms], [+1],
+  ),
+  caption: [Current signals and weights. Both thresholds are 3 points.],
+) <tab-weights>
+
+A flashback also ends, whatever the exit score, once more than two consecutive pages show neither a dark gutter nor a past word.
+
+The weights changed once, after the 200 labelled pages were run. The proposal had one narration weight of +3 for any past word. A narrator who comments on the present or tells a legend also uses vague words, so vague words were lowered to +2, and a page without a dark gutter or any past word was given +1 toward the exit, mirroring the −1 it already had on entry. Section 7 reports both versions. The proposal's visual signal also covered tone changes, which are not implemented.
+
+== Saving and restoring the ledger
+
+Flashbacks are handled as a stack. On entry (push), the present ledger is stored unchanged and a temporary ledger is opened, seeded only with relations that the character table marks as belonging to the past or to any time. On exit (pop), the temporary ledger is discarded and the stored one is restored. Recent lines from the flashback are also removed from the buffer, so they cannot influence the translation of later pages. Moving to another series resets all memory.
+
+== Address resolver
+
+For every bubble with a known speaker and listener, the resolver tries sources in a fixed order and stops at the first one that applies.
+
+#raw(block: true, "decide(speaker, listener, cues, time):\n  if speaker or listener unknown, or speaker is narrator: no pair\n  if the reader locked a pair for this time:              use it\n  if the ledger has a pair for speaker -> listener:\n      c = min(speaker confidence, edge confidence)\n      if c >= 0.7: use it\n      else:        neutral pair tôi/bạn, flag Needs Review\n  elif the page is in the present and the table has a pair for the other time period: use it (confidence 0.75)\n  else:\n      infer a pair from cues and character profiles\n      if min(speaker confidence, rule confidence) >= 0.7:\n          use it and write it to the ledger with its evidence\n      else:        neutral pair tôi/bạn, flag Needs Review")
+
+Inference applies the first matching rule in @tab-rules. A pair below the threshold is never written to the ledger, so an uncertain guess cannot spread to later pages. The threshold 0.7 and the rule confidences were set by hand and have not been tuned on data.
+
+#figure(
+  table(columns: (1.2fr, 2fr, 1fr), align: left,
+    [Rule, in order], [Result], [Confidence],
+    [Kinship word], [Pair for that word], [0.90],
+    [Title], [Pair for that title; lower when gender decides it and is unknown], [0.60 to 0.85],
+    [Polite verb forms], [tôi/anh or chị; neutral when gender is unknown], [0.75 or 0.50],
+    [Reverse edge exists], [Reuse a symmetric pair, or swap a hierarchical one], [at most 0.75 or 0.80],
+    [Rough, casual or name], [tao/mày or tớ/cậu; lower when ages differ], [0.72 or 0.50],
+  ),
+  caption: [Inference rules of the resolver.],
+) <tab-rules>
+
+== Constrained translation and checks
+
+The translator receives the page's lines together with the chosen pair for each, the character information and recent lines. The glossary is not sent to the translator and is only checked afterwards. The translator is instructed in Vietnamese to use exactly the given pair, to use tôi/bạn for lines flagged Needs Review, to keep lines short, and to return JSON. The temperature is 0.3, and a reply that is not valid JSON is requested again up to two times. Three checks then run on the output: an estimate of whether the line fits the bubble (300 square pixels per character, with a minimum allowance of 8 characters), glossary compliance, and whether a pronoun that appears in the line matches the chosen pair.
+
+== Cost
+
+The analysis steps are cheap. Image measurement is linear in the number of pixels of the reduced copy, which is bounded. Ordering the bubbles on a page is at most quadratic in the number of bubbles, which is small. The resolver does a constant number of dictionary lookups per bubble. A push builds a ledger from the seed relations, and a pop restores a stored reference. The translation request dominates the running time (see Section 6).
+
+= Representation
+
+@fig-pipeline shows the flow of one page through the system, @fig-flashback the flashback logic, and @fig-resolver the address resolver.
+
+#let n(pos, body, w: 4.6cm, fill: white) = node(pos, align(center, { set par(justify: false); text(size: 9.5pt, body) }), width: w, stroke: 0.8pt + accent, fill: fill, corner-radius: 3pt)
+#let l(body) = text(size: 9pt, body)
+
+#figure(
+  diagram(spacing: (14mm, 7mm), edge-stroke: 0.8pt,
+    n((0,0), [Page image and annotations]),
+    n((0,1), [Reading order]),
+    n((0,2), [Speaker and listener]),
+    n((0,3), [Cues and dark gutter]),
+    n((0,4), [Flashback score\ push or pop the ledger], fill: tint),
+    n((1,4), [Address ledger], fill: tint),
+    n((0,5), [Address resolver], fill: tint),
+    n((1,5), [Character table and reader locks]),
+    n((0,6), [Context pack: pairs,\ recent lines, summary]),
+    n((0,7), [Translator (language model)]),
+    n((0,8), [Checks]),
+    n((0,9), [Vietnamese lines, scene label, flags]),
+    edge((0,0), (0,1), "->"), edge((0,1), (0,2), "->"), edge((0,2), (0,3), "->"),
+    edge((0,3), (0,4), "->"), edge((0,4), (0,5), "->"), edge((0,5), (0,6), "->"),
+    edge((0,6), (0,7), "->"), edge((0,7), (0,8), "->"), edge((0,8), (0,9), "->"),
+    edge((0,4), (1,4), "<->"), edge((1,4), (0,5), "->"), edge((1,5), (0,5), "->"),
+  ),
+  caption: [Processing of one page.],
+) <fig-pipeline>
+
+#figure(
+  diagram(spacing: (16mm, 11mm), edge-stroke: 0.8pt,
+    n((0,0), [Next page], w: 4cm),
+    n((0,1), [In a flashback?], w: 4cm, fill: tint),
+    n((-1,2), [Entry score ≥ 3?], w: 4cm),
+    n((1,2), [Exit score ≥ 3, or more than 2 pages without evidence?], w: 5cm),
+    n((-1,3), [Push: store present ledger, open temporary one], w: 4.6cm, fill: tint),
+    n((1,3), [Pop: discard temporary ledger, restore present one], w: 4.6cm, fill: tint),
+    n((0,4), [Resolve pairs with the current ledger], w: 4.6cm),
+    edge((0,0), (0,1), "->"),
+    edge((0,1), (-1,2), "->", l[no]),
+    edge((0,1), (1,2), "->", l[yes]),
+    edge((-1,2), (-1,3), "->", l[yes]),
+    edge((1,2), (1,3), "->", l[yes]),
+    edge((-1,2), (0,4), "->", l[no]),
+    edge((1,2), (0,4), "->", l[no]),
+    edge((-1,3), (0,4), "->", bend: -20deg),
+    edge((1,3), (0,4), "->", bend: 20deg),
+  ),
+  caption: [Flashback state, evaluated once per page.],
+) <fig-flashback>
+
+#figure(
+  diagram(spacing: (18mm, 8mm), edge-stroke: 0.8pt,
+    n((0,0), [Speaker and listener known?]),
+    n((1,0), [No pair], w: 4cm),
+    n((0,1), [Reader lock for this time?]),
+    n((1,1), [Use locked pair], w: 4cm, fill: tint),
+    n((0,2), [Ledger has the pair?]),
+    n((1,2), [Confidence ≥ 0.7: use it\ otherwise: neutral, flag], w: 4.6cm, fill: tint),
+    n((0,3), [Present page and the table\ has a pair for the other time?]),
+    n((1,3), [Use it, confidence 0.75], w: 4cm, fill: tint),
+    n((0,4), [A rule infers a pair\ with confidence ≥ 0.7?]),
+    n((1,4), [Use it and record it], w: 4cm, fill: tint),
+    n((0,5), [Neutral pair, Needs Review], fill: tint),
+    edge((0,0), (1,0), "->", l[no]), edge((0,0), (0,1), "->", l[yes]),
+    edge((0,1), (1,1), "->", l[yes]), edge((0,1), (0,2), "->", l[no]),
+    edge((0,2), (1,2), "->", l[yes]), edge((0,2), (0,3), "->", l[no]),
+    edge((0,3), (1,3), "->", l[yes]), edge((0,3), (0,4), "->", l[no]),
+    edge((0,4), (1,4), "->", l[yes]), edge((0,4), (0,5), "->", l[no]),
+  ),
+  caption: [Address resolver, evaluated once per bubble.],
+) <fig-resolver>
+
+= Implementation
+
+== Components
+
+The pipeline is written in Python. Translation uses a model served through an OpenAI-compatible interface; the evaluation used #raw("anthropic/claude-haiku-5.5") through OpenRouter and, after that account ran out of credit, #raw("qwen/qwen3-vl-4b") and #raw("qwen/qwen3-vl-8b") run locally in LM Studio. A mock translator lets the pipeline and its tests run with no network access.
+
+A FastAPI server (#raw("python -m src.web")) serves a React and TypeScript interface. A reader can open a series, translate it page by page, compare output with and without the ledger, inspect the context and ledger, lock an address pair, and view metrics. Locks take priority over every other source in the resolver. Readers can also upload their own pages.
+
+A separate Node service in #raw("redraw/") handles images: it detects speech bubbles, runs OCR on uploaded pages, erases the Japanese text with an inpainting model (MI-GAN or LaMa) and draws the Vietnamese lines. All models are pretrained. For uploaded pages, speakers are guessed by a vision-capable model when one is configured; these guesses can be wrong and uploads are never used for the reported figures.
+
+An optional gateway in #raw("src/localai/") sends requests to a local model first and falls back to the remote service when quality checks fail. If a local answer fails a quality check and the remote service also fails, the local answer is kept. The check that a name in the Japanese appears in the translation read a field that the translator never sends, so it never fired until 3 December; it now works and marks about 11% of calls as failing, so with the remote fallback switched on it sends more lines to the paid service. It includes scripts for LoRA fine-tuning. No model weights were fine-tuned for the system evaluated here. On Windows, #raw("setup.bat") asks whether to translate with a remote service (DeepSeek, OpenRouter or another OpenAI-compatible one) or a local server (Ollama or LM Studio), whether a local vision model guesses speakers on uploaded pages, and whether text is read and erased on the CPU or a graphics card, and writes the answers to the configuration file.
+
+== Testing and continuous integration
+
+On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interface tests and 73 image service tests. After the changes of 2 December and the fixes of 3 December, 366 Python tests, 48 web interface tests and 74 image service tests passed. A GitHub Actions workflow runs on every pull request and on the main branch. It runs the Python tests; lints, tests and builds the web interface and checks that the committed build matches; and type-checks and tests the image service. The workflow reports failures but cannot block a merge on the repository's plan.
+
+== Running time
+
+Over the 200 flashback pages, run offline on one development machine with no translation request, the whole analysis took a median of 15.7 ms per page (95th percentile 17.6 ms). Loading the image, measured separately, took a median of 9.4 ms. The proposal reported about 1 ms per page for the dark-gutter flag. Our dark-border measurement alone has a median of 1.1 ms after the image is loaded, but the full step is much slower than 1 ms. The project notes record that a change including turning off the model's reasoning mode reduced the two evaluation passes over OpenMantra from about 80 minutes to 5.4 minutes; we did not repeat that timing. The same change also asked for notes only on lines needing review and ran the five series in parallel, so the reduction cannot be credited to one of the three. With the local 4-billion-parameter model on one consumer GPU, the two passes over OpenMantra took about 100 minutes with ten series running at once.
+
+= Evaluation and reflection
+
+== Method
+
+=== Flashback set
+
+Five Manga109 series @manga109, 40 two-page spreads each, for 200 spreads and 3,528 text boxes. Two team members each labelled 100 spreads as present or flashback; 55 spreads are flashbacks. On 1 December 2026, the day the tuned weights were committed, 19 of these labels were corrected: 15 Hamlet spreads from flashback to present and 4 BurariTessenTorimonocho spreads from present to flashback. Narration and time labels were drafted by an AI assistant and checked by one team member. About 86% of the speaker labels come from Manga109Dialog @dialog. The pages are a sample from each series, so consecutive pages in the set may be far apart in the book. The score reads the narration labels and the transcribed Japanese text from the annotations, which a deployed system would have to predict.
+
+=== Address set
+
+Five OpenMantra series @hinami with 214 pages and 1,592 text boxes. 717 boxes that need an address decision were labelled with speaker, listener and accepted Vietnamese terms by three team members. Every row was first drafted by a Claude model and then verified by a person. For the first 310 rows the drafts are preserved in version control, and verification changed 51 of them (16.5%). For the other 407 rows the drafts were not kept separately, so the share corrected is not known.
+
+=== Metrics
+
+Address accuracy is the share of lines whose translation contains an accepted term for the listener (673 rows have a listener and such a term). Self-term accuracy is the same for the speaker's term (715 rows). Consistency is the share of speaker and listener pairs with at least two lines that contain an accepted term in which every such line uses the same address word. A line without a term says nothing and is ignored, and "chị Lene" counts as "chị". The number of pairs therefore depends on the run (24 to 31). A term followed by "ấy" ("anh ấy") is a third person and does not count. Names kept is the share of 58 names that survive translation; a name inside a longer name on the same line (ツバメ in 桜野ツバメ) is counted once. We changed the scorer on 3 December 2026 (it counted a pair as inconsistent as soon as one line dropped the pronoun, so 34 of the 36 pairs failed; it matched "anh ấy"; it counted overlapping names twice; and bare 相川 was not a listed name) and recomputed every figure in this section from the saved outputs of each run. Flashback detection is scored per page with precision, recall and F1.
+
+=== Configurations
+
+The "ledger" run gives the translator everything described in Section 4. The comparison run removes the character cards, relations, pair list, summary and recent lines, and also instructs the model to use tôi/bạn. It still receives the lines of the current page, the system prompt and the time label. One rule of that prompt also discourages tôi/bạn between people who are not strangers, which pulls against the neutral instruction. The run is therefore a stripped pipeline told to stay neutral, and the difference between the two runs cannot be attributed to the ledger alone. Both runs receive the labelled speaker and listener (an oracle-speaker setting). Each remote-model configuration was run once; the local-model runs of @sec-speed were repeated.
+
+== Flashback detection
+
+#figure(
+  table(columns: (1fr, auto, auto, auto, auto), align: (left, center, center, center, center),
+    [Version, tuned and measured on the same 200 pages], [Precision], [Recall], [F1], [False pages],
+    [Before the change], [0.33], [0.60], [0.43], [67],
+    [Vague words lowered to +2 only], [0.49], [0.58], [0.53], [33],
+    [Exit signal +1 only], [0.34], [0.60], [0.43], [65],
+    [Both changes (current)], [0.65], [0.55], [0.59], [16],
+  ),
+  caption: [Effect of the two weight changes. These are in-sample figures. The current row was reproduced for this report; the other rows are taken from the tuning notes.],
+) <tab-flash>
+
+Because the weights were chosen on these pages, 0.65, 0.55 and 0.59 overstate how well they would do on new pages. The tuning notes also report a leave-one-series-out estimate, in which the best of 24 weight settings is chosen on four series and tested on the fifth: precision 0.47, recall 0.55, F1 0.50. We did not re-run this estimate, since no script for it is kept in the repository. It is the better estimate of the two and is still likely to be optimistic, because the 24 settings were designed after looking at errors on all five series.
+
+#figure(
+  table(columns: (1.8fr, auto, auto, auto, auto, auto), align: (left, center, center, center, center, center),
+    [Series (current weights, in-sample)], [Correct], [False], [Missed], [Precision], [Recall],
+    [BurariTessenTorimonocho], [7], [0], [9], [1.00], [0.44],
+    [Hamlet], [0], [2], [6], [0.00], [0.00],
+    [PrismHeart], [2], [7], [1], [0.22], [0.67],
+    [UchiNoNyan'sDiary], [21], [2], [9], [0.91], [0.70],
+    [YumeNoKayoiji], [0], [5], [0], [0.00], [none to find],
+    [All], [30], [16], [25], [0.65], [0.55],
+  ),
+  caption: [Flashback detection per series.],
+) <tab-series>
+
+#figure(
+  chart(
+    swatch(s1)[Found] + swatch(s3)[Missed] + swatch(s2)[False detection],
+    [BurariTessenTorimonocho], counts(7, 9, 0),
+    [Hamlet], counts(0, 6, 2),
+    [PrismHeart], counts(2, 1, 7),
+    [UchiNoNyan'sDiary], counts(21, 9, 2),
+    [YumeNoKayoiji], counts(0, 0, 5),
+  ),
+  kind: image,
+  caption: [Spreads found, missed and falsely detected per series (counts are given in that order). In-sample figures with the current weights, using labelled narration and text.],
+) <fig-series>
+
+The overall score hides large differences (@fig-series). One series supplies 21 of the 30 correct detections, none of Hamlet's six flashback pages is found, and every detection in YumeNoKayoiji is false. Of the 25 missed pages, 20 have neither a dark gutter nor a past word in narration. No current signal can open a flashback on such a page, which is found only if a flashback is already open. Finding these scenes needs other evidence, such as how characters are drawn or what the dialogue refers to.
+
+We tested one such source of evidence. A vision-language model, #raw("qwen/qwen3-vl-4b") run locally, was shown each of the 200 spreads with its text and asked whether it is a flashback. Alone it found 47 of the 55 flashback spreads but also flagged 90 of the 145 present ones (precision 0.34), apparently reading period settings and dark scenes as the past. Added to the score with a weight of 1 to 3 on entry and 0 to 2 on exit, it lowered F1 from 0.59 to between 0.49 and 0.51 in every setting tried, and its stated confidence (almost always 0.95) did not separate right from wrong answers. It was not adopted. A stronger vision model was not tested. Longer or restricted grace periods were also tried (F1 0.62 and 0.58) and not adopted. On the OpenMantra pages, the detector marks no page at all, including those with lines labelled as flashback.
+
+== Address terms
+
+#figure(
+  table(columns: (1fr, auto, auto), align: (left, center, center),
+    [Metric (oracle speaker and listener, one run each)], [Ledger], [Comparison],
+    [Address term accepted, all 673 rows], [41.8%], [18.7%],
+    [Rows needing context (659)], [41.0%], [17.4%],
+    [Rows where the line alone is enough (14)], [78.6%], [78.6%],
+    [Subset: Japanese line addresses the listener (72)], [86.1%], [68.1%],
+    [Rows labelled flashback (22)], [40.9%], [54.5%],
+    [Rows labelled present (651)], [41.8%], [17.5%],
+    [Self term accepted (715)], [37.3%], [26.3%],
+    [Consistent pair (29 and 24 pairs)], [79.3%], [66.7%],
+    [Names kept (58)], [91.4%], [84.5%],
+  ),
+  caption: [Address results with the model's reasoning off, which is the current configuration, scored with the scorer of 3 December 2026 (the runs themselves predate the later code changes). The comparison run removes the context built from earlier analysis and instructs the neutral pair.],
+) <tab-address>
+
+#figure(
+  chart(
+    swatch(s1)[Ledger] + swatch(s2)[Comparison],
+    [All rows (673)], pair(41.8, 18.7),
+    [Line addresses the listener (72), subset defined afterwards], pair(86.1, 68.1),
+    [Rows labelled present (651)], pair(41.8, 17.5),
+    [Rows labelled flashback (22)], pair(40.9, 54.5),
+    [Self term accepted (715)], pair(37.3, 26.3),
+    [Names kept (58)], pair(91.4, 84.5),
+  ),
+  kind: image,
+  caption: [Share of rows with an accepted term (last row: names kept). Speaker and listener are taken from labels, one run each. The comparison run removes the context from earlier analysis and instructs the neutral pair.],
+) <fig-address>
+
+@fig-address shows the main rows of @tab-address. The 72-row subset counts lines that contain a second-person word, a vocative or a name with an honorific. We defined it after seeing the results, so it describes where the errors are and should not replace the figure for all rows.
+
+Because both runs translate the same lines, they can be compared line by line. On all 673 rows the ledger run is right on 164 lines where the comparison is wrong, and the reverse holds for 9 lines; on the 72-row subset the counts are 13 and 0. An exact two-sided sign test on these counts gives p < 0.001 in both cases. The test treats lines as independent and says nothing about variation between runs of the model.
+
+An earlier pair of runs with the model's reasoning on, which also asked for a note on every line, gave 45.5% against 3.1% on all rows and 86.1% against 4.2% on the subset. In those runs the comparison followed its neutral instruction almost every time. With reasoning off the model often chose a natural term from the line itself, and the gap on all rows fell from 42 to 23 points. The two settings changed together, so their effects cannot be separated. Per series, the current runs gave 44.4% against 17.2% (tojime), 33.3% against 22.0% (balloon_dream), 49.6% against 7.4% (tencho), 37.2% against 13.9% (boureisougi) and 44.1% against 35.6% (rasetugari).
+
+=== Where the pairs came from
+
+To see what the 41.8% measures, we replayed the resolver offline on the same labels. The resolver does not read the translator's output, so the replay reproduces the decisions of the live run (@tab-source).
+
+#figure(
+  table(columns: (1.5fr, auto, auto, auto, auto), align: (left, center, center, center, center),
+    [Source of the pair], [Rows], [Given term is accepted], [Ledger run], [Comparison],
+    [Character table], [636], [99.2%], [42.3%], [17.6%],
+    [Inferred from cues], [13], [15.4%], [38.5%], [46.2%],
+    [Neutral fallback], [24], [0.0%], [37.5%], [41.7%],
+  ),
+  caption: [Source of the pair for the 673 scored rows, computed for this report with the scorer of 1 December (the scorer of 3 December moves the two accuracy columns by less than 0.5 points). "Given term is accepted" checks the listener term handed to the translator against the labels; the last two columns are address accuracy in each run.],
+) <tab-source>
+
+For 636 of the 673 rows the pair came from the character table, and the listener term in that table is accepted by the labels 99.2% of the time. The tables were drafted by an AI assistant from the English text and page art and then approved by team members, all of whom had seen the labels. At least one entry (how two characters address Don) was changed after that check to a term the labels accept, so the 99.2% is not independent evidence. The result therefore does not show that the system can work out relationships by itself, and the inference rules decided only 13 scored rows. The accuracy mostly reflects how often the translator puts the supplied listener term into its line.
+
+=== Error analysis
+
+Most of the 673 lines do not address the listener in Japanese. In #ja[うちの父親も目が悪かったんだ] ("my father had bad eyes too") the speaker talks about their own family, so a natural translation, "Bố chị cũng bị yếu mắt", uses the correct self term and no term for the listener, and the metric counts it as a miss. In a check of 30 misses that the scorer counted as a wrong term, 27 used a correct self term and contained no term for the listener. Of 30 lines that dropped the pronoun, about 27 read naturally. An AI assistant performed both checks, not the annotators. The checked lines come from the ledger run with reasoning off.
+
+On the 72 rows that do address the listener, 8 of the 10 misses with the ledger keep the Japanese honorific, for example "Aikawa-san" where the labels expect "anh Aikawa". @sec-local tests a prompt rule aimed at these errors.
+
+Under the scorer used until 2 December, consistency was 5.6% in both runs: a pair counted as inconsistent as soon as one of its lines had no accepted term, which was the case for 34 of the 36 pairs (a pair has a median of 9 lines), and "chị Lene" and "chị" counted as different terms. The scorer now ignores lines without a term and compares the address word; it finds 23 of 29 pairs uniform with the ledger and 16 of 24 in the comparison run (79.3% and 66.7%). We made this change after seeing the results.
+
+On rows labelled as flashback the ledger run is worse than the comparison. The detector finds none of these scenes, so the table entries marked as past are never loaded. Of the 22 rows, 10 receive the neutral tôi/bạn, 10 a pair inferred from cues and 2 a table pair. From Tsubame to her younger sister Suzume, for example, the resolver inferred tôi/chị, handing the translator an elder sister's term for the listener, while the table holds chị/em for the past. A later change (@sec-speed) uses a table pair given only for the past when the present has none, so this case now receives chị/em; the runs in this section predate it.
+
+== Local model and the honorific rule <sec-local>
+
+After the remote account ran out of credit, both runs were repeated with #raw("qwen/qwen3-vl-4b"), a 4-billion-parameter model served locally by LM Studio, with the same labels, configurations and scorer. A second pair of runs added rule 8 to the translator's instructions: a name with a Japanese honorific (#ja[さん], #ja[くん], #ja[ちゃん], #ja[様], #ja[先輩], #ja[先生], or #ja[屋さん] after a trade) is rendered with the listener's Vietnamese term from the bubble's pair, so #ja[相川さん] with the pair em/anh becomes "anh Aikawa" (@tab-local).
+
+#figure(
+  table(columns: (1.6fr, auto, auto, auto, auto), align: (left, center, center, center, center),
+    [Metric (oracle speakers, one run each)], [Ledger], [Comparison], [Ledger, rule 8], [Comparison, rule 8],
+    [Address term accepted, all 673 rows], [36.9%], [11.1%], [39.7%], [13.2%],
+    [Subset: line addresses the listener (72)], [70.8%], [36.1%], [83.3%], [37.5%],
+    [Self term accepted (715)], [35.2%], [17.5%], [35.2%], [15.5%],
+    [Names kept (58)], [55.2%], [41.4%], [69.0%], [44.8%],
+  ),
+  caption: [Address results with the local model, before and after rule 8, scored with the scorer of 3 December 2026.],
+) <tab-local>
+
+Line by line, rule 8 fixed 10 of the 72 subset lines in the ledger run and broke 1 (sign test p = 0.012), and on all rows it fixed 57 and broke 38 (p = 0.06, not significant). With rule 8 the ledger run is right on 35 subset lines where the comparison is wrong and wrong on 2 where it is right (p < 0.001). Rule 8 was written after reading the misses on these 72 rows and was tested on the same rows, so its effect on new text may be smaller. It was not tested with the remote model.
+
+The small model makes more mistakes overall: 17 empty lines against 7 for the remote model, and 69.0% of names kept against 91.4%. The ledger adds more to it, however. On the subset it raises the share from 37.5% to 83.3% with the local model and from 68.1% to 86.1% with the remote one, which already chooses many terms correctly from the line alone.
+
+== Speed and repair with the local model <sec-speed>
+
+The 4-billion-parameter model sometimes looped inside one JSON string for seven or eight minutes. Five changes followed, none of them to the ledger or Algorithm 1, and one of them adds a source to the resolver (the last point):
+
+- Shorter replies: bubbles are numbered "1", "2" and so on instead of their long ids, the reply is one line of JSON, and the free-text note is left empty unless a line needs review.
+- A cap on the reply of 300 tokens plus 200 per bubble, and a higher temperature when a malformed reply is asked again.
+- A check of every line against the page's own rules: a term outside the bubble's pair, a missing "I" or "you" where the Japanese has one, a kept honorific, Japanese left in, an English or empty line. Broken lines are asked again at most twice, and a new line replaces the old one only if it passes.
+- Each character's Vietnamese name, including a family or given name alone, is sent with the page.
+- When the ledger has no complete pair for the speaker and listener, the resolver uses the table's row from the other time period (confidence 0.75) before it guesses from one line's politeness. It applies only to pages in the present: inside a flashback a present-time row never takes the place of a cue-based guess (a change of 3 December; the detector finds no flashback page in OpenMantra, so no decision of these runs differs). It is never written into the ledger, and every page receives the same time label as before.
+
+#figure(
+  table(columns: (1.6fr, auto, auto, auto), align: (left, center, center, center),
+    [Metric (oracle speakers, ledger runs)], [Before, 4B], [2 Dec code, 4B (3 runs)], [3 Dec code, 4B (3 runs)], [2 Dec code, 8B (2 runs)],
+    [Subset: line addresses the listener (72)], [83.3%], [93.5%], [94.4%], [95.8 to 98.6%],
+    [Self term accepted (715)], [35.2%], [42.5%], [42.3%], [37.3 to 38.5%],
+    [Names kept (58)], [69.0%], [74.1%], [74.1%], [79.3%],
+    [Address term accepted, all 673 rows], [39.7%], [41.1%], [40.5%], [38.5 to 39.4%],
+    [Empty lines], [17], [7 to 8], [7 to 9], [8 to 9],
+  ),
+  caption: [The local model before and after the changes, scored with the scorer of 3 December 2026. The 3 December column is a new set of three runs with the code of that day, 4B model in LM Studio with a context of 17,152 tokens; the 8B model is #raw("qwen/qwen3-vl-8b").],
+) <tab-speed>
+
+On the same three series the 4B model took 472 s instead of 885 s. The self term improved over the earlier run in each of the six 4B runs (sign test p < 0.0001); the address term on all rows did not change beyond run-to-run variation (39.7 to 42.4% over the six runs). With the code of 2 December, the run with the ledger beat the comparison on 234 rows and lost on 6; with the code of 3 December, on 208 to 215 rows and lost on 10 to 15 against its own comparison run (11.0% on all rows). The 8B model leaves out "I" and "you" where the Japanese does, which reads naturally but lowers the all-row figures, and it took about 2.7 times as long. About 79 of the 715 self rows are lost where the character table and the labels disagree, for example Mizuki to Jin, "tớ" in the table against tôi, em or mình in the labels; neither was changed.
+
+The code of 3 December makes four changes: the table fallback applies only to pages in the present, so a present-time row can no longer replace a cue-based guess inside a flashback; the summary of earlier pages is built once per page, with the translation of each line and cut on entry boundaries (units pushed out by a page longer than the buffer wait for their translation, and half a header at the start of the summary is gone); the gateway checks that a name in the Japanese appears in the translation (one word of the Vietnamese name is enough); and the guardrail vocabulary gains cô, cháu, mẹ and bố and flags a line that mixes the expected pair with another pair. An offline replay of all five series with a stub translator, before and after, shows what the benchmark can see of this. No address decision of the 428 page runs changes, so the benchmark does not exercise the timeline fix. The prompts of 205 of the 214 pages of the ledger run change, only in the summary block (15 pages had an empty quoted line in the summary before and none now), and the prompts of the comparison run, which has no summary, are identical. The guardrail change only affects warnings. The name check marked 152 of 1,372 gateway calls as failing, 96 of them for that reason alone; the runs used a gateway without the paid fallback, so the answers were kept, and with the fallback on those calls would go to it. The six 4B runs show no change in the scores that exceeds the spread between runs (@tab-speed), so these changes are neither shown to help nor to hurt on this benchmark.
+
+== Evaluation criteria of the course
+
+#figure(
+  table(columns: (auto, 1fr), align: left,
+    [Criterion], [Assessment],
+    [Accuracy], [Measured: flashback detection and address terms, both below target],
+    [Efficiency], [Measured: about 16 ms of analysis per page; translation time depends on the external model],
+    [Robustness], [Partly tested: automated tests, fallback to the neutral pair, repair of model replies. Accuracy under OCR or speaker errors is not measured],
+    [Usability], [Not measured with users. The interface supports inspection and locking],
+    [Scalability], [Not measured beyond series of a few dozen pages],
+    [Maintainability], [Modules with separate tests and continuous integration; not measured otherwise],
+    [Value], [Not measured. No reader or translator study was run],
+  ),
+  caption: [The project against the course's evaluation criteria.],
+) <tab-criteria>
+
+== Targets
+
+#figure(
+  table(columns: (1.5fr, 1fr, 1.6fr), align: left,
+    [Target], [Status], [Evidence],
+    [Correct address pair above 90%], [Not met], [Listener term: 41.8% on all rows; 86.1% on the subset defined afterwards. Local model with rule 8: 39.7% and 83.3%; after @sec-speed: 41.1% and 93.5% (2 December code), 40.5% and 94.4% (3 December code)],
+    [Detect above 95% of past scenes], [Not met], [Recall 0.55],
+    [Above 98% of lines fit their bubbles], [Not measured], [The length check was not scored on the evaluation outputs],
+    [Natural reading], [Not measured], [Only the 30-line check by an AI assistant],
+    [Correct address terms (proposal)], [Measured], [@tab-address],
+    [Names and titles kept (proposal)], [Names measured, titles not], [91.4% of 58 names],
+    [Consistent address across lines (proposal)], [Measured], [79.3% of 29 pairs (5.6% of 36 under the scorer used until 2 December)],
+    [Flashback precision and recall on 200 pages (proposal)], [Measured], [@tab-flash and @tab-series],
+    [Reader edit effort (proposal)], [Not measured], [No user study],
+  ),
+  caption: [Status of every target set at the start of the project.],
+) <tab-targets>
+
+== Limitations
+
+- Speaker and listener are taken from labels. With predicted speakers the address results would very probably be lower.
+- Flashback detection uses labelled narration boxes and transcribed text.
+- The character tables that supply most pairs were drafted by an AI assistant and approved by people who had seen the labels, and at least one entry was changed to agree with them.
+- All address labels began as drafts by a Claude model, and the translator under test is also a Claude model. A shared preference between the two could raise the scores, and human verification reduces this risk without removing it.
+- The comparison run differs from the ledger run in more than the ledger.
+- Each remote-model configuration ran once, so the variation between runs of that model is unknown; the local-model runs in @sec-speed were repeated (3 runs for the 4B model, 2 for the 8B model). The sign tests compare lines within one pair of runs and do not cover it.
+- Rule 8 and the changes in @sec-speed were written after reading the errors on these rows and were measured on the same rows, with the local models only. The scorer was also changed after the first results (consistency, third person, overlapping names, 相川); the Haiku runs predate the later code changes and were rescored, not repeated.
+- The flashback weights were tuned on the only labelled set, and no separate test set exists. The course guidance that test data must not be used in other phases is not satisfied for flashback detection.
+- Both sets are small: five series each.
+
+== Reflection
+
+Decomposition helped with testing and diagnosis. Because time, ledger and resolver are separate, the replay in @tab-source could show where each pair came from, and the flashback errors could be traced to individual signals. Abstracting a page to a few signals and a relationship to one directed edge made every decision inspectable. The same abstraction sets the limit seen in the flashback results: pages that mark the past only through drawing style or content are invisible to it.
+
+Three things should be done differently. The success metrics should be fixed in detail before any run; the address metric penalizes lines that rightly omit a pronoun, and this was noticed only afterwards. The comparison should change one thing, by keeping all other context and removing only the ledger. A held-out set should be labelled before tuning starts, with consecutive pages, so that entry, exit and grace behaviour are tested as they occur in reading.
+
+= Conclusion and future work
+
+We designed and built a system that records who addresses whom, is designed to keep flashback address pairs apart from present ones, and lets a reader correct and lock each choice. With labelled narration and text, flashback detection reaches an F1 of 0.50 under leave-one-series-out tuning (taken from the tuning notes, not re-run, and likely optimistic), and it fails completely on some series. With correct speakers and a character table, an accepted address term appears in 41.8% of lines against 18.7% for a stripped run told to stay neutral, and most of that information comes from the table. With a small model run locally and a rule that translates Japanese honorifics, the figures are 39.7% and 13.2%, and 83.3% against 37.5% on lines that address the listener; the later speed and repair changes brought the local 4B figures to about 41% and 94% on those lines and halved the run time. The detector found no flashback page in OpenMantra, so the separation of past and present pairs has not been tested on translated lines.
+
+The next steps follow from the errors: predict speakers and measure the loss against the oracle setting; compare against a run that removes only the ledger; add visual and dialogue evidence for flashbacks that have no dark gutter or time word (a small vision-language model did not help, Section 7.2); test the honorific rule on new text and with the remote model; and measure with readers how much editing the output needs.
+
+#bibliography(bytes("
+yoshimoto:
+  type: article
+  title: Identifying zero pronouns in Japanese dialogue
+  author: Yoshimoto, Kei
+  date: 1988
+  page-range: 779-784
+  url: https://aclanthology.org/C88-2159/
+  parent:
+    type: proceedings
+    title: Proceedings of COLING 1988, volume 2
+manga109:
+  type: article
+  title: Building a manga dataset \"Manga109\" with annotations for multimedia applications
+  author: [\"Aizawa, Kiyoharu\", \"Fujimoto, Azuma\", \"Otsubo, Atsushi\", \"Ogawa, Toru\", \"Matsui, Yusuke\", \"Tsubota, Koki\", \"Ikuta, Hikaru\"]
+  date: 2020
+  page-range: 8-18
+  serial-number:
+    doi: 10.1109/MMUL.2020.2987895
+  parent:
+    type: periodical
+    title: IEEE MultiMedia
+    volume: 27
+    issue: 2
+hinami:
+  type: article
+  title: Towards fully automated manga translation
+  author: [\"Hinami, Ryota\", \"Ishiwatari, Shonosuke\", \"Yasuda, Kazuhiko\", \"Matsui, Yusuke\"]
+  date: 2021
+  url: https://arxiv.org/abs/2012.14271
+  parent:
+    type: proceedings
+    title: Proceedings of the AAAI Conference on Artificial Intelligence
+dialog:
+  type: article
+  title: \"Manga109Dialog: a large-scale dialogue dataset for comics speaker detection\"
+  author: [\"Li, Yingxuan\", \"Aizawa, Kiyoharu\", \"Matsui, Yusuke\"]
+  date: 2024
+  url: https://arxiv.org/abs/2306.17469
+  parent:
+    type: proceedings
+    title: IEEE International Conference on Multimedia and Expo (ICME)
+kaino:
+  type: article
+  title: Utilizing longer context than speech bubbles in automated manga translation
+  author: [\"Kaino, Hiroto\", \"Sugihara, Soichiro\", \"Kajiwara, Tomoyuki\", \"Ninomiya, Takashi\", \"Tanner, Joshua B.\", \"Ishiwatari, Shonosuke\"]
+  date: 2024
+  page-range: 17337-17342
+  url: https://aclanthology.org/2024.lrec-main.1505/
+  parent:
+    type: proceedings
+    title: Proceedings of LREC-COLING 2024
+lippmann:
+  type: article
+  title: Context-informed machine translation of manga using multimodal large language models
+  author: [\"Lippmann, Philip\", \"Skublicki, Konrad\", \"Tanner, Joshua\", \"Ishiwatari, Shonosuke\", \"Yang, Jie\"]
+  date: 2025
+  page-range: 3444-3464
+  url: https://aclanthology.org/2025.coling-main.232/
+  parent:
+    type: proceedings
+    title: Proceedings of the 31st International Conference on Computational Linguistics (COLING 2025)
+kinsui:
+  type: book
+  title: \"Vācharu nihongo: yakuwarigo no nazo\"
+  author: Kinsui, Satoshi
+  date: 2003
+  publisher: Iwanami Shoten
+  location: Tokyo
+wing:
+  type: article
+  title: Computational thinking
+  author: Wing, Jeannette M.
+  date: 2006
+  page-range: 33-35
+  serial-number:
+    doi: 10.1145/1118178.1118215
+  parent:
+    type: periodical
+    title: Communications of the ACM
+    volume: 49
+    issue: 3
+dejesus:
+  type: book
+  title: Applied computational thinking with Python
+  author: [\"de Jesús, Sofía\", \"Martinez, Dayrene\"]
+  date: 2020
+  publisher: Packt Publishing
+"), title: [References], style: "ieee", full: true)
+
+#heading(level: 1, numbering: none)[Statement on the use of AI]
+
+AI tools were used in the following ways.
+
+- The language model under evaluation, a Claude model, translates the lines.
+- A Claude model drafted all address labels, which team members then verified.
+- An AI assistant drafted the narration and time labels of the flashback set, checked by one team member.
+- An AI assistant drafted the character tables, which team members approved.
+- An AI assistant performed the two 30-line error checks in Section 7.
+- An AI assistant wrote prompt rule 8, ran the local-model evaluation and tested the vision-language model as a flashback signal.
+- Pilot test cases in the proposal were written with AI help.
+- This report was drafted by an AI assistant (Claude Code) from the repository, the project documents and the course material. The assistant also re-ran the tests, the scoring and the offline flashback run, computed the replay, consistency and draft-correction figures, and drew the diagrams and charts.
+
+#todo[Check this statement against the course guideline on responsible use of AI, add any other use (for example in writing code), and state who reviewed the report.]
+
+#heading(level: 1, numbering: none)[Team contributions]
+
+#table(columns: (auto, auto, 1fr), align: left,
+  [Student ID], [Name], [Who did what],
+  [25127452], [Châu Tiến Phát], [],
+  [25127317], [Ao Trường Giang], [],
+  [25127077], [Hồ Anh Khoa], [],
+  [25127198], [Lê Nhật Huy], [],
+  [25127429], [Nguyễn Minh Nghĩa], [],
+)
+
+#todo[Fill in the "Who did what" column.]
