@@ -129,3 +129,13 @@ def test_one_character_line_may_be_longer_than_six_times_its_source():
     dialogues = [{"bubble_id": "b01", "text_ja": "何"}]
     content = assistant([{"bubble_id": "b01", "translation_vi": "Cái gì?", "confidence_score": 0.9}])
     assert check_content(content, CFG, dialogues).ok
+
+
+def test_names_in_the_payload_are_the_glossary_and_one_word_of_the_name_is_enough():
+    from src.localai.quality import parse_user_payload
+    msg = [{"role": "user", "content": 'x {"dialogues": [{"bubble_id": "1", "text_ja": "在藤"}], "names": {"在藤": "Hiroya Arifuji"}}'}]
+    dialogues, names = parse_user_payload(msg)
+    assert names == {"在藤": "Hiroya Arifuji"}
+    ok = check_content(assistant([{"bubble_id": "1", "translation_vi": "Arifuji đến rồi."}]), CFG, dialogues, glossary=names)
+    bad = check_content(assistant([{"bubble_id": "1", "translation_vi": "Anh ấy đến rồi."}]), CFG, dialogues, glossary=names)
+    assert ok.ok and not bad.ok

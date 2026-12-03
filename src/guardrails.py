@@ -19,8 +19,8 @@ MIN_MAX_CHARS = 8
 # từ DRPG thì mới coi là lỗi (câu tỉnh lược chủ ngữ hợp lệ được bỏ qua).
 PRONOUN_VOCAB = [
     "tôi", "bạn", "tớ", "cậu", "mày", "tao", "ta", "mình", "ông", "bà",
-    "anh", "chị", "em", "ngươi", "thầy", "bọn em", "chúng em", "chúng tôi",
-]
+    "anh", "chị", "em", "ngươi", "thầy", "bọn em", "chúng em", "chúng tôi", "cô", "cháu", "mẹ", "bố",
+]  # "con" is left out: "con mèo", "con người" are not pronouns
 
 _LETTER = r"[a-zA-Zà-ỹÀ-Ỹ]"
 
@@ -31,9 +31,21 @@ def contains_token(text: str, token: str) -> bool:
     return re.search(pat, text, re.IGNORECASE) is not None
 
 
+# "cô giáo", "bà cụ", "chúng ta", "tự mình", "một mình": the word is part of a noun or a compound, not an address
+_COMPOUND = (rf"(?<!một )(?<!tự )(?<!chúng )(?<!{_LETTER}){{w}}(?!{_LETTER})"
+             rf"(?! (?:ấy|ta|kia|gái|trai|họ|ruột|sĩ|giáo|đơn|bé|cụ|chủ)(?!{_LETTER}))")
+
+
 def uses_any_pronoun(text: str) -> bool:
     low = text.lower()
     return any(contains_token(low, p) for p in PRONOUN_VOCAB)
+
+
+def stray_pronouns(text: str, tokens: list[str]) -> list[str]:
+    """Pronouns in the line that are not part of the pair `tokens` (a line with both "em" and "tao" mixes two pairs)."""
+    allowed = {w for t in tokens for w in [t.lower(), *t.lower().split()]}
+    low = text.lower()
+    return [p for p in PRONOUN_VOCAB if p not in allowed and re.search(_COMPOUND.format(w=re.escape(p)), low)]
 
 
 def _expected_tokens(edge: RelationEdge | None) -> list[str]:
@@ -69,7 +81,10 @@ def check_bubble(bubble: Bubble, translation: TranslationResult,
     pronoun_ok = True
     if tokens:
         if any(contains_token(translation.vi_c1, t) for t in tokens):
-            pronoun_ok = True
+            stray = stray_pronouns(translation.vi_c1, tokens)
+            if stray:  # the right term is there but so is another pair's
+                pronoun_ok = False
+                warnings.append(f"XƯNG HÔ: lẫn đại từ ngoài cặp chốt {' / '.join(tokens)}: {', '.join(stray)}")
         elif uses_any_pronoun(translation.vi_c1):
             pronoun_ok = False
             warnings.append(

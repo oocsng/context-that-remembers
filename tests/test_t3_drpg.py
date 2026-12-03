@@ -117,3 +117,13 @@ def test_card_names_a_gender_only_when_known():
     assert "giới tính: nữ" in EntityProfile("a", "A", gender="F").card()
     assert "giới tính: nam" in EntityProfile("a", "A", gender="M").card()
     assert "giới tính" not in EntityProfile("a", "A", gender="?").card()  # neutral 私 is no evidence
+
+
+def test_a_present_row_never_stands_in_inside_a_flashback():
+    from src.tiers.address_cues import extract_cues
+    from src.tiers.address_mapper import decide_address
+    g = DRPG()
+    g.seed_edge({"speaker": "tsubame", "addressee": "suzume", "self": "chị", "target": "em", "time": "present"})
+    g.push_snapshot("p9")  # a flashback with no row of its own for this pair
+    d = decide_address(g, "p9", "b1", "tsubame", "suzume", extract_cues("分かっているでしょう?"), "flashback", 0.9)
+    assert d.source != "ledger" and d.pair != ("chị", "em")

@@ -81,8 +81,9 @@ def decide_address(drpg: DRPG, page_id: str, bubble_id: str, speaker: str | None
         return AddressDecision(bubble_id, speaker, addressee, tl, locked, "locked", 1.0, False,
                                ["reader lock"])
     edge = drpg.get_edge(speaker, addressee)
-    if not (edge and edge.self_pronoun and edge.target_pronoun):
-        edge = drpg.table_fallback(speaker, addressee) or edge  # beats a guess from one line's politeness
+    if tl == "present" and not (edge and edge.self_pronoun and edge.target_pronoun):
+        # a present-time table row never stands in for what a flashback shows; beats a guess from one line's politeness
+        edge = drpg.table_fallback(speaker, addressee) or edge
     confidence = speaker_conf
     reason = "không có tín hiệu vai"
     if edge and edge.self_pronoun and edge.target_pronoun:

@@ -236,10 +236,11 @@ class ChapterRunner:
         # Tier 4 — FIFO + đồ thị con + tóm tắt -> gói ngữ cảnh.
         t0 = time.perf_counter()
         new_entity_ids = set(info["new_entities"])
-        evicted_count = 0
         # Các dòng đã dịch của trang trước, chụp TRƯỚC khi đẩy bóng của trang này vào: một trang có 11-17 bóng
         # lớn hơn FIFO k=12 nên sẽ đẩy chúng ra (sang tóm tắt) trước khi gói ngữ cảnh được dựng.
         earlier_units = list(self.tier4.buffer)
+        page_units: list[DialogueUnit] = []
+        evicted_now: list[DialogueUnit] = []
         for bid in order:
             a = next(x for x in assignments if x.bubble_id == bid)
             b = next(x for x in page.bubbles if x.bubble_id == bid)
@@ -253,10 +254,12 @@ class ChapterRunner:
                 pronoun_pair=decision.pair,
                 time_label=time_label,
                 is_new_entity=a.speaker in new_entity_ids)
-            evicted = self.tier4.push(unit)
-            evicted_count += len(evicted)
-            if evicted:
-                self.tier4.summarize(evicted, self.drpg)
+            page_units.append(unit)
+            evicted_now += self.tier4.push(unit)
+        evicted_count = len(evicted_now)
+        # Units of earlier pages have their translation: summarize them now, in one entry, so this page's pack has them.
+        # Units of this page pushed out by its own length (more than k bubbles) have none yet: they wait for the translation.
+        self.tier4.summarize([u for u in evicted_now if u.page_id != page_id], self.drpg)
         if evicted_count:
             self.tier4.summary_events.append(
                 f"T4 EVICT {evicted_count} đơn vị (FIFO k={self.k} đầy) -> nén tóm tắt "
@@ -290,9 +293,10 @@ class ChapterRunner:
 
         # Điền bản dịch vào các đơn vị FIFO vừa đẩy (để tóm tắt sau có nội dung).
         vi_by_id = {t.bubble_id: t.vi_c1 for t in translations}
-        for u in self.tier4.buffer:
-            if u.page_id == page_id and u.bubble_id in vi_by_id:
+        for u in page_units:
+            if u.bubble_id in vi_by_id:
                 u.text_vi = vi_by_id[u.bubble_id]
+        self.tier4.summarize([u for u in evicted_now if u.page_id == page_id], self.drpg)
 
         # Bước 7 — guardrails.
         t0 = time.perf_counter()

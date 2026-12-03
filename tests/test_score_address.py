@@ -70,3 +70,28 @@ def test_address_in_line_counts_only_rows_whose_japanese_addresses_the_listener(
     r = sa.score({"b1": "Chị đợi em với", "b2": "Cảm ơn nhiều"}, GOLD, NAMES)
     assert r["address_accuracy"]["all"] == {"n": 2, "accuracy": 0.5}  # "ありがとう" has no address, still counted
     assert r["address_in_line"]["all"] == {"n": 1, "accuracy": 1.0}   # only "レーネさん、待って"
+
+
+def test_third_person_is_not_the_term():
+    assert sa.find_term("Anh ấy đến rồi", ["anh"]) is None
+    assert sa.find_term("Cô ấy nói vậy", ["cô"]) is None
+    assert sa.find_term("Anh đến rồi", ["anh"]) == "anh"
+
+
+def test_consistency_ignores_dropped_pronouns_and_the_name_after_the_term():
+    gold = [{"book_title": "s", "bubbles": [
+        box("c1", "レーネさん", "Siora", "Lene", [], ["chị Lene", "chị"]),
+        box("c2", "ありがとう", "Siora", "Lene", [], ["chị Lene", "chị"]),
+        box("c3", "待って", "Siora", "Lene", [], ["chị Lene", "chị"]),
+        box("d1", "待って", "Siora", "Bill", [], ["anh"]),
+        box("d2", "待って", "Siora", "Bill", [], ["anh"])]}]
+    out = {"c1": "Chị Lene, đợi em!", "c2": "Cảm ơn nhé.", "c3": "Đợi chị với.", "d1": "Đợi đã.", "d2": "Nhanh lên."}
+    r = sa.score(out, gold, {})
+    # Lene: "chị Lene" and "chị" are one word, the line without a term says nothing; Bill: no line has a term
+    assert r["consistency"] == {"pairs": 1, "n": 1, "accuracy": 1.0}
+
+
+def test_a_name_inside_a_longer_name_is_counted_once():
+    gold = [{"book_title": "s", "bubbles": [box("n1", "桜野ツバメが来た", "Siora", "Lene", [], ["chị"])]}]
+    names = {"s": {"桜野ツバメ": ["Tsubame Sakurano"], "ツバメ": ["Tsubame"]}}
+    assert sa.score({"n1": "Tsubame Sakurano đến."}, gold, names)["names_kept"] == {"n": 1, "accuracy": 1.0}

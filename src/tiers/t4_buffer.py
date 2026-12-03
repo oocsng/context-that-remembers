@@ -69,8 +69,10 @@ class Tier4Buffer:
         add = (f"[{evicted[0].page_id}..{evicted[-1].page_id}] Nhân vật hoạt động: {roster}. "
                f"Diễn tiến: {chunk}")
         self.summary = (self.summary + " || " + add).strip(" |")
-        if len(self.summary) > MAX_SUMMARY_CHARS:
-            self.summary = self.summary[-MAX_SUMMARY_CHARS:]
+        parts = self.summary.split(" || ")
+        while len(parts) > 1 and len(" || ".join(parts)) > MAX_SUMMARY_CHARS:  # drop whole old entries, never half a word
+            parts.pop(0)
+        self.summary = " || ".join(parts)[-MAX_SUMMARY_CHARS:]  # one entry longer than the cap is still cut
 
     # ----- truy xuất ------------------------------------------------------------
     def build_context_pack(self, page_id: str, time_label: str,
