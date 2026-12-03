@@ -35,9 +35,14 @@ describe("sidecar routes", () => {
   });
 
   it("a missing model file is 503 naming it", async () => {
+    const saved = env.detectorModel;
     env.detectorModel = "no-such-detector.onnx";
-    const res = await post("/detect", { image: png });
-    expect(res.status).toBe(503);
-    expect(((await res.json()) as { error: string }).error).toMatch(/^model missing: .*no-such-detector\.onnx$/);
+    try {
+      const res = await post("/detect", { image: png });
+      expect(res.status).toBe(503);
+      expect(((await res.json()) as { error: string }).error).toMatch(/^model missing: .*no-such-detector\.onnx$/);
+    } finally {
+      env.detectorModel = saved;
+    }
   });
 });

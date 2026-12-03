@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from src.localai.config import load_dotenv
 from src.mt.speakers import KEEP_ROLES, VisionClient, propose_pages
 from src.openmantra import ROOT
 from src.web import redraw_client
@@ -60,6 +61,7 @@ def sidecar_ocr(image: bytes) -> dict:
 
 
 def vision_propose(pages, errors: list[str]):
+    load_dotenv(ROOT / ".env")  # a fixed MVP_VISION_* line takes effect without a restart
     return propose_pages(pages, VisionClient(), errors)
 
 

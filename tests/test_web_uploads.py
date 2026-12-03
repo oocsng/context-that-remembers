@@ -332,6 +332,7 @@ def test_upload_without_vision_still_registers(client, updir, monkeypatch):
 
 def test_default_propose_without_config_becomes_the_warning(session, tmp_path, monkeypatch):
     monkeypatch.setattr(uploads, "UPLOAD_DIR", tmp_path / "uploads")
+    monkeypatch.setattr(uploads, "load_dotenv", lambda *_: None)  # the real .env may define MVP_VISION_*
     for name in ("API_BASE", "API_KEY", "MODEL"):
         monkeypatch.delenv(f"MVP_VISION_{name}", raising=False)
     session.start_upload("t", uploads.validate([("a.png", image())]), ocr=ocr_of([region("r1", "あ")]))

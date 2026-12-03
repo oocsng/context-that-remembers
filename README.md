@@ -2,7 +2,7 @@
 
 **Course:** Computational Thinking (CSC10014)  
 **Team:** Generation of Miracles (Châu Tiến Phát, Ao Trường Giang, Hồ Anh Khoa, Lê Nhật Huy, Nguyễn Minh Nghĩa)  
-**Date:** November 2026  
+**Date:** December 2026  
 
 [English](#english) | [Tiếng Việt](#tiếng-việt)
 
@@ -363,7 +363,7 @@ cd .. && python -m src.web                   # tự khởi động sidecar và t
 
 - Thiếu Node hoặc model thì web vẫn chạy và chế độ đọc tiếng Nhật có sẵn vẫn dùng được; các chức năng cần sidecar báo "Chưa cài OCR/vẽ lại: chạy npm run models trong redraw/".
 - Sidecar đang chạy sẵn thì phải khởi động lại sau `npm run models` hoặc sau khi mã trong `redraw/` thay đổi: ứng dụng dùng lại tiến trình đang nghe ở cổng 8788.
-- Đoán người nói cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` (model đọc được ảnh; `setup.bat` ghi ba dòng này khi chọn model đọc ảnh cục bộ, hoặc dùng khoá OpenRouter). Thiếu thì vẫn upload được, nhưng bộ không có người nói và dòng cảnh báo hiện ở thanh bên. Điền xong thì khởi động lại app, xoá bộ đó và tải lên lại. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
+- Đoán người nói cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` (model đọc được ảnh; `setup.bat` ghi ba dòng này khi chọn model đọc ảnh cục bộ, hoặc dùng khoá OpenRouter). Thiếu thì vẫn upload được, nhưng bộ không có người nói và dòng cảnh báo hiện ở thanh bên. Điền xong thì xoá bộ đó và tải lên lại. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
 - Trang đã xoá chữ Nhật được lưu ở `results/redraw_cache/` (git bỏ qua): mở lại, tải lại trang hay khởi động lại app đều không phải chờ.
 - Xoá chữ Nhật trên card rời (Windows): chọn card đồ hoạ ở câu hỏi cuối của `setup.bat` (hoặc thêm `INPAINT_DEVICE=dml` vào `.env`) rồi khởi động lại app và sidecar. Trên RTX 3070 Laptop, mỗi trang mất 1,5-1,9 giây thay vì 8-16 giây trên CPU.
 - Đọc chữ (OCR) cũng chạy trên card khi có `INPAINT_DEVICE=dml`; chỉ cần `OCR_DEVICE` (`dml` hoặc `cpu`) khi muốn khác. Trên RTX 3070 Laptop, đọc chữ 40 trang mất 52 giây thay vì khoảng 160 giây; 540/554 câu giống hệt bản đọc bằng CPU.

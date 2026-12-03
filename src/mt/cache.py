@@ -16,6 +16,7 @@ import os
 import re
 import threading
 import time
+import uuid
 from dataclasses import asdict
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def _safe(page_id: str) -> str:
 
 def _write_atomic(path: Path, data: str) -> None:
     """A crash mid-write must not leave half a file under the final name."""
-    tmp = path.with_name(path.name + ".tmp")
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")  # one per call: two writers never share a temp file
     tmp.write_text(data, encoding="utf-8")
     os.replace(tmp, path)
 
@@ -181,7 +182,7 @@ class CachingTranslator:
                     try:
                         cached = [TranslationResult(**{**d, "address_pair": tuple(d["address_pair"]) if d["address_pair"] else None})
                                   for d in json.loads(found.read_text(encoding="utf-8"))]
-                    except (ValueError, KeyError, TypeError):  # a torn or damaged file is a miss: the write below replaces it
+                    except (OSError, ValueError, KeyError, TypeError):  # a torn or damaged file is a miss: the write below replaces it
                         cached = None
                     if cached is not None:
                         self.hits += 1
