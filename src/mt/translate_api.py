@@ -185,10 +185,10 @@ class ApiTranslator:
             bid = ids.get(str(item["bubble_id"]), item["bubble_id"])
             results.append(TranslationResult(
                 bubble_id=bid,
-                vi_c1=item.get("translation_vi", "").strip(),
+                vi_c1=str(item.get("translation_vi") or "").strip(),
                 vi_c0="",  # C0 thật là lần chạy riêng với address_mode="none", không lấy từ gold
                 chosen_pronouns=item.get("chosen_pronouns"),
-                source=self.source, notes=item.get("notes", "")))
+                source=self.source, notes=item.get("notes") or ""))
         # Bong bóng nào model bỏ sót thì đánh dấu lỗi.
         missing = [bid for bid in order if bid not in {r.bubble_id for r in results}]
         for bid in missing:
@@ -216,7 +216,12 @@ class ApiTranslator:
                          json=body, timeout=self.timeout_s)
             content = resp.json()["choices"][0]["message"]["content"]
             try:
-                return json.loads(_extract_json(content), strict=False)  # chấp nhận xuống dòng thật trong chuỗi
+                if not isinstance(content, str):  # null content (a refusal, a tool call): ask again like any broken answer
+                    raise ValueError(f"API trả về content không phải chuỗi: {content!r}"[:200])
+                parsed = json.loads(_extract_json(content), strict=False)  # chấp nhận xuống dòng thật trong chuỗi
+                if not (isinstance(parsed, list) and all(isinstance(it, dict) and "bubble_id" in it for it in parsed)):
+                    raise ValueError("API trả về JSON không phải danh sách bong bóng")
+                return parsed
             except ValueError:  # model viết JSON hỏng (thiếu dấu, quote chưa escape...): hỏi lại
                 if attempt == JSON_RETRIES:
                     raise
@@ -227,7 +232,11 @@ class ApiTranslator:
         Japanese or Chinese left in, a line left out); a new line replaces the old one only if it passes."""
         if not decisions:  # only ChapterRunner pages carry the rules to check against
             return parsed
-        got = {str(it.get("bubble_id")): it for it in parsed if isinstance(it, dict)}
+        got = {}
+        for it in parsed:  # a model that echoes the original id still answers the short id's line, not a second one
+            if isinstance(it, dict):
+                key = str(it.get("bubble_id"))
+                got[key if key in ids else {bid: sid for sid, bid in ids.items()}.get(key, key)] = it
         text_ja = {b.bubble_id: b.text_ja for b in page.bubbles}
         payload = json.loads(messages[1]["content"].split("\n", 1)[1])
         for temperature in REPAIR_TEMPERATURES:  # a small model often gets it on the second try
@@ -297,7 +306,7 @@ def line_problem(vi: str, ja: str, pair: tuple[str, ...]) -> str:
         return f'giữ hậu tố tiếng Nhật "{kept[0]}": gọi người nghe là "{pair[-1]}" kèm tên'
     allowed = {w for t in pair for w in [t.lower(), *t.lower().split()]}
     wrong = [w for w in ADDRESS_WORDS if w not in allowed and re.search(
-        rf"(?<![{_LETTER}]){re.escape(w)}(?![{_LETTER}])(?! (?:ấy|ta|kia|gái|trai|họ|ruột)(?![{_LETTER}]))", vi.lower())]
+        rf"(?<!một )(?<![{_LETTER}]){re.escape(w)}(?![{_LETTER}])(?! (?:ấy|ta|kia|gái|trai|họ|ruột|sĩ)(?![{_LETTER}]))", vi.lower())]
     if wrong:
         return (f'dùng "{", ".join(wrong)}" sai cặp xưng hô: thay bằng "{pair[0]}" khi người nói tự xưng'
                 + (f', "{pair[1]}" khi gọi người nghe' if len(pair) > 1 else "") + ", đừng bỏ đại từ")

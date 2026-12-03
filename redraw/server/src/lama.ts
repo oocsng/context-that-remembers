@@ -47,7 +47,10 @@ export function loadLama(v: LamaVariant = "lama", device: InpaintDevice = INPAIN
       const sha = createHash("sha256").update(bytes).digest("hex");
       if (sha !== LAMA_MODELS[v].sha256) throw new Error(`LaMa (${v}) checksum mismatch (${sha})`);
       return ort.InferenceSession.create(bytes, sessionOptions(device));
-    })();
+    })().catch((e) => {
+      sessions.delete(`${v}|${device}`);
+      throw e;
+    });
     sessions.set(`${v}|${device}`, s);
   }
   return s;

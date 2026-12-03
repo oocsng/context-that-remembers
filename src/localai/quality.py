@@ -89,7 +89,7 @@ def check_content(content: str, cfg: LocalAIConfig,
         # "..." or "?!" answering a line with no Japanese letters is right, not a failure
         if not (_VI_RE.search(vi) or re.search(r"[a-zA-Z]", vi)) and ja_char_count(src_by_id.get(bid, "x")):
             reasons.append(f"{bid}: không phải văn bản tiếng Việt")
-        ratio = len(vi) / max(1, len(src_by_id.get(bid, "")))
+        ratio = len(vi) / max(3, len(src_by_id.get(bid, "")))  # a 1-2 character line ("何") needs more than 6x its length
         if src_by_id.get(bid) and not (cfg.min_len_ratio <= ratio <= cfg.max_len_ratio):
             reasons.append(
                 f"{bid}: tỷ lệ độ dài {ratio:.1f} ngoài [{cfg.min_len_ratio}, "

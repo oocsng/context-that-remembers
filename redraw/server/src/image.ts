@@ -9,8 +9,12 @@ export interface DecodedPage {
   ctx: SKRSContext2D;
 }
 
+/** A small file can unpack to a huge bitmap: the page is copied several times over (canvas, pixels, masks). */
+const MAX_PIXELS = 64e6;
+
 export async function decodeImage(bytes: Buffer): Promise<DecodedPage> {
   const img = await loadImage(bytes);
+  if (img.width * img.height > MAX_PIXELS) throw new Error("image too large");
   const canvas = createCanvas(img.width, img.height);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#ffffff";

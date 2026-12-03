@@ -171,7 +171,7 @@ export function predictInpaint(img: RGBAImage, regions: TextRegion[]): string[] 
   const copy: RGBAImage = { width: img.width, height: img.height, data: new Uint8ClampedArray(img.data) };
   const out: string[] = [];
   for (const r of regions) {
-    const snap = snapshot(copy, r.bubble ? unionBox([...r.members, r.bubble]) : expand(unionBox(r.members), 6));
+    const snap = snapshot(copy, expand(r.bubble ? unionBox([...r.members, r.bubble]) : unionBox(r.members), 6)); // the erase pads its boxes by 3 px
     const area_ = textArea(r, !!r.bubble && cornersFlat(copy, r.bubble));
     const erase = eraseRegion(copy, area_, { bubble: r.bubble, mode: r.bubble ? "auto" : "glyph", maxMid: r.bubble ? MAX_MID_BUBBLE : MAX_MID_FREE });
     let residue = erase.mode === "skipped" ? Infinity : glyphResidue(copy, area_);
@@ -258,7 +258,7 @@ export function renderTranslation(
       deferred.push({ r, t, charSize });
       continue;
     }
-    const snap = snapshot(img, r.bubble ? unionBox([...r.members, r.bubble]) : expand(unionBox(r.members), 6));
+    const snap = snapshot(img, expand(r.bubble ? unionBox([...r.members, r.bubble]) : unionBox(r.members), 6)); // the erase pads its boxes by 3 px
     const area_ = textArea(r, !!r.bubble && cornersFlat(img, r.bubble));
     // A balloon erased glyph by glyph (no closed interior) only loses ink near its own text boxes.
     const glyphBoxes = r.bubble ? r.members.map((m) => clipTo(expand(m, Math.max(3, 0.25 * (charSize ?? 16))), r.bubble!)) : undefined;
@@ -283,7 +283,7 @@ export function renderTranslation(
     // inpainting model for a strip brings back ghosts of every glyph.
     const outside = r.bubble ? stripsOutside(area_, r.bubble) : [];
     if (outside.length && residue <= MAX_RESIDUE) {
-      const before = outside.map((s) => snapshot(img, s));
+      const before = outside.map((s) => snapshot(img, expand(s, 3)));
       const strip = eraseRegion(img, outside, { mode: "glyph", maxMid: MAX_MID_FREE, charSize });
       if (strip.mode === "skipped" || glyphResidue(img, outside, charSize) > MAX_RESIDUE) for (const s of before) restore(img, s);
     }

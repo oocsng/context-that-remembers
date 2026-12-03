@@ -1,5 +1,5 @@
 {
-  "_about": "Proper names per OpenMantra series for the 'names kept' metric: Japanese form -> accepted Vietnamese spellings. Add the other three series when they are labelled.",
+  "_about": "Proper names per OpenMantra series for the 'names kept' metric: Japanese form -> accepted Vietnamese spellings. Bare 相川 (before さん) is left out on purpose: listing it would change the names_kept denominator.",
   "tojime_no_siora": {
     "シオラ": ["Siora", "Shiora"],
     "レーネ": ["Lene", "Rene"],

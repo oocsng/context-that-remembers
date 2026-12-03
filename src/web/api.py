@@ -96,7 +96,8 @@ def create_app(session: Session | None = None) -> FastAPI:
         return JobOut.model_validate(session.upload) if session.upload else None
 
     @app.post("/api/upload/stop", status_code=204)
-    def stop_upload() -> None:
+    def stop_upload(request: Request) -> None:
+        local_only(request, "Chỉ dừng được từ giao diện chạy trên máy này.")
         session.stop_upload()
 
     @app.get("/api/status")
@@ -105,8 +106,8 @@ def create_app(session: Session | None = None) -> FastAPI:
 
     @app.put("/api/settings")
     def put_settings(body: SettingsIO, series: str | None = None) -> JobOut | None:
-        session.set_settings(Settings(**body.model_dump()), known(series) if series else None)
-        return job()
+        started = session.set_settings(Settings(**body.model_dump()), known(series) if series else None)
+        return JobOut.model_validate(started) if started else None
 
     @app.get("/api/series/{sid}")
     def series_state(sid: str) -> SeriesStateOut:
@@ -178,18 +179,20 @@ def create_app(session: Session | None = None) -> FastAPI:
         return job()
 
     @app.post("/api/series/{sid}/reset", status_code=204)
-    def reset(sid: str) -> None:
+    def reset(request: Request, sid: str) -> None:
+        local_only(request, "Chỉ đặt lại được từ giao diện chạy trên máy này.")
         session.reset(known(sid))
 
     @app.post("/api/series/{sid}/locks")
     def add_lock(sid: str, body: LockIn) -> JobOut | None:
-        session.add_lock(known(sid), body.speaker, body.addressee, body.self_term, body.target_term, body.scope)
-        return job()
+        started = session.add_lock(known(sid), body.speaker, body.addressee, body.self_term, body.target_term,
+                                   body.scope)
+        return JobOut.model_validate(started) if started else None
 
     @app.post("/api/series/{sid}/locks/remove")
     def remove_lock(sid: str, body: UnlockIn) -> JobOut | None:
-        session.remove_lock(known(sid), body.speaker, body.addressee, body.scope)
-        return job()
+        started = session.remove_lock(known(sid), body.speaker, body.addressee, body.scope)
+        return JobOut.model_validate(started) if started else None
 
     @app.post("/api/cache/clear", status_code=204)
     def clear_cache(request: Request) -> None:
@@ -205,7 +208,8 @@ def create_app(session: Session | None = None) -> FastAPI:
         return job()
 
     @app.post("/api/job/stop", status_code=204)
-    def stop() -> None:
+    def stop(request: Request) -> None:
+        local_only(request, "Chỉ dừng được từ giao diện chạy trên máy này.")
         session.stop()
 
     if (STATIC / "index.html").exists():

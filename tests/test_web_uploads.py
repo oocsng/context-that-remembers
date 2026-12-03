@@ -583,3 +583,37 @@ def test_translating_during_an_upload_asks_the_same_as_translating_afterwards(ma
     after.start_translate(sid, None)
     assert after.wait().state == "done"
     assert answers(tmp_path / "cache") == answers(tmp_path / "after") != {}
+
+
+def test_bodyless_posts_refuse_foreign_origin(client):
+    evil = {"Origin": "https://evil.example"}
+    for url in ("/api/upload/stop", "/api/job/stop", "/api/series/balloon_dream/reset"):
+        assert client.post(url, headers=evil).status_code == 403, url
+        assert client.post(url, headers={"Origin": "http://localhost:5173"}).status_code == 204, url
+
+
+def test_replace_temp_names_are_unique(tmp_path, monkeypatch):
+    seen = []
+    real = os.replace
+    monkeypatch.setattr(os, "replace", lambda a, b: (seen.append(Path(a).name), real(a, b)))
+    for _ in range(2):
+        uploads._replace(tmp_path / "x.json", "{}")
+    assert len(set(seen)) == 2 and not list(tmp_path.glob("*.part"))
+
+
+def test_retranslating_one_upload_keeps_the_cache_of_another(make_session, stub, updir, monkeypatch):
+    from fastapi.testclient import TestClient
+    from src.web.api import create_app
+    session = make_session(stub, cache=True)
+    client = TestClient(create_app(session))
+    sids = []
+    for text in ("a", "b"):  # both uploads name their pages p001, p002
+        monkeypatch.setattr(uploads, "sidecar_ocr", ocr_of([region("r1", text)], [region("r1", text * 2)]))
+        sids.append(upload(client)[0])
+        assert client.post(f"/api/series/{sids[-1]}/translate", json={}).status_code == 200
+        wait_job(client)
+    cached = lambda: list(session._cache_dir.glob("p001__*.json"))  # noqa: E731
+    assert len(cached()) == 4  # a ledger and a no-ledger answer per upload
+    client.post(f"/api/series/{sids[1]}/translate", json={"upto": "p001", "refresh": "page"})
+    wait_job(client)
+    assert len(cached()) == 4

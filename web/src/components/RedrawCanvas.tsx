@@ -65,12 +65,13 @@ interface Props {
   page: Page
   selected: string | null
   view: ZoomView
+  ledgerOn: boolean
   onSelect(id: string): void
   onUnavailable(message: string): void
 }
 
 /** The page redrawn with its Vietnamese lettered in place. The original image shows until this page's drawing is ready. */
-export function RedrawCanvas({ sid, page, view, onSelect, onUnavailable }: Props) {
+export function RedrawCanvas({ sid, page, ledgerOn, view, onSelect, onUnavailable }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const at = `${sid}/${page.page_id}`
   const src = `/api/series/${sid}/pages/${page.page_id}/image`
@@ -82,7 +83,7 @@ export function RedrawCanvas({ sid, page, view, onSelect, onUnavailable }: Props
   useEffect(() => {
     let live = true // false once the page or its text changed: nothing late may draw or flip the view
     const path = { sid, pid: page.page_id }
-    const translations = regionTranslations(page.lines ?? [])
+    const translations = regionTranslations(page.lines ?? [], ledgerOn)
     const run = async () => {
       setProblem(null)
       setErasing(null)
@@ -146,7 +147,7 @@ export function RedrawCanvas({ sid, page, view, onSelect, onUnavailable }: Props
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [at, lines])
+  }, [at, lines, ledgerOn])
 
   const shown = drawn?.at === at
   return (

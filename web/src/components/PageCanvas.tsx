@@ -15,7 +15,10 @@ export function PageCanvas({ sid, page, hues, selected, view, onSelect }: { sid:
   const [ready, setReady] = useState<string | null>(null) // src whose image has loaded
   useEffect(() => {
     const el = sheet.current!
-    const ro = new ResizeObserver(() => page.width && page.height && setScale(Math.min(el.clientWidth / page.width, el.clientHeight / page.height)))
+    const ro = new ResizeObserver(() => {
+      const s = page.width && page.height ? Math.min(el.clientWidth / page.width, el.clientHeight / page.height) : 0
+      if (s > 0) setScale(s) // a transient 0x0 box would make the badge radius infinite
+    })
     ro.observe(el)
     return () => ro.disconnect()
   }, [page.width, page.height])

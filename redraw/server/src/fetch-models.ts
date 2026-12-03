@@ -5,7 +5,7 @@
  *   npm run models
  */
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { ROOT } from "./env";
 
@@ -51,7 +51,8 @@ for (const { repo, rev, dir, files } of SETS) {
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (sha(bytes) !== want) throw new Error(`${file}: checksum mismatch, not saved`);
     await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, bytes);
+    await writeFile(`${path}.part`, bytes); // a killed download never leaves a half file under the real name
+    await rename(`${path}.part`, path);
     console.log(`fetched  ${file} (${(bytes.length / 1e6).toFixed(1)} MB)`);
   }
 }

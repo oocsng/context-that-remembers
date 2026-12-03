@@ -110,3 +110,10 @@ def test_a_table_row_from_the_other_time_is_the_fallback_but_never_enters_the_le
     assert (d.pair, d.source, d.confidence) == (("chị", "em"), "ledger", 0.75)  # not keigo's "tôi - chị"
     assert g.get_edge("tsubame", "suzume") is None
     assert g.table_fallback("x", "y") is None
+
+
+def test_card_names_a_gender_only_when_known():
+    from src.tiers.t3_drpg import EntityProfile
+    assert "giới tính: nữ" in EntityProfile("a", "A", gender="F").card()
+    assert "giới tính: nam" in EntityProfile("a", "A", gender="M").card()
+    assert "giới tính" not in EntityProfile("a", "A", gender="?").card()  # neutral 私 is no evidence

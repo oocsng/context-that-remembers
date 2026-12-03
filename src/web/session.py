@@ -275,6 +275,7 @@ class Session:
     def _get_translator(self):
         """The real model (remote or local); a missing config is an error, never a fallback."""
         s = self.settings
+        load_dotenv(ROOT / ".env")  # README: an edited .env takes effect on the next run, no restart
         env_sig = (
             (os.environ.get("MVP_API_BASE", ""), os.environ.get("MVP_API_KEY", ""), os.environ.get("MVP_API_MODEL", ""))
             if s.model == "live" else
@@ -327,7 +328,7 @@ class Session:
                     work[0].lock_pair(spk, adr, s_p, t_p, time_scope=sc)
             if hasattr(translator, "refresh"):
                 translator.refresh = refresh
-                if isinstance(translator, CachingTranslator):
+                if isinstance(translator, CachingTranslator) and series.group != "Tải lên":  # uploads all use p001...: evict would wipe another upload's cache
                     translator.evict(refresh)  # every cached version of these pages goes to one backup folder
             while True:
                 growing = follow and self._uploading(job.series_id)  # read before the page list

@@ -27,6 +27,13 @@ function array<T>(value: unknown, name: string): T[] {
   return value;
 }
 
+/** Regions the erase can work on: a region with no text boxes has nothing to find (and would be a 500). */
+function regionsWithBoxes(value: unknown): TextRegion[] {
+  const regions = array<TextRegion>(value, "regions");
+  if (regions.some((r) => !Array.isArray(r?.members) || !r.members.length)) throw bad("every region needs a non-empty members array");
+  return regions;
+}
+
 export const app = new Hono();
 
 app.use(bodyLimit({ maxSize: 30 * 1024 * 1024, onError: (c) => c.json({ error: "body too large" }, 413) }));
@@ -71,7 +78,7 @@ app.post("/mark", async (c) => {
 
 app.post("/inpaint", async (c) => {
   const { body, page } = await read(c);
-  const regions = array<TextRegion>(body.regions, "regions");
+  const regions = regionsWithBoxes(body.regions);
   const ids = array<string>(body.ids, "ids");
   const rejected: Rejected[] = [];
   const patches = await inpaintRegions(page, regions.filter((r) => ids.includes(r.id)), {}, rejected, regions);

@@ -6,6 +6,9 @@ bổ sung nhãn thủ công của nhóm cho MVP:
   - glossary Ja-Vi
   - nhãn thật is_flashback_truth (chỉ dùng để ĐÁNH GIÁ, pipeline không được đọc)
 
+LEGACY: nhãn SPEAKERS bên dưới viết cho các trang MN109-01..10; flashback_gold.json hiện tại có mã trang khác nên script báo KeyError.
+annotations_mvp.json đã commit sẵn, không cần chạy lại.
+
 Chạy:  python3 scripts/build_annotations.py
 """
 import json

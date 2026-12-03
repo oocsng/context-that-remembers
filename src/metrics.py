@@ -121,7 +121,7 @@ def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
             statistics.mean([
                 sum(1 for a in r.speakers if a.yakuwarigo_hints) / len(r.speakers)
                 for r in results.values() if r.speakers
-            ]) if results else 0.0, 4),
+            ]) if any(r.speakers for r in results.values()) else 0.0, 4),
         "content_units_total": total_units,
         "fifo_k": runner.k,
         "summary_file_chars": len(runner.tier4.summary),

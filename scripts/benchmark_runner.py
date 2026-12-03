@@ -1,5 +1,6 @@
 """
 Generation of Miracles - Latency & Translation Accuracy Benchmark Runner
+LEGACY MOCK, không phải số đo thật: latency là time.sleep và PRA luôn 100%; số liệu thật nằm ở results/.
 Script đo đạc tốc độ (latency p50/p95) và chất lượng dịch thuật (Pronoun Accuracy, Glossary Compliance, Character-level F-score).
 """
 

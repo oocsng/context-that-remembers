@@ -458,3 +458,64 @@ def test_names_on_the_page_go_to_the_model_with_their_vietnamese_spelling():
     payload = json.loads(build_request_messages(page, [], [], g, SimpleNamespace(render_prompt_block=lambda: ""))[1]
                          ["content"].split("\n", 1)[1])
     assert payload["names"] == {"宏也": "Arifuji Hiroya", "すずめ": "Suzume"}  # 桜野 is both sisters: left out
+
+
+def _api_translate(monkeypatch, bodies, decisions=None, order=("a",), ids=None):
+    """ApiTranslator.translate_page with the model's content replaced by each of `bodies` in turn."""
+    from types import SimpleNamespace
+    from src.mt import translate_api
+    sent = []
+    answers = iter(bodies)
+
+    def fake_post(*a, **k):
+        sent.append(1)
+        body = {"choices": [{"message": {"content": next(answers)}}]}
+        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: body)
+
+    monkeypatch.setattr(translate_api.requests, "post", fake_post)
+    monkeypatch.setattr(translate_api, "build_request_messages", lambda *a, **k: [
+        {"role": "system", "content": "s"},
+        {"role": "user", "content": 'x\n{"dialogues": [' + ", ".join(
+            '{"bubble_id": "%d"}' % (i + 1) for i in range(len(order))) + "]}"}])
+    page = SimpleNamespace(page_id="p", bubbles=[SimpleNamespace(bubble_id=b, text_ja="私") for b in order])
+    out = translate_api.ApiTranslator(base="http://x", key="k", model="m").translate_page(
+        page, list(order), [], None, None, decisions=decisions)
+    return out, sent
+
+
+def test_null_content_is_asked_again(monkeypatch):
+    out, sent = _api_translate(monkeypatch, [None, '[{"bubble_id": "1", "translation_vi": "Ừ."}]'])
+    assert len(sent) == 2 and [t.vi_c1 for t in out] == ["Ừ."]
+
+
+def test_non_bubble_json_is_asked_again(monkeypatch):
+    out, sent = _api_translate(monkeypatch, ['["x"]', '[{"bubble_id": "1", "translation_vi": "Ừ."}]'])
+    assert len(sent) == 2 and [t.vi_c1 for t in out] == ["Ừ."]
+
+
+def test_null_translation_or_notes_becomes_an_empty_string(monkeypatch):
+    out, _ = _api_translate(monkeypatch, ['[{"bubble_id": "1", "translation_vi": null, "notes": null}]'])
+    assert (out[0].vi_c1, out[0].notes) == ("", "")
+
+
+def test_original_id_in_the_first_answer_is_not_answered_twice(monkeypatch):
+    from types import SimpleNamespace
+    decisions = {"a": SimpleNamespace(pair=("tôi", "cậu"), needs_review=False, source="ledger")}
+    out, _ = _api_translate(monkeypatch, ['[{"bubble_id": "a", "translation_vi": "Hả?"}]',
+                                          '[{"bubble_id": "1", "translation_vi": "Tôi tin cậu."}]'], decisions)
+    assert [(t.bubble_id, t.vi_c1) for t in out] == [("a", "Tôi tin cậu.")]
+
+
+def test_a_bubble_answered_twice_keeps_the_first_line():
+    from src.chapter import _repair_bubble_ids
+    from src.data_model import TranslationResult
+    out = _repair_bubble_ids([TranslationResult("a", "một", "", None, "api"),
+                              TranslationResult("a", "hai", "", None, "api")], ["a"])
+    assert [(t.bubble_id, t.vi_c1) for t in out] == [("a", "một")]
+
+
+def test_compound_words_are_not_wrong_pronouns():
+    from src.mt.translate_api import line_problem
+    assert line_problem("Bác sĩ đến rồi.", "先生が来た", ("tôi", "cậu")) == ""
+    assert line_problem("Một mình tôi làm.", "私ひとり", ("tôi", "cậu")) == ""
+    assert line_problem("Mình làm một mình.", "私ひとり", ("tôi", "cậu")).startswith("dùng")

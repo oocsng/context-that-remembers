@@ -203,9 +203,10 @@ export function ledgerLayout(edges: Edge[], w: number, h: number) {
 export const readSurface = (translated: boolean, showJa: boolean): 'canvas' | 'redraw' => (translated && !showJa ? 'redraw' : 'canvas')
 
 /** the page's lines in the shape the lettering code takes, keyed by bubble id; the Vietnamese is passed through untouched */
-export function regionTranslations(lines: Line[]): Record<string, RegionTranslation> {
-  return Object.fromEntries(lines.filter((l) => l.vi).map((l) => [l.bubble_id, {
-    id: l.bubble_id, ja: l.ja, vi: l.vi, role: l.narration ? 'narration' : 'dialogue',
+export function regionTranslations(lines: Line[], ledgerOn = true): Record<string, RegionTranslation> {
+  const text = (l: Line) => (ledgerOn ? l.vi : l.vi_base) // the same switch as the inspector
+  return Object.fromEntries(lines.filter(text).map((l) => [l.bubble_id, {
+    id: l.bubble_id, ja: l.ja, vi: text(l), role: l.narration ? 'narration' : 'dialogue',
     speaker: l.speaker_name ?? 'unknown', to: l.addressee_name ?? 'unknown', style: [], seq: l.n, fixes: [],
   }]))
 }

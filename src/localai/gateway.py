@@ -23,7 +23,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from .backends import OpenAICompatBackend
+from .backends import BackendError, OpenAICompatBackend
 from .config import LocalAIConfig
 from .router import LocalFirstRouter
 
@@ -63,7 +63,10 @@ def create_app(cfg: LocalAIConfig | None = None,
             if external is None:
                 raise HTTPException(503, "Chưa cấu hình API ngoài (MVP_API_*)")
             t0 = time.perf_counter()
-            content = external.chat(req.messages, req.temperature, max_tokens=req.max_tokens)
+            try:
+                content = external.chat(req.messages, req.temperature, max_tokens=req.max_tokens)
+            except BackendError as e:
+                raise HTTPException(502, f"API ngoài lỗi: {e.reason}") from e
             return _openai_response(content, external.model, {
                 "route": "external-forced",
                 "external_ms": round((time.perf_counter() - t0) * 1000, 1)})

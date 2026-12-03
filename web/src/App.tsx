@@ -103,10 +103,13 @@ export default function App() {
     setSidebarOpen(false)
   }
   // failed or stopped with no page ready: nothing is coming
-  if (preview && uploads.job?.series_id === preview.sid && uploads.job.done === 0 && (uploads.job.state === 'error' || uploads.job.state === 'stopped')) setPreview(null)
+  if (preview && uploads.job?.series_id === preview.sid && uploads.job.done === 0 && (uploads.job.state === 'error' || uploads.job.state === 'stopped')) {
+    setPreview(null)
+    setAwaited(null)
+  }
   const peek = st.seriesId ? null : preview
   const previewPage = (i: number) => setPreview((p) => p && { ...p, index: Math.min(p.files.length - 1, Math.max(0, i)) })
-  const status = useApi(() => unwrap(api.GET('/api/status')), [])
+  const status = useApi(() => unwrap(api.GET('/api/status')), [jobs.job?.state]) // a job's end may change the model state
   const [doomed, setDoomed] = useState<{ id: string; title: string } | null>(null) // the upload the dialog asks about
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const info = series.data?.find((s) => s.id === sid)
@@ -248,6 +251,8 @@ export default function App() {
           deleteDialog.current?.showModal()
         }}
         onSelect={(seriesId) => {
+          setAwaited(null) // do not jump back to the upload when its first page is ready
+          setPreview(null)
           setSt((s) => ({ ...s, seriesId, selected: null }))
           setSidebarOpen(false)
         }}
@@ -306,6 +311,7 @@ export default function App() {
               sid={sid}
               page={page}
               selected={st.selected}
+              ledgerOn={st.ledgerOn}
               view={view}
               onSelect={select}
               onUnavailable={(message) => {

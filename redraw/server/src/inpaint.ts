@@ -29,7 +29,10 @@ export function loadInpainter(device: InpaintDevice = INPAINT_DEVICE): Promise<o
       const sha = createHash("sha256").update(bytes).digest("hex");
       if (sha !== MIGAN_SHA256) throw new Error(`MI-GAN checksum mismatch (${sha})`);
       return ort.InferenceSession.create(bytes, sessionOptions(device));
-    })();
+    })().catch((e) => {
+      sessions.delete(device); // a failed load is retried on the next call
+      throw e;
+    });
     sessions.set(device, s);
   }
   return s;
@@ -74,7 +77,10 @@ export function loadTextMasker(model: TextMaskModel = "ctm", device: InpaintDevi
       const sha = createHash("sha256").update(bytes).digest("hex");
       if (sha !== TEXTMASK_MODELS[model].sha256) throw new Error(`text mask model (${model}) checksum mismatch (${sha})`);
       return ort.InferenceSession.create(bytes, sessionOptions(device));
-    })();
+    })().catch((e) => {
+      textMaskers.delete(`${model}|${device}`);
+      throw e;
+    });
     textMaskers.set(`${model}|${device}`, s);
   }
   return s;
@@ -192,7 +198,10 @@ export function loadAot(device: InpaintDevice = INPAINT_DEVICE): Promise<ort.Inf
       const sha = createHash("sha256").update(bytes).digest("hex");
       if (sha !== AOT_SHA256) throw new Error(`AOT checksum mismatch (${sha})`);
       return ort.InferenceSession.create(bytes, sessionOptions(device));
-    })();
+    })().catch((e) => {
+      aotSessions.delete(device);
+      throw e;
+    });
     aotSessions.set(device, s);
   }
   return s;
@@ -220,7 +229,7 @@ export async function runAot(s: ort.InferenceSession, full: RGBAImage, job: Inpa
   const result = new Uint8Array(3 * n);
   for (let yy = 0; yy < h; yy++)
     for (let xx = 0; xx < w; xx++)
-      for (let c = 0; c < 3; c++) result[c * n + yy * w + xx] = Math.round(out[c * W * H + yy * W + xx]);
+      for (let c = 0; c < 3; c++) result[c * n + yy * w + xx] = Math.min(255, Math.max(0, Math.round(out[c * W * H + yy * W + xx]))); // FP32 output: an unclamped 256 would wrap to 0
   return result;
 }
 
@@ -266,7 +275,8 @@ export function warmInpainters(): Promise<void> {
 
 /** The engine for one hole: LaMa where it is ready and wanted, MI-GAN otherwise. */
 function engineFor(full: RGBAImage, job: InpaintJob): "migan" | "lama" {
-  if (!lama) return "migan";
+  // LaMa's square window cannot cover a crop longer than the page is wide (see runLama): MI-GAN takes any size.
+  if (!lama || Math.max(job.crop.w, job.crop.h) > Math.min(full.width, full.height)) return "migan";
   if (INPAINT_ENGINE === "lama") return "lama";
   // Textured surroundings (hatching, screentone): MI-GAN leaves grey ghosts of the letters there.
   return holeRingStd(full, job) > TEXTURED_RING ? "lama" : "migan";

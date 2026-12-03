@@ -5,6 +5,8 @@ DeepSeek… đều nói cùng giao thức POST {base}/chat/completions.
 """
 from __future__ import annotations
 
+import os
+
 import requests
 
 from ..mt.translate_api import normalize_api_base
@@ -35,6 +37,9 @@ class OpenAICompatBackend:
         body = {"model": model or self.model,
                 "temperature": temperature,
                 "messages": messages}
+        # OpenRouter-only field; same switch as ApiTranslator (reasoning on is about 3x slower per page)
+        if "openrouter.ai" in self.base and os.environ.get("MVP_API_REASONING", "off") != "on":
+            body["reasoning"] = {"enabled": False}
         if response_format is not None:
             body["response_format"] = response_format
         if max_tokens is not None:
@@ -55,9 +60,12 @@ class OpenAICompatBackend:
         if resp.status_code != 200:
             raise BackendError(f"http_{resp.status_code}", resp.text[:200])
         try:
-            return resp.json()["choices"][0]["message"]["content"]
+            content = resp.json()["choices"][0]["message"]["content"]
         except (KeyError, IndexError, ValueError) as e:
             raise BackendError("bad_response", str(e)) from e
+        if not isinstance(content, str):  # null content would crash the quality gate instead of escalating
+            raise BackendError("bad_response", f"content {content!r}")
+        return content
 
     def __repr__(self) -> str:  # pragma: no cover - chỉ để log dễ đọc
         return f"<{type(self).__name__} {self.name} model={self.model} base={self.base}>"

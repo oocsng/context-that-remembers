@@ -45,7 +45,10 @@ export function loadCtd(device: InpaintDevice = INPAINT_DEVICE): Promise<ort.Inf
       const sha = createHash("sha256").update(bytes).digest("hex");
       if (sha !== CTD_SHA256) throw new Error(`comic-text-detector checksum mismatch (${sha})`);
       return ort.InferenceSession.create(bytes, sessionOptions(device));
-    })();
+    })().catch((e) => {
+      sessions.delete(device);
+      throw e;
+    });
     sessions.set(device, s);
   }
   return s;

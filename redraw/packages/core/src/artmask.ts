@@ -127,10 +127,10 @@ export function artTextMask(
         const pc = (sw.y + y) * W + (sw.x + x);
         if (grown[q] && !protect[pc]) hole[pc] = 1;
         if (glyphs[q]) {
-          ex0 = Math.min(ex0, st.win.x + x);
-          ey0 = Math.min(ey0, st.win.y + y);
-          ex1 = Math.max(ex1, st.win.x + x);
-          ey1 = Math.max(ey1, st.win.y + y);
+          ex0 = Math.min(ex0, sw.x + x);
+          ey0 = Math.min(ey0, sw.y + y);
+          ex1 = Math.max(ex1, sw.x + x);
+          ey1 = Math.max(ey1, sw.y + y);
         }
       }
   }

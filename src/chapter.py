@@ -58,13 +58,16 @@ def _repair_bubble_ids(translations: list, order: list[str]) -> list:
     """
     known = set(order)
     answered = {t.bubble_id for t in translations if t.bubble_id in known}
-    fixed = []
+    fixed, seen = [], set()
     for i, t in enumerate(translations):
         if t.bubble_id not in known:
             if i >= len(order) or order[i] in answered:
                 continue  # cannot place it safely
             t.bubble_id = order[i]
             answered.add(t.bubble_id)
+        if t.bubble_id in seen:
+            continue  # a bubble answered twice keeps its first line
+        seen.add(t.bubble_id)
         fixed.append(t)
     fixed += [TranslationResult(bubble_id=bid, vi_c1="", vi_c0="", chosen_pronouns=None,
                                 source="missing", notes="THIẾU: model không trả về")

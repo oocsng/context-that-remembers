@@ -31,7 +31,7 @@ This project addresses these challenges by designing a state-aware dynamic memor
   2. Temporal state: Active timeline anchor (Present or Flashback).
   3. Resolved address term pair and supporting grounding evidence.
 - **Algorithm Design:**
-  - *Algorithm 1 (Dark Gutter Detector):* A lightweight pixel-luminance analysis algorithm detecting flashback boundaries with ~1ms per page latency on CPU.
+  - *Algorithm 1 (Dark Gutter Detector):* A lightweight pixel-luminance analysis algorithm detecting flashback boundaries on CPU (about 1 ms for the dark-border measurement alone; the whole analysis step has a median of 15.7 ms per page over the 200 labelled pages, see the report).
   - *Algorithm 2 (Ledger Stack & Address Resolver):* A stack-based mechanism (Push/Pop) saving and restoring address ledgers across temporal transitions, ensuring address terms align with each character's historical timeline.
 
 ---
@@ -48,6 +48,7 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │   ├── Deep research.pdf                  # In-depth technical report on manga grammar & Yakuwarigo
 │   ├── Manga_Page_Input_Specification.pdf # Geometric specifications for Manga109 page layouts
 │   ├── Algorithm_Overview_Notes.pdf / _Slides.pdf # MVP demo-day speaking notes and slides
+│   ├── Final_Report.pdf                   # Final report: method, measurements, limits
 │   ├── Flashback_Algorithm_Changes.pdf    # What changed in Algorithm 1 after tuning on the 200 labelled pages
 │   └── mvp_finetune_log.md                # Every tuned parameter, with before/after measurements (Vietnamese)
 │
@@ -101,7 +102,7 @@ This project addresses these challenges by designing a state-aware dynamic memor
 1. Aizawa, K., et al. (2020). *Building a Manga Dataset "Manga109" with Annotations for Multimedia Applications*. IEEE MultiMedia.
 2. Kinsui, S. (2003). *Vācharu Nihongo: Yakuwarigo no Nazo* (The Mystery of Role Language). Tokyo: Iwanami Shoten.
 3. Yoshimoto, K. (1988). *Identifying zero pronouns and analyzing summary sentences in Japanese dialogue*. Proc. of COLING 1988.
-4. Manabe, K., et al. (2025). *Context-Aware Manga Translation using Multimodal LLMs*. Proc. of COLING 2025.
+4. Lippmann, P., Skublicki, K., Tanner, J., Ishiwatari, S., & Yang, J. (2025). *Context-informed machine translation of manga using multimodal large language models*. Proc. of COLING 2025, pp. 3444-3464.
 
 ---
 
@@ -161,7 +162,7 @@ Speed and accuracy changes, 2 December 2026 (PR #35, local model, same rows and 
 | Address term, all (673 rows) | 41.0% | 42.3% | 39.8-40.7% |
 | Empty lines | 17 | 7-8 | 8-9 |
 
-Self term beats the old run in each 4B run (p < 0.00001); with vs without the ledger on the new code: 238 rows better, 6 worse. The 8B drops "I" and "you" where Japanese drops them, so it scores lower on the all-row metrics, and is about 2.7 times slower (1,720 s for all 5 series against about 630 s). Every fix came from reading misses on these rows and no held-out set exists, so the gains are optimistic. About 70 self rows are lost because the character table and the labels disagree (Mizuki to Jin "tớ" against tôi/em/mình, Don to Lene "tôi" against "ta"); neither file was changed.
+Self term beats the old run in each 4B run (p < 0.00001); with vs without the ledger on the new code: 238 rows better, 6 worse. The 8B drops "I" and "you" where Japanese drops them, so it scores lower on the all-row metrics, and is about 2.7 times slower (1,720 s for all 5 series against about 630 s). Every fix came from reading misses on these rows and no held-out set exists, so the gains are optimistic. In 79 of the 715 self rows the character table's self term is not among the labelled ones (Mizuki to Jin "tớ" against tôi/em/mình, Don to Lene "tôi" against "ta"), so those rows cannot match; neither file was changed.
 
 The pipeline takes who speaks to whom as input, so `translate_openmantra.py` feeds the labelled speaker and listener (`--speakers gold`). Report this as an **oracle-speaker** setting: it measures the choice of Vietnamese pair once the speakers are known. The ledger also needs each series' **character table** (who is older, family, teacher/student...), the proposal's fourth input; without one it falls back to the peer pair "tớ - cậu" for almost everyone. `dataset/openmantra/characters.json` holds the tables for all five series: each character's facts plus one Vietnamese pair per speaker-to-listener pair. They were drafted by an AI from the English text and the page art, not copied from `address_gold`, and must be checked by the person who labelled the series (Khoa for tojime, Huy for tencho, Nghia for balloon_dream, boureisougi and rasetugari). The drafter and the checkers have all seen the labels, so report the table as team-written, not independent. `--address-mode none` ignores the table.
 
@@ -265,7 +266,7 @@ Dịch truyện tranh manga từ tiếng Nhật sang tiếng Việt gặp phải
   2. Mốc thời gian nào (Hiện tại hay Hồi tưởng).
   3. Cặp đại từ xưng hô tương ứng và bằng chứng xác thực.
 - **Thiết kế thuật toán (Algorithm Design):**
-  - *Thuật toán 1 (Dark Gutter Detector):* Đo độ sáng rãnh tranh để phát hiện phân cảnh hồi tưởng với tốc độ ~1ms/trang trên CPU.
+  - *Thuật toán 1 (Dark Gutter Detector):* Đo độ sáng rãnh tranh để phát hiện phân cảnh hồi tưởng trên CPU (khoảng 1 ms cho riêng phép đo viền tối; cả bước phân tích trung vị 15,7 ms/trang trên 200 trang đã gán nhãn, xem báo cáo).
   - *Thuật toán 2 (Ledger Stack & Address Resolver):* Cơ chế lưu và khôi phục sổ cái qua ngăn xếp (Stack Push/Pop) khi chuyển đổi dòng thời gian, đảm bảo xưng hô chuẩn xác theo từng mốc lịch sử nhân vật.
 
 ---
@@ -276,7 +277,7 @@ Dịch truyện tranh manga từ tiếng Nhật sang tiếng Việt gặp phải
 1. **Xuất sang bảng tính Excel/CSV:** Chạy `python tools/manage_benchmark.py --export-csv` (sinh file `dataset/Manga109/flashback_gold.csv`, bộ hồi tưởng 200 trang). Thêm `--set address` cho bộ xưng hô (`dataset/openmantra/address_gold.csv`). Chi tiết hai bộ ở mục 5 bản tiếng Anh.
 2. **Điền thông tin thẩm định:** Mở file CSV trong Microsoft Excel hoặc Google Sheets để phân chia công việc:
    - `vi_gold_trans` (câu dịch chuẩn) là **tùy chọn**: không chỉ số nào cần nó, việc chấm điểm dùng tập xưng hô chấp nhận được.
-   - Khai báo vai trò người nói (`speaker`), người nghe (`listener`), và cặp xưng hô tiếng Việt chuẩn (`pronoun_pair` ví dụ: `cậu - tớ`, `anh - em`).
+   - Khai báo vai trò người nói (`speaker`), người nghe (`listener`), và cách xưng hô tiếng Việt: bộ xưng hô dùng `self_terms` / `address_terms` (ví dụ `tớ`, `cậu`); bộ hồi tưởng có `pronoun_pair` tùy chọn (ví dụ `cậu - tớ`).
    - Đổi `human_verified` thành `TRUE` và ghi tên người duyệt (`annotator`).
 3. **Đồng bộ ngược lại JSON:** Chạy `python tools/manage_benchmark.py --import-csv` để cập nhật tự động vào benchmark JSON.
 4. **Theo dõi tiến độ hoàn thành:** Chạy `python tools/manage_benchmark.py --status`.
@@ -289,8 +290,8 @@ Tham khảo repository về manga-ocr: https://github.com/kha-white/manga-ocr/tr
 
 **Bản demo web** (Plan C):
 Tier 1 thứ tự đọc → Tier 2 người nói → Tier 3 DRPG + hồi tưởng → Tier 4 FIFO/tóm
-tắt → dịch → guardrails, chạy offline không cần mạng trên 9 trang Manga109 có
-sẵn trong `dataset/`.
+tắt → dịch → guardrails, chạy trên các bộ truyện có sẵn trong `dataset/`; mọi bản
+dịch do mô hình thật tạo ra (Remote API hoặc Local), không có chế độ offline.
 
 ### Chạy nhanh
 
@@ -440,7 +441,7 @@ results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_ga
   cache/                #   câu trả lời của mô hình, tên tệp <mã trang>__<băm>.json (git bỏ qua)
   cache_backup/<giờ>/   #   câu trả lời cũ bị thay khi bấm "Dịch lại" (git bỏ qua)
 official docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
-scripts/build_annotations.py  # tái sinh annotations_mvp.json
+scripts/build_annotations.py  # cũ: dựng annotations_mvp.json từ nhãn trang MN109-01..10, KHÔNG chạy được trên flashback_gold.json hiện tại
 scripts/setup_local_ai.sh     # cài Ollama + model (lần đầu)
 scripts/train_lora.sh         # LoRA mlx-lm + fuse (Apple Silicon)
 ```
