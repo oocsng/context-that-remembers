@@ -18,6 +18,7 @@ results/
 # Graphify & Document formats
 graphify-out/
 *.typ
+!official docs/*.typ
 input-output/*.md
 problem/*.md
 
