@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import requests
 
 from src.web import redraw_client
+from .translate_api import normalize_api_base
 
 KEEP_ROLES = {"dialogue", "thought", "narration", "sign"}
 ROLES = KEEP_ROLES | {"sfx", "decorative", "none"}
@@ -98,13 +99,15 @@ class VisionClient:
                                            for name in ("API_BASE", "API_KEY", "MODEL"))
         if not (self.base and self.key and self.model):
             raise RuntimeError("Chưa cấu hình model đọc ảnh (MVP_VISION_*)")
+        self.base = normalize_api_base(self.base)
 
     def ask(self, messages: list[dict]) -> str:
+        body = {"model": self.model, "messages": messages}
+        if "openrouter.ai" in self.base:  # OpenRouter-only field: LM Studio / Ollama may reject it
+            body["reasoning"] = {"enabled": False}
         try:
-            resp = requests.post(self.base.rstrip("/") + "/chat/completions",
-                                 headers={"Authorization": f"Bearer {self.key}"},
-                                 json={"model": self.model, "messages": messages, "reasoning": {"enabled": False}},
-                                 timeout=120)
+            resp = requests.post(self.base + "/chat/completions",
+                                 headers={"Authorization": f"Bearer {self.key}"}, json=body, timeout=120)
         except Exception as e:
             # the original (RequestException, UnicodeEncodeError, ...) can quote the Authorization header
             raise RuntimeError(f"model đọc ảnh: {type(e).__name__}") from None

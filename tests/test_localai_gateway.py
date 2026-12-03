@@ -94,3 +94,9 @@ def test_models_healthz_stats(tmp_path):
     client.post("/v1/chat/completions", json=payload())
     stats = client.get("/stats").json()
     assert stats["total"] == 1 and stats["served_local"] == 1
+
+
+def test_force_external_backend_error_is_502(tmp_path):
+    client, _, ext = make_client(tmp_path, ext=FakeBackend(error=("unreachable", "down")))
+    r = client.post("/v1/chat/completions", json=payload(model="force-external:deepseek-chat"))
+    assert r.status_code == 502

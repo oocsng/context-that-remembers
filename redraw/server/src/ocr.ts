@@ -38,7 +38,7 @@ async function pinned(f: { file: string; sha256: string }): Promise<Buffer> {
 }
 
 /** Decoder workers on their own threads (ocr-worker.mjs), each with 2 CPU threads. */
-const WORKERS = Math.max(1, Number(process.env.OCR_WORKERS ?? Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2)))));
+const WORKERS = Math.max(1, Number(process.env.OCR_WORKERS || Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2)))));
 
 interface Pool {
   workers: Worker[];
@@ -54,6 +54,16 @@ interface Baberu {
 }
 
 let loaded: Promise<Baberu> | undefined;
+let live: Pool | undefined;
+
+/** A worker died: fail every read waiting on the pool, and load a fresh one on the next call. */
+function lose(pool: Pool, e: Error): void {
+  pool.workers.forEach((w) => void w.terminate());
+  for (const p of pool.pending.values()) p.reject(e);
+  pool.pending.clear();
+  pool.busy = 0;
+  if (live === pool) loaded = live = undefined;
+}
 
 export function loadOcr(): Promise<Baberu> {
   loaded ??= (async () => {
@@ -62,7 +72,7 @@ export function loadOcr(): Promise<Baberu> {
     // 23 ms on DirectML, but a decoder step takes 8.8 ms on the CPU and 58 ms on DirectML (per-call cost).
     // So the encoder runs on the GPU when one is set (INPAINT_DEVICE / OCR_DEVICE) and decoding on CPU worker
     // threads: onnxruntime-node runs each call synchronously on its thread, so parallel decoding needs them.
-    const device = (process.env.OCR_DEVICE as typeof INPAINT_DEVICE | undefined) ?? INPAINT_DEVICE;
+    const device = (process.env.OCR_DEVICE as typeof INPAINT_DEVICE | undefined) || INPAINT_DEVICE;
     const cpu: ort.InferenceSession.SessionOptions = { executionProviders: ["cpu"], intraOpNumThreads: 4, graphOptimizationLevel: "all" };
     const [visionBytes, prefillBytes, stepBytes, vocab] = await Promise.all([pinned(FILES.vision), pinned(FILES.prefill), pinned(FILES.step), pinned(FILES.vocab)]);
     const vision = await ort.InferenceSession.create(visionBytes, device === "cpu" ? cpu : sessionOptions(device));
@@ -73,14 +83,15 @@ export function loadOcr(): Promise<Baberu> {
       if ([...ch].length === 1 && !"ーｰ〜~".includes(ch) && /^[\p{L}\p{N}]$/u.test(ch)) content.push(i + 4);
     });
     const pool: Pool = { workers: [], pending: new Map(), next: 0, busy: 0 };
-    pool.workers = await Promise.all(
+    await Promise.all(
       Array.from(
         { length: WORKERS },
         () =>
-          new Promise<Worker>((resolve, reject) => {
+          new Promise<void>((resolve, reject) => {
             const w = new Worker(new URL("./ocr-worker.mjs", import.meta.url), { workerData: { prefill: prefillBytes, step: stepBytes, content, threads: 2 } });
+            pool.workers.push(w);
             w.on("message", (msg: { ready?: boolean; id?: number; toks?: number[]; error?: string }) => {
-              if (msg.ready) return resolve(w);
+              if (msg.ready) return resolve();
               const p = pool.pending.get(msg.id!);
               if (!p) return;
               pool.pending.delete(msg.id!);
@@ -88,13 +99,22 @@ export function loadOcr(): Promise<Baberu> {
               if (msg.error) p.reject(new Error(msg.error));
               else p.resolve(msg.toks!);
             });
-            w.once("error", reject);
+            const died = (e: Error) => {
+              reject(e); // while loading; a no-op once ready
+              lose(pool, e);
+            };
+            w.on("error", died);
+            w.on("exit", (code) => died(new Error(`OCR worker exited (${code})`)));
           }),
       ),
     );
     pool.workers.forEach((w) => w.unref()); // idle workers never keep a script alive
+    live = pool;
     return { vision, pool, id2ch };
-  })();
+  })().catch((e) => {
+    loaded = undefined; // a failed load is retried on the next call
+    throw e;
+  });
   return loaded;
 }
 
@@ -120,6 +140,7 @@ let ids = 0;
 /** Hand the vision embeddings to the next worker; resolves with the decoded text. */
 function decode(m: Baberu, vis: ort.Tensor): Promise<string> {
   const { pool } = m;
+  if (pool !== live) return Promise.reject(new Error("OCR workers stopped")); // lost since this read began
   const w = pool.workers[pool.next++ % pool.workers.length];
   const id = ids++;
   if (pool.busy++ === 0) pool.workers.forEach((x) => x.ref());
@@ -145,7 +166,9 @@ export async function readRegions(page: DecodedPage, regions: TextRegion[]): Pro
   const jobs: Array<Promise<[string, string]>> = [];
   for (const r of [...regions].sort((a, b) => a.order - b.order)) {
     const vis = await encode(m, page, r.box);
-    jobs.push(decode(m, vis).then((t) => [r.id, t]));
+    const job = decode(m, vis).then((t): [string, string] => [r.id, t]);
+    job.catch(() => {}); // a worker failing while the next crop is encoded is not an unhandled rejection; Promise.all below still throws it
+    jobs.push(job);
   }
   return Object.fromEntries(await Promise.all(jobs));
 }

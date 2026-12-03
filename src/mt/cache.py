@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextvars
 import hashlib
 import json
+import os
 import re
 import threading
 import time
@@ -25,6 +26,13 @@ from .translate_api import build_request_messages
 def _safe(page_id: str) -> str:
     """Page id as a file-name stem (no path or glob characters)."""
     return re.sub(r"[^A-Za-z0-9._-]", "_", page_id)
+
+
+def _write_atomic(path: Path, data: str) -> None:
+    """A crash mid-write must not leave half a file under the final name."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(data, encoding="utf-8")
+    os.replace(tmp, path)
 
 
 class Cancelled(RuntimeError):
@@ -170,19 +178,25 @@ class CachingTranslator:
             else:
                 found = next((f for f in (path, legacy) if f.exists()), None)
                 if found:
-                    self.hits += 1
-                    items = json.loads(found.read_text(encoding="utf-8"))
-                    return [TranslationResult(**{**d, "address_pair": tuple(d["address_pair"]) if d["address_pair"] else None})
-                            for d in items]
+                    try:
+                        cached = [TranslationResult(**{**d, "address_pair": tuple(d["address_pair"]) if d["address_pair"] else None})
+                                  for d in json.loads(found.read_text(encoding="utf-8"))]
+                    except (ValueError, KeyError, TypeError):  # a torn or damaged file is a miss: the write below replaces it
+                        cached = None
+                    if cached is not None:
+                        self.hits += 1
+                        return cached
             results = self.inner.translate_page(page, order, assignments, drpg, pack, decisions=decisions)
             self.calls += 1
+            if any((r.notes or "").startswith("THIẾU") for r in results):  # the model left a line out: ask again next time
+                return results
             data = json.dumps([asdict(r) for r in results], ensure_ascii=False)
             if token is None:
-                path.write_text(data, encoding="utf-8")
+                _write_atomic(path, data)
                 return results
             with token.lock:  # a stop that lands while the model was answering must keep nothing
                 if token.cancelled:
                     raise Cancelled()
-                path.write_text(data, encoding="utf-8")
+                _write_atomic(path, data)
                 token.written.append(path)
             return results

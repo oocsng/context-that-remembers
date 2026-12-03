@@ -80,34 +80,34 @@ class CaptureTranslator:
 # Mỗi mẫu là 1 dialogue có sẵn relation — model học KHÔNG dịch máy "tôi-bạn".
 # ---------------------------------------------------------------------------
 PRONOUN_TEMPLATES: list[dict] = [
-    {"ja": "お前は誰だ？", "vi": "Mày là ai thế?", "pair": "mày - tao",
+    {"ja": "お前は誰だ？", "vi": "Mày là ai thế?", "pair": "tao - mày",
      "status": "kẻ lạ / đối đầu", "politeness": "thô tục"},
     {"ja": "俺は絶対に負けない！", "vi": "Tao tuyệt đối không thua đâu!",
-     "pair": "mày - tao", "status": "bạn thân cùng tuổi (nam)", "politeness": "thô"},
+     "pair": "tao - mày", "status": "bạn thân cùng tuổi (nam)", "politeness": "thô"},
     {"ja": "お前の分は俺が守る。", "vi": "Phần của cậu, tớ sẽ bảo vệ.",
-     "pair": "cậu - tớ", "status": "đồng đội thân thiết", "politeness": "thân mật"},
+     "pair": "tớ - cậu", "status": "đồng đội thân thiết", "politeness": "thân mật"},
     {"ja": "あんた、本気で言ってるの？", "vi": "Cậu nói thật đấy à?",
-     "pair": "cậu - tớ", "status": "bạn bè (nữ)", "politeness": "suồng sã"},
+     "pair": "tớ - cậu", "status": "bạn bè (nữ)", "politeness": "suồng sã"},
     {"ja": "先生、お願いします！",
-     "vi": "Thầy ơi, làm ơn thầy nhé!", "pair": "thầy - em",
+     "vi": "Thầy ơi, làm ơn thầy nhé!", "pair": "em - thầy",
      "status": "sư đồ / kính trọng", "politeness": "keigo"},
     {"ja": "ありがとう、先生。",
-     "vi": "Em cảm ơn thầy.", "pair": "thầy - em",
+     "vi": "Em cảm ơn thầy.", "pair": "em - thầy",
      "status": "sư đồ / kính trọng", "politeness": "keigo"},
     {"ja": "貴様…よくもやったな。", "vi": "Ngươi… dám làm thế đấy hả.",
-     "pair": "ngươi - ta", "status": "kẻ thù", "politeness": "khiêu khích"},
-    {"ja": "手前の首をもらう！", "vi": "Đưa đầu mày đây!", "pair": "mày - tao",
+     "pair": "ta - ngươi", "status": "kẻ thù", "politeness": "khiêu khích"},
+    {"ja": "手前の首をもらう！", "vi": "Đưa đầu mày đây!", "pair": "tao - mày",
      "status": "kẻ thù / chiến đấu", "politeness": "giận dữ"},
-    {"ja": "兄貴、待ってくれ！", "vi": "Anh ơi, đợi em với!", "pair": "anh - em",
+    {"ja": "兄貴、待ってくれ！", "vi": "Anh ơi, đợi em với!", "pair": "em - anh",
      "status": "anh em ruột", "politeness": "thân thiết"},
     {"ja": "お兄ちゃん、大好き！", "vi": "Em yêu anh nhất trên đời!",
-     "pair": "anh - em", "status": "anh em (gần gũi)", "politeness": "đáng yêu"},
+     "pair": "em - anh", "status": "anh em (gần gũi)", "politeness": "đáng yêu"},
     {"ja": "部長、明日の会議は欠席いたします。",
      "vi": "Thưa trưởng phòng, ngày mai tôi sẽ vắng mặt ở cuộc họp ạ.",
-     "pair": "trưởng phòng - tôi", "status": "cấp trên - cấp dưới",
+     "pair": "tôi - trưởng phòng", "status": "cấp trên - cấp dưới",
      "politeness": "trang trọng"},
     {"ja": "お前と一緒にいて楽しいよ。", "vi": "Ở bên cậu, tớ thấy vui lắm.",
-     "pair": "cậu - tớ", "status": "bạn thân", "politeness": "ấm áp"},
+     "pair": "tớ - cậu", "status": "bạn thân", "politeness": "ấm áp"},
 ]
 
 
@@ -117,7 +117,7 @@ def _augment_samples(glossary: dict[str, str]) -> list[dict]:
         payload = {
             "page_id": f"aug_pronoun_{i:02d}",
             "dialogues": [{
-                "bubble_id": "b01", "text_ja": t["ja"], "speaker": "A",
+                "bubble_id": "1", "text_ja": t["ja"], "speaker": "A",
                 "listener": "B",
                 "relation": {"pronoun_speaker": t["pair"].split(" - ")[0],
                              "pronoun_listener": t["pair"].split(" - ")[1],
@@ -136,7 +136,7 @@ def _augment_samples(glossary: dict[str, str]) -> list[dict]:
                             + json.dumps(payload, ensure_ascii=False)},
             ],
             "assistant": json.dumps([{
-                "bubble_id": "b01", "translation_vi": t["vi"],
+                "bubble_id": "1", "translation_vi": t["vi"],
                 "chosen_pronouns": t["pair"], "confidence_score": 1.0,
                 "notes": ""}], ensure_ascii=False),
         })
@@ -144,7 +144,7 @@ def _augment_samples(glossary: dict[str, str]) -> list[dict]:
     for i, (ja, vi) in enumerate(glossary.items()):
         payload = {
             "page_id": f"aug_gloss_{i:02d}",
-            "dialogues": [{"bubble_id": "b01", "text_ja": ja,
+            "dialogues": [{"bubble_id": "1", "text_ja": ja,
                            "speaker": None, "listener": None, "relation": None}],
             "context_pack_4_tier": "[TIME] present",
         }
@@ -157,7 +157,7 @@ def _augment_samples(glossary: dict[str, str]) -> list[dict]:
                             + json.dumps(payload, ensure_ascii=False)},
             ],
             "assistant": json.dumps([{
-                "bubble_id": "b01", "translation_vi": vi,
+                "bubble_id": "1", "translation_vi": vi,
                 "chosen_pronouns": None, "confidence_score": 1.0,
                 "notes": ""}], ensure_ascii=False),
         })

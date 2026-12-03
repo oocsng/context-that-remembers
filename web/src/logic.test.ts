@@ -294,6 +294,12 @@ describe('redrawn read view', () => {
     expect(t.b2).toMatchObject({ role: 'narration', speaker: 'unknown', to: 'unknown' })
   })
 
+  it('letters the no-ledger text when the ledger is off', () => {
+    const t = regionTranslations([line(1, { vi: 'Cậu', vi_base: 'Bạn' }), line(2, { vi: 'Ừ', vi_base: '' })], false)
+    expect(Object.keys(t)).toEqual(['b1'])
+    expect(t.b1.vi).toBe('Bạn')
+  })
+
   it('boxes what could not be erased (once patches were tried) and what overflows', () => {
     const renders = [{ id: 'a', status: 'needs-inpaint' as const }, { id: 'b', status: 'lettered' as const }]
     expect(fallbackIds(renders, true)).toEqual(['a'])

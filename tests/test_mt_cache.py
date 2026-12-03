@@ -291,3 +291,32 @@ def test_identical_requests_at_once_are_paid_for_once(chapter, tmp_path):
     for t in both:
         t.join()
     assert (inner.calls, cached.calls, cached.hits) == (1, 1, 1)
+
+
+def test_a_page_with_a_missing_line_is_not_cached(chapter, tmp_path):
+    class Dropper(CountingStub):
+        def translate_page(self, page, order, assignments, drpg, pack, decisions=None):
+            out = super().translate_page(page, order, assignments, drpg, pack, decisions=decisions)
+            out[0].notes = "THIẾU: model không trả về"
+            return out
+
+    cache_dir = tmp_path / "cache"
+    inner = Dropper()
+    cached = CachingTranslator(inner, cache_dir)
+    run_page(chapter, cached)
+    run_page(chapter, cached)
+    assert inner.calls == 2 and not list(cache_dir.iterdir())
+
+
+def test_a_damaged_cache_file_is_a_miss_and_is_replaced(chapter, tmp_path):
+    cache_dir = tmp_path / "cache"
+    inner = CountingStub()
+    cached = CachingTranslator(inner, cache_dir)
+    run_page(chapter, cached)
+    (file,) = cache_dir.glob("*.json")
+    file.write_text('[{"bubble_id": "a", "vi_', encoding="utf-8")  # torn write
+    out = run_page(chapter, cached)
+    assert inner.calls == 2 and cached.hits == 0 and out
+    run_page(chapter, cached)
+    assert inner.calls == 2 and cached.hits == 1  # the rewritten file is whole
+    assert [f.suffix for f in cache_dir.iterdir()] == [".json"]  # no temp file left behind

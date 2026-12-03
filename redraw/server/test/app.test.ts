@@ -29,6 +29,11 @@ describe("sidecar routes", () => {
     expect(((await res.json()) as { dataUrl: string }).dataUrl).toMatch(/^data:image\/jpeg;base64,/);
   });
 
+  it("inpaint with a region that has no text boxes is 400, not 500", async () => {
+    const res = await post("/inpaint", { image: png, regions: [{ id: "a", box: { x: 0, y: 0, w: 8, h: 8 }, members: [] }], ids: ["a"] });
+    expect(res.status).toBe(400);
+  });
+
   it("a missing model file is 503 naming it", async () => {
     env.detectorModel = "no-such-detector.onnx";
     const res = await post("/detect", { image: png });

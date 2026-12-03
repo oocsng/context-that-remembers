@@ -13,6 +13,7 @@ Mọi quyết định được ghi vào JSONL (mặc định results/localai_gat
 from __future__ import annotations
 
 import json
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -63,6 +64,7 @@ class LocalFirstRouter:
         self.external = external
         self.cfg = cfg
         self.stats = RouterStats()
+        self._lock = threading.Lock()  # the gateway serves requests from several threads
 
     # ------------------------------------------------------------------ core
     def handle(self, messages: list[dict], temperature: float = 0.3,
@@ -118,12 +120,17 @@ class LocalFirstRouter:
 
     def _fail(self, dec: RouteDecision) -> RouteDecision:
         dec.route = "error"
-        self.stats.failed += 1
-        self.stats.total += 1
+        with self._lock:
+            self.stats.failed += 1
+            self.stats.total += 1
         return dec
 
     # ----------------------------------------------------------------- logs
     def _record(self, dec: RouteDecision, expected: list[dict]) -> None:
+        with self._lock:
+            self._record_locked(dec, expected)
+
+    def _record_locked(self, dec: RouteDecision, expected: list[dict]) -> None:
         self.stats.total += 1
         n_out = len(dec.content)
         if dec.route == "local":

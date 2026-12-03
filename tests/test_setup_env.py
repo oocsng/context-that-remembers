@@ -1,5 +1,7 @@
 import os
 
+import pytest
+
 from scripts.setup_env import ROOT, fill
 from src.localai.config import load_dotenv
 
@@ -61,6 +63,22 @@ def test_local_lm_studio_needs_a_valid_port_and_a_model_name(tmp_path):
     for line in ("LOCALAI_LOCAL_BASE=http://127.0.0.1:5000/v1", "LOCALAI_LOCAL_KEY=lm-studio",
                  "LOCALAI_MODEL=qwen2.5-3b-instruct"):
         assert f"\n{line}\n" in text
+
+
+def test_eof_on_a_required_answer_exits_and_failed_pull_is_reported(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("scripts.setup_env.shutil.which", lambda _: "ollama")
+    it = iter(["2", "2", "", ""])  # local, LM Studio, default port, then the model name hits EOF
+
+    def ask(_):
+        try:
+            return next(it)
+        except StopIteration:
+            raise EOFError
+    with pytest.raises(SystemExit):
+        fill(tmp_path / ".env", EXAMPLE, ask, run=None)
+    fill(tmp_path / ".env2", EXAMPLE, answers("2", "1", "", "m", "", "", ""),
+         run=lambda cmd: type("R", (), {"returncode": 1})())
+    assert "ollama pull m failed" in capsys.readouterr().out
 
 
 def test_local_vision_model_uses_the_same_server_and_is_pulled(tmp_path, monkeypatch):

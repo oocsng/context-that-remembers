@@ -34,10 +34,12 @@ def put(text: str, name: str, value: str) -> str:
 
 def fill(env: Path, example: Path, ask=input, run=subprocess.run) -> None:
     """Asks only what is still unset, unless the user starts over (the old .env is kept as .env.old)."""
-    def say(question: str) -> str:
+    def say(question: str, required: bool = False) -> str:
         try:
             return ask(question).strip().strip("\"'")
         except EOFError:
+            if required:  # no input will ever come: asking again would loop forever
+                raise SystemExit("\nNo input left to read. Run setup.bat again in a terminal.")
             return ""
 
     def choose(question: str, options: str) -> str:
@@ -60,7 +62,7 @@ def fill(env: Path, example: Path, ask=input, run=subprocess.run) -> None:
             while not ((p := say(f"\n{server} port (Enter = {port}): ") or port).isdigit() and 0 < int(p) < 65536):
                 pass
             while not (m := say(f"\nModel (Enter = {model}): " if model else
-                                 f"\nModel name, as {server} shows it for the loaded model: ") or model):
+                                 f"\nModel name, as {server} shows it for the loaded model: ", True) or model):
                 pass
             for name, value in (("MVP_TRANSLATOR", "local"), ("LOCALAI_LOCAL_BASE", f"http://127.0.0.1:{p}/v1"),
                                 ("LOCALAI_LOCAL_KEY", key), ("LOCALAI_MODEL", m), ("MVP_API_KEY", "")):
@@ -76,7 +78,8 @@ def fill(env: Path, example: Path, ask=input, run=subprocess.run) -> None:
             if server == "Ollama":
                 for x in pull:
                     if shutil.which("ollama"):
-                        run(["ollama", "pull", x])
+                        if (done := run(["ollama", "pull", x])) and done.returncode:
+                            print(f"\nollama pull {x} failed (is Ollama running?). Run it yourself before start.bat.")
                     else:
                         print(f"\nInstall Ollama from https://ollama.com, then run: ollama pull {x}")
             else:
@@ -87,8 +90,8 @@ def fill(env: Path, example: Path, ask=input, run=subprocess.run) -> None:
                 "\nProvider:\n" + "".join(f"  {k}) {v[0]}\n" for k, v in PROVIDERS.items()) + "Choose 1-3 (Enter = 1): ",
                 "".join(PROVIDERS))]
             while not base:
-                base = say("\nAPI base URL (for example https://api.example.com/v1): ")
-            while not (model := say(f"\nModel (Enter = {model}): " if model else "\nModel name: ") or model):
+                base = say("\nAPI base URL (for example https://api.example.com/v1): ", True)
+            while not (model := say(f"\nModel (Enter = {model}): " if model else "\nModel name: ", True) or model):
                 pass
             key = say(f"\n{name} API key\nPaste it and press Enter (Enter alone skips): ")
             text = put(put(put(text, "MVP_API_BASE", base), "MVP_API_MODEL", model), "MVP_API_KEY", key)

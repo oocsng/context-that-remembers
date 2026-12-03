@@ -42,7 +42,7 @@ class EntityProfile:
             bits.append(f"tự xưng: {self.self_ref_vi}")
         if self.voice:
             bits.append(f"giọng: {self.voice}")
-        if self.gender:
+        if self.gender in ("M", "F"):  # "?" (neutral 私) is no evidence of either
             bits.append(f"giới tính: {'nữ' if self.gender == 'F' else 'nam'}")
         tag = " [tạm, chưa đủ bằng chứng]" if self.provisional else ""
         return "- " + " | ".join(bits) + tag

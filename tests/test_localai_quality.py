@@ -123,3 +123,9 @@ def test_parse_user_payload_unparseable_is_empty():
 def test_ja_char_count():
     assert ja_char_count("Nhật ký うちの猫") == 4  # う, ち, の, 猫
     assert ja_char_count("Kuroko Tetsuya") == 0
+
+
+def test_one_character_line_may_be_longer_than_six_times_its_source():
+    dialogues = [{"bubble_id": "b01", "text_ja": "何"}]
+    content = assistant([{"bubble_id": "b01", "translation_vi": "Cái gì?", "confidence_score": 0.9}])
+    assert check_content(content, CFG, dialogues).ok

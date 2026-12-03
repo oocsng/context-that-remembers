@@ -20,7 +20,10 @@ export function loadDetector(): Promise<ort.InferenceSession> {
     const sha = createHash("sha256").update(bytes).digest("hex");
     if (sha !== DETECTOR_SHA256) throw new Error(`Detector checksum mismatch (${sha}); refusing to load ${env.detectorModel}`);
     return ort.InferenceSession.create(bytes, { executionProviders: ["cpu"], intraOpNumThreads: 4 });
-  })();
+  })().catch((e) => {
+    session = undefined; // a missing model must not stay failed once `npm run models` has fetched it
+    throw e;
+  });
   return session;
 }
 

@@ -31,17 +31,28 @@ export function useJob(onError: (message: string) => void, path: '/api/job' | '/
   }, [get, apply])
   useEffect(() => {
     if (job?.state !== 'running') return
-    const t = setInterval(() => get().then(
+    let live = true
+    let t: ReturnType<typeof setTimeout>
+    fails.current = 0 // per job: the notice for a lost server shows again next time
+    // one poll at a time: a slow answer never overlaps the next request
+    const poll = () => get().then(
       (j) => {
+        if (!live) return
         fails.current = 0
         apply(j, false)
       },
       () => {
         // the server died or the network dropped: without this the UI stays on "running" for good
-        if (++fails.current === 3) onError(`Mất kết nối với máy chủ: không cập nhật được tiến độ ${job.kind === 'upload' ? 'tải lên' : 'dịch'}.`)
+        if (live && ++fails.current === 3) onError(`Mất kết nối với máy chủ: không cập nhật được tiến độ ${job.kind === 'upload' ? 'tải lên' : 'dịch'}.`)
       },
-    ), 500)
-    return () => clearInterval(t)
+    ).finally(() => {
+      if (live) t = setTimeout(poll, 500)
+    })
+    t = setTimeout(poll, 500)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
   }, [job?.state, job?.kind, get, apply, onError])
 
   return { job, version, refresh: () => get().then((j) => apply(j, true)) }

@@ -141,7 +141,7 @@ def test_vision_client_request(monkeypatch, vision_env):
     monkeypatch.setattr("requests.post", post)
     assert VisionClient().ask([]) == "hi"
     assert seen["url"] == "http://vision.test/v1/chat/completions"
-    assert seen["json"] == {"model": "some/model", "messages": [], "reasoning": {"enabled": False}}
+    assert seen["json"] == {"model": "some/model", "messages": []}  # reasoning is OpenRouter-only
     assert seen["headers"] == {"Authorization": "Bearer sk-secret"}
     assert seen["timeout"] == 120
 
@@ -168,3 +168,19 @@ def test_vision_client_non_latin1_key_does_not_leak(monkeypatch, vision_env):
     assert type(e.value) is RuntimeError
     shown = str(e.value) + repr(e.value)
     assert "sk-" not in shown and "secret" not in shown and "tail" not in shown
+
+
+def test_vision_client_turns_reasoning_off_only_on_openrouter(monkeypatch, vision_env):
+    seen = {}
+
+    class Response:
+        ok = True
+
+        def json(self):
+            return {"choices": [{"message": {"content": "hi"}}]}
+
+    monkeypatch.setattr("requests.post", lambda url, **kwargs: seen.update(kwargs, url=url) or Response())
+    monkeypatch.setenv("MVP_VISION_API_BASE", "https://openrouter.ai/api/v1/chat/completions")
+    VisionClient().ask([])
+    assert seen["url"] == "https://openrouter.ai/api/v1/chat/completions"  # endpoint suffix normalized, not doubled
+    assert seen["json"]["reasoning"] == {"enabled": False}

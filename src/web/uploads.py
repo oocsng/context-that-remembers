@@ -9,6 +9,7 @@ import re
 import shutil
 import threading
 import time
+import uuid
 from concurrent.futures import Future
 from pathlib import Path
 
@@ -121,7 +122,7 @@ def load_uploads(root: Path) -> dict[str, Series]:
 
 def _replace(path: Path, text: str) -> None:
     """Atomic write: a request reading the file sees the old version or the new one."""
-    part = path.with_suffix(".part")
+    part = path.with_name(f"{path.name}.{uuid.uuid4().hex}.part")  # unique: concurrent writers of one file
     part.write_text(text, encoding="utf-8")
     for attempt in range(40):
         try:
@@ -129,6 +130,7 @@ def _replace(path: Path, text: str) -> None:
             return
         except PermissionError:  # Windows: a reader has the file open for a moment
             if attempt == 39:
+                part.unlink(missing_ok=True)
                 raise
             time.sleep(0.05)
 

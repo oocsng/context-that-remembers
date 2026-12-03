@@ -82,4 +82,4 @@ def test_augmentation_pronoun_pairs(built):
         if payload["page_id"].startswith("aug_pronoun_"):
             for it in json.loads(sample["messages"][2]["content"]):
                 pairs.add(it["chosen_pronouns"])
-    assert {"mày - tao", "cậu - tớ", "thầy - em", "anh - em"} <= pairs
+    assert {"tao - mày", "tớ - cậu", "em - thầy", "em - anh"} <= pairs
