@@ -519,3 +519,13 @@ def test_compound_words_are_not_wrong_pronouns():
     assert line_problem("Bác sĩ đến rồi.", "先生が来た", ("tôi", "cậu")) == ""
     assert line_problem("Một mình tôi làm.", "私ひとり", ("tôi", "cậu")) == ""
     assert line_problem("Mình làm một mình.", "私ひとり", ("tôi", "cậu")).startswith("dùng")
+
+
+def test_line_problem_accepts_compounds_and_unmarked_vietnamese():
+    from src.mt.translate_api import line_problem
+    for vi, ja in [("Tự mình làm đi.", "自分でやれ"), ("Cô đơn quá.", "寂しい"), ("Cô giáo đến rồi.", "先生が来た"),
+                   ("Chúng ta đi thôi.", "行こう"), ("Cậu bé đó chạy.", "その子は走る"), ("Bà cụ đến.", "お婆さんが来た"),
+                   ("Ông chủ về rồi.", "主人が帰った")]:
+        assert line_problem(vi, ja, ("tôi", "anh")) == "", vi
+    assert line_problem("Em tin anh!", "私はあなたを信じる", ("em", "anh")) == ""
+    assert line_problem("I trust you so much.", "あなたを信じる", ("em", "anh"))  # real English is still caught

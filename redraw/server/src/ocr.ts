@@ -38,7 +38,7 @@ async function pinned(f: { file: string; sha256: string }): Promise<Buffer> {
 }
 
 /** Decoder workers on their own threads (ocr-worker.mjs), each with 2 CPU threads. */
-const WORKERS = Math.max(1, Number(process.env.OCR_WORKERS || Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2)))));
+const WORKERS = Math.max(1, Number(process.env.OCR_WORKERS) || Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2))));
 
 interface Pool {
   workers: Worker[];

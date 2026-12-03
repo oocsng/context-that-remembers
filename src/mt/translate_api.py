@@ -297,7 +297,8 @@ def line_problem(vi: str, ja: str, pair: tuple[str, ...]) -> str:
         return "câu bị bỏ sót, phải dịch" if _JA.search(ja or "") else ""
     if _JA.search(vi):
         return "còn sót chữ Nhật/Trung, phải dịch hết sang tiếng Việt"
-    if _JA.search(ja or "") and not _VI_MARK.search(vi) and len(re.findall(r"[a-zA-Z]+", vi)) >= 3:
+    if _JA.search(ja or "") and not _VI_MARK.search(vi) and len(re.findall(r"[a-zA-Z]+", vi)) >= 3 \
+            and not re.search(r"\b(?:em|anh|tao|toi)\b", vi.lower()):  # "Em tin anh!" without marks is Vietnamese
         return "câu bị dịch sang tiếng Anh, phải dịch sang tiếng Việt"
     if not pair:  # without a pair (the run without the ledger, a narrator) there is no term to ask for
         return ""
@@ -306,7 +307,8 @@ def line_problem(vi: str, ja: str, pair: tuple[str, ...]) -> str:
         return f'giữ hậu tố tiếng Nhật "{kept[0]}": gọi người nghe là "{pair[-1]}" kèm tên'
     allowed = {w for t in pair for w in [t.lower(), *t.lower().split()]}
     wrong = [w for w in ADDRESS_WORDS if w not in allowed and re.search(
-        rf"(?<!một )(?<![{_LETTER}]){re.escape(w)}(?![{_LETTER}])(?! (?:ấy|ta|kia|gái|trai|họ|ruột|sĩ)(?![{_LETTER}]))", vi.lower())]
+        rf"(?<!một )(?<!tự )(?<!chúng )(?<![{_LETTER}]){re.escape(w)}(?![{_LETTER}])"
+        rf"(?! (?:ấy|ta|kia|gái|trai|họ|ruột|sĩ|giáo|đơn|bé|cụ|chủ)(?![{_LETTER}]))", vi.lower())]
     if wrong:
         return (f'dùng "{", ".join(wrong)}" sai cặp xưng hô: thay bằng "{pair[0]}" khi người nói tự xưng'
                 + (f', "{pair[1]}" khi gọi người nghe' if len(pair) > 1 else "") + ", đừng bỏ đại từ")
