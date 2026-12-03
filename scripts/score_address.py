@@ -7,8 +7,10 @@ Metrics (over gold rows that have a speaker; human-verified only unless --includ
                     vocative such as kinship or a title, or a name with さん/くん/...); the other rows often talk only about the speaker
                     ("my father..."), where a natural translation has no address term at all
   self_accuracy     line contains one of the accepted self_terms (rows that list any)
-  consistency       share of speaker->listener pairs (2+ lines) that always use the same address term
+  consistency       share of speaker->listener pairs (2+ lines that use an accepted term) that always use the same address
+                    word: a line that drops the pronoun says nothing, and "chị Lene" and "chị" are the same word
   names_kept        line keeps an accepted spelling of every name in the Japanese (dataset/openmantra/address_names.json);
+                    a name inside a longer matched name (ツバメ in 桜野ツバメ) is not counted again;
                     when the name is the listener, an accepted address term counts too ("Mel" -> "em" is a right translation)
 Each accuracy is also split by needs_context, the subset where the ledger is supposed to help.
 
@@ -32,9 +34,10 @@ NAMES = ROOT / "dataset" / "openmantra" / "address_names.json"
 
 
 def find_term(line: str, terms: list[str]) -> str | None:
-    """First accepted term that appears as a whole word (longest first, so 'anh chủ tiệm' beats 'anh')."""
+    """First accepted term that appears as a whole word (longest first, so 'anh chủ tiệm' beats 'anh').
+    "anh ấy" / "cô ấy" is a third person, not the term."""
     for t in sorted(terms, key=len, reverse=True):
-        if re.search(rf"(?<!\w){re.escape(t)}(?!\w)", line, re.IGNORECASE):
+        if re.search(rf"(?<!\w){re.escape(t)}(?!\w)(?! ấy(?!\w))", line, re.IGNORECASE):
             return t
     return None
 
@@ -66,13 +69,16 @@ def score(output: dict[str, str], gold_pages: list[dict], names: dict, include_d
             hit = find_term(line, g["self_terms"]) is not None
             for k in ("all", part):
                 selfh[k].append(hit)
-    pairs = [terms for terms in used.values() if len(terms) >= 2]
-    consistent = [len(set(t)) == 1 and t[0] is not None for t in pairs]
+    # the address word alone ("chị Lene" -> "chị"); lines without a term are not evidence either way
+    pairs = [words for words in ([t.split()[0].lower() for t in terms if t] for terms in used.values()) if len(words) >= 2]
+    consistent = [len(set(words)) == 1 for words in pairs]
     kept = []
     for book, b in rows:
         g, line = b["gold"], output[b["bubble_id"]]
-        for ja, vi in names.get(book, {}).items():
-            if ja in b["text_ja"]:
+        present = [ja for ja in names.get(book, {}) if ja in b["text_ja"]]
+        for ja in present:
+            vi = names[book][ja]
+            if not any(ja != other and ja in other for other in present):
                 hit = find_term(line, vi) is not None
                 # Tên chính là người nghe: dịch đúng là gọi người đó bằng từ xưng hô ("Mel" -> "em"), không phải làm mất tên.
                 if not hit and g["listener"] and g["listener"].lower() in {v.lower() for v in vi}:

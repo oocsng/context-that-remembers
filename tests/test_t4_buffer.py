@@ -53,3 +53,13 @@ def test_recent_units_capped():
         buf.push(unit(i))
     pack = buf.build_context_pack("p1", "present", [], DRPG())
     assert len(pack.buffer_recent) <= 6
+
+
+def test_summary_is_trimmed_on_entry_boundaries():
+    from src.tiers.t4_buffer import MAX_SUMMARY_CHARS
+    drpg = DRPG()
+    drpg.ensure_node("nana", "p1", "test")
+    buf = Tier4Buffer(k=1)
+    for i in range(80):
+        buf.summarize([unit(i, page=f"p{i}")], drpg)
+    assert len(buf.summary) <= MAX_SUMMARY_CHARS and buf.summary.startswith("[p")

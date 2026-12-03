@@ -1,5 +1,5 @@
 {
-  "_about": "Proper names per OpenMantra series for the 'names kept' metric: Japanese form -> accepted Vietnamese spellings. Bare 相川 (before さん) is left out on purpose: listing it would change the names_kept denominator.",
+  "_about": "Proper names per OpenMantra series for the 'names kept' metric: Japanese form -> accepted Vietnamese spellings. A name inside a longer listed name on the same line (ツバメ in 桜野ツバメ) is not counted twice. Bare 相川 (before さん) is listed since 2026-12-03.",
   "tojime_no_siora": {
     "シオラ": ["Siora", "Shiora"],
     "レーネ": ["Lene", "Rene"],
@@ -11,6 +11,7 @@
   },
   "balloon_dream": {
     "相川仁": ["Jin Aikawa", "Jin", "Aikawa"],
+    "相川": ["Aikawa"],
     "園山みずき": ["Mizuki Sonoyama", "Mizuki", "Sonoyama"]
   },
   "boureisougi": {

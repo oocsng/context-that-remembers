@@ -10,7 +10,7 @@ Các kiểm tra:
   3. vi_script    : bản dịch phải là tiếng Việt — không sót chữ Nhật
   4. len_ratio    : độ dài hợp lý so với câu gốc (tràn bong bóng / cụt câu)
   5. repetition   : không lặp từ vô hạn (chữ lỗi của model nhỏ)
-  6. glossary     : thuật ngữ JA trong câu gốc phải xuất hiện bản dịch
+  6. names        : tên JA trong câu gốc phải xuất hiện (ít nhất một từ của tên Việt) ở bản dịch
   7. confidence   : điểm tự chấm của model phải >= ngưỡng
 """
 from __future__ import annotations
@@ -98,10 +98,12 @@ def check_content(content: str, cfg: LocalAIConfig,
             reasons.append(f"{bid}: lặp từ bất thường (nghi sinh chữ lỗi)")
         if isinstance(it.get("confidence_score"), (int, float)):
             confs.append(float(it["confidence_score"]))
-        # Glossary: thuật ngữ có trong câu gốc JA phải xuất hiện ở bản dịch.
+        # Tên: có trong câu gốc JA thì một từ của tên Việt phải có ở bản dịch ("Arifuji" đủ cho "Hiroya Arifuji":
+        # câu chỉ nhắc họ hoặc tên riêng được gửi kèm tên đầy đủ).
         for ja_term, vi_term in (glossary or {}).items():
-            if ja_term in src_by_id.get(bid, "") and vi_term.lower() not in vi.lower():
-                reasons.append(f"{bid}: GLOSSARY thiếu '{vi_term}'")
+            words = [w for w in vi_term.lower().split() if len(w) > 2] or [vi_term.lower()]
+            if ja_term in src_by_id.get(bid, "") and not any(w in vi.lower() for w in words):
+                reasons.append(f"{bid}: GLOSSARY thiếu '{vi_term}'")  # names are the glossary the translator sends
 
     if confs and sum(confs) / len(confs) < cfg.min_confidence:
         reasons.append(f"TỰ CHẤM: confidence trung bình {sum(confs)/len(confs):.2f} "
@@ -131,6 +133,6 @@ def parse_user_payload(messages: list[dict]) -> tuple[list[dict], dict[str, str]
             continue
         dialogues = payload.get("dialogues")
         if isinstance(dialogues, list):
-            glossary = payload.get("glossary")
+            glossary = payload.get("names") or payload.get("glossary")  # "names": what ApiTranslator sends
             return (dialogues, glossary if isinstance(glossary, dict) else {})
     return [], {}

@@ -113,3 +113,11 @@ def test_time_cue_fires_flashback(tmp_path):
                                      text_ja="数年前のお話")])
     res = detect_flashback(page, tmp_path)
     assert res.time_cues and res.flashback_flag  # cue lời thoại đủ bật cờ
+
+
+def test_mixed_pairs_and_new_kinship_words_in_the_guardrail():
+    from src.guardrails import stray_pronouns, uses_any_pronoun
+    assert stray_pronouns("Em đợi, tao đi đây.", ["em", "anh"]) == ["tao"]
+    assert stray_pronouns("Em đợi anh.", ["em", "anh"]) == []
+    assert stray_pronouns("Cô giáo đến, chúng ta đi, một mình em.", ["em", "anh"]) == []  # compounds are not pronouns
+    assert uses_any_pronoun("Mẹ ơi, cháu về rồi") and not uses_any_pronoun("Con mèo đang ngủ")

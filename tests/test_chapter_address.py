@@ -529,3 +529,10 @@ def test_line_problem_accepts_compounds_and_unmarked_vietnamese():
         assert line_problem(vi, ja, ("tôi", "anh")) == "", vi
     assert line_problem("Em tin anh!", "私はあなたを信じる", ("em", "anh")) == ""
     assert line_problem("I trust you so much.", "あなたを信じる", ("em", "anh"))  # real English is still caught
+
+
+def test_units_pushed_out_by_their_own_page_are_summarized_with_their_translation():
+    runner = ChapterRunner(DEMO, "dataset", k=1)  # every page has more bubbles than the buffer holds
+    for pid in runner.sequence:
+        runner.process_page(pid)
+    assert runner.tier4.summary and "“”" not in runner.tier4.summary
