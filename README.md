@@ -49,6 +49,8 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │   ├── Manga_Page_Input_Specification.pdf # Geometric specifications for Manga109 page layouts
 │   ├── Algorithm_Overview_Notes.pdf / _Slides.pdf # MVP demo-day speaking notes and slides
 │   ├── Final_Report.pdf                   # Final report: method, measurements, limits
+│   ├── Final_Presentation_Slides.pdf      # Final-term slides: 10 slides + 3 backup (demo, results, reflection)
+│   ├── Final_Presentation_Script.md       # 5-minute script for 5 speakers (Vietnamese + English), demo steps, Q&A
 │   ├── Flashback_Algorithm_Changes.pdf    # What changed in Algorithm 1 after tuning on the 200 labelled pages
 │   └── mvp_finetune_log.md                # Every tuned parameter, with before/after measurements (Vietnamese)
 │
