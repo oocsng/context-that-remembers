@@ -18,8 +18,8 @@
 #show figure.where(kind: table): set figure.caption(position: top)
 #show figure: set block(breakable: false, above: 1.1em, below: 1.1em)
 #show figure.caption: set text(size: 9.5pt, fill: muted)
-#show raw: set text(font: "Consolas", size: 9pt)
-#show raw.where(block: true): it => block(fill: luma(246), inset: 9pt, radius: 4pt, width: 100%, breakable: false, it)
+#show raw: set text(font: ("Consolas", "DejaVu Sans Mono"), size: 9pt)
+#show raw.where(block: true): it => block(fill: luma(246), inset: 9pt, radius: 4pt, width: 100%, breakable: false, align(left, it))
 #let ja(t) = text(font: "Yu Gothic", lang: "ja", t)
 #let note(body) = block(fill: tint, inset: 9pt, radius: 4pt, width: 100%, body)
 #let todo(body) = block(stroke: 1pt + warn, inset: 9pt, radius: 4pt, width: 100%)[#text(fill: warn, weight: "bold")[TODO (team):] #body]
@@ -246,17 +246,122 @@ Outside a flashback the system computes an entry score, and inside one it comput
 
 A flashback also ends, whatever the exit score, once more than two consecutive pages show neither a dark gutter nor a past word.
 
-The weights changed once, after the 200 labelled pages were run. The proposal had one narration weight of +3 for any past word. A narrator who comments on the present or tells a legend also uses vague words, so vague words were lowered to +2, and a page without a dark gutter or any past word was given +1 toward the exit, mirroring the −1 it already had on entry. Section 7 reports both versions. The proposal's visual signal also covered tone changes, which are not implemented.
+The weights changed once, after the 200 labelled pages were run. The proposal had one narration weight of +3 for any past word. A narrator who comments on the present or tells a legend also uses vague words, so vague words were lowered to +2, and a page without a dark gutter or any past word was given +1 toward the exit, mirroring the −1 it already had on entry. Section 7 reports both versions. The proposal's visual signal also covered tone changes, which are not implemented. @alg-flashback gives the whole procedure.
+
+#figure(
+  kind: "algorithm", supplement: [Algorithm],
+  ```text
+  Input:  pages in reading order; for each page its image, its bubbles
+          (Japanese text, narration or speech) and speaker -> listener
+  State:  in_flashback = false, entered_dark = false, quiet = 0
+
+  dark_gutter(image):
+    g = image in grayscale, shrunk to fit 500 x 500 pixels
+    A = share of pixels darker than 100 in the ring of the outer 4%
+    inside the ring, label every row and every column of g:
+        D if >= 90% of it is dark, W if >= 90% is white (>= 200), else C
+    bands = runs of D or W, at least 1% long, with C on both sides
+    C = area of D bands / area of all bands   (0 if there is no band)
+    return A > 0.30 and C > 0.50
+
+  entry_score(page, dark):
+    s = 0
+    if dark:                                                 s += 2
+    if a narration box names a distance in time (N年前, 当時): s += 3
+    elif a narration box has only a vague past word (昔, あの日): s += 2
+    elif a speech bubble has a past word and not dark:       s -= 2
+    if no bubble on the page has a past word:                s -= 1
+    if a line's address words share none with the ledger's
+       words for that speaker -> listener:                   s += 1
+    return s
+
+  exit_score(page, dark):
+    s = 0
+    if entered_dark and not dark:                            s += 2
+    if a narration box has a present word (現在, 今では):    s += 3
+    if not dark and no bubble has a past word:               s += 1
+    if a line uses a word of the present ledger for its pair: s += 1
+    return s
+
+  for each page:
+    dark = dark_gutter(page.image)
+    if not in_flashback:
+        if entry_score(page, dark) >= 3:
+            PUSH(page)                                 // Algorithm 2
+            in_flashback = true; entered_dark = dark; quiet = 0
+    else:
+        if dark or some bubble has a past word: quiet = 0
+        else:                                   quiet = quiet + 1
+        if exit_score(page, dark) >= 3 or quiet > 2:
+            POP(page)                                  // Algorithm 2
+            in_flashback = false; quiet = 0
+    label the page "flashback" if in_flashback, else "present"
+  ```,
+  caption: [Flashback score and the page loop. Each signal is counted at most once per page.],
+) <alg-flashback>
 
 == Saving and restoring the ledger
 
-Flashbacks are handled as a stack. On entry (push), the present ledger is stored unchanged and a temporary ledger is opened, seeded only with relations that the character table marks as belonging to the past or to any time. On exit (pop), the temporary ledger is discarded and the stored one is restored. Recent lines from the flashback are also removed from the buffer, so they cannot influence the translation of later pages. Moving to another series resets all memory.
+Flashbacks are handled as a stack. On entry (push), the present ledger is stored unchanged and a temporary ledger is opened, seeded only with relations that the character table marks as belonging to the past or to any time. On exit (pop), the temporary ledger is discarded and the stored one is restored. Recent lines from the flashback are also removed from the buffer, so they cannot influence the translation of later pages. Moving to another series resets all memory (@alg-stack).
+
+#figure(
+  kind: "algorithm", supplement: [Algorithm],
+  ```text
+  State:  ledger: map (speaker -> listener) -> address pair with evidence
+          stack = [], buffer = recent lines, each tagged with its time label
+
+  PUSH(page):
+    stack.push(ledger)                        // stored unchanged
+    ledger = empty map
+    for each relation r in the character table:
+        if r.time is "flashback" or "any":
+            ledger[r.speaker -> r.listener] = r.pair
+    // lines read from now on are tagged "flashback"
+
+  POP(page):
+    if stack is empty: return
+    ledger = stack.pop()                      // temporary ledger discarded
+    remove from buffer every line tagged "flashback"
+
+  PRESENT_LEDGER():
+    return stack[0] if stack is not empty, else ledger
+
+  on the first page of another series:
+    if in_flashback: POP(page)
+    ledger = new ledger seeded from the new character table
+    stack = [], buffer = empty, in_flashback = false, quiet = 0
+  ```,
+  caption: [Saving and restoring the ledger. PUSH costs one pass over the table's relations; POP takes constant time apart from filtering the short buffer.],
+) <alg-stack>
 
 == Address resolver
 
-For every bubble with a known speaker and listener, the resolver tries sources in a fixed order and stops at the first one that applies.
+For every bubble with a known speaker and listener, the resolver tries sources in a fixed order and stops at the first one that applies (@alg-resolver).
 
-#raw(block: true, "decide(speaker, listener, cues, time):\n  if speaker or listener unknown, or speaker is narrator: no pair\n  if the reader locked a pair for this time:              use it\n  if the ledger has a pair for speaker -> listener:\n      c = min(speaker confidence, edge confidence)\n      if c >= 0.7: use it\n      else:        neutral pair tôi/bạn, flag Needs Review\n  elif the page is in the present and the table has a pair for the other time period: use it (confidence 0.75)\n  else:\n      infer a pair from cues and character profiles\n      if min(speaker confidence, rule confidence) >= 0.7:\n          use it and write it to the ledger with its evidence\n      else:        neutral pair tôi/bạn, flag Needs Review")
+#figure(
+  kind: "algorithm", supplement: [Algorithm],
+  ```text
+  decide(speaker, listener, cues, time):
+    if speaker or listener is unknown, or speaker is the narrator:
+        return no pair
+    if the reader locked a pair for speaker -> listener at this time:
+        return that pair
+    e = ledger[speaker -> listener]
+    if time is present and e has no pair:
+        e = table row for this pair from the other time, confidence 0.75
+    if e has a pair:
+        c = min(speaker confidence, e.confidence)
+        if c >= 0.7: return e.pair
+    else:
+        (pair, rule confidence) = first matching rule of the table below
+        c = min(speaker confidence, rule confidence)
+        if c >= 0.7:
+            ledger[speaker -> listener] = pair, with its evidence
+            return pair
+    return tôi/bạn, flagged Needs Review
+  ```,
+  caption: [Address resolver.],
+) <alg-resolver>
 
 Inference applies the first matching rule in @tab-rules. A pair below the threshold is never written to the ledger, so an uncertain guess cannot spread to later pages. The threshold 0.7 and the rule confidences were set by hand and have not been tuned on data.
 
@@ -706,19 +811,21 @@ AI tools were used in the following ways.
 - An AI assistant performed the two 30-line error checks in Section 7.
 - An AI assistant wrote prompt rule 8, ran the local-model evaluation and tested the vision-language model as a flashback signal.
 - Pilot test cases in the proposal were written with AI help.
+- AI coding assistants, mainly Claude Code, wrote most of the code. Team members decided each change, read the code, ran the tests and corrected it.
 - This report was drafted by an AI assistant (Claude Code) from the repository, the project documents and the course material. The assistant also re-ran the tests, the scoring and the offline flashback run, computed the replay, consistency and draft-correction figures, and drew the diagrams and charts.
 
-#todo[Check this statement against the course guideline on responsible use of AI, add any other use (for example in writing code), and state who reviewed the report.]
+Each member checked the sections that describe their own work, and Châu Tiến Phát reviewed the final version.
 
+#pagebreak(weak: true)
 #heading(level: 1, numbering: none)[Team contributions]
 
-#table(columns: (auto, auto, 1fr), align: left,
-  [Student ID], [Name], [Who did what],
-  [25127452], [Châu Tiến Phát], [],
-  [25127317], [Ao Trường Giang], [],
-  [25127077], [Hồ Anh Khoa], [],
-  [25127198], [Lê Nhật Huy], [],
-  [25127429], [Nguyễn Minh Nghĩa], [],
-)
+Completion is the share of each member's assigned tasks that they finished, as agreed by the team. Tasks come from the team's task board (weeks 1 to 5), the repository and the task list of the final week.
 
-#todo[Fill in the "Who did what" column.]
+#table(columns: (auto, auto, 1fr, auto), align: (left, left, left, center),
+  [Student ID], [Name], [Assigned tasks], [Completion],
+  [25127452], [Châu Tiến Phát], [Coordinate Phase 1 (problem analysis, scope, system boundaries, milestone packaging); review academic papers with Nghĩa; pillars 1 and 2 of the proposal; Python 4-tier MVP built on Huy's prototype; role-cue extractor, flashback score on Huy's detector, gated address ledger, pipeline integration and ablation script; narration and time labels for 36 flashback pages; pseudocode of Section 4, AI statement and assembly of the final report], [100%],
+  [25127317], [Ao Trường Giang], [Survey of Japanese-Vietnamese linguistic specifics; context and motivation of the proposal; flashback labels for 100 spreads; repeat the two 30-line checks of Section 7 by hand; project logbook; collect the question-and-answer set for the defence], [100%],
+  [25127077], [Hồ Anh Khoa], [Search for existing problems and benchmarks, pilot benchmark of 24 situations; user persona, use cases and output specification; survey of existing tools and browser extensions; address labels for 160 lines; measure how many translated lines fit their bubbles and add the test-case table of Section 6], [100%],
+  [25127198], [Lê Nhật Huy], [First prototype (story memory with directed address terms and reader locks, pronoun accuracy check) that the MVP grew from; flashback gutter study on all 21,204 Manga109 half pages, which gave the detector and thresholds of Algorithm 1; Japanese-Vietnamese address and ellipsis research; script of the proposal talk, pillars 3 and 4 and both algorithms in the talk; per-page address override, demo theme, bug fixes; address labels for 150 lines; final slides and script], [100%],
+  [25127429], [Nguyễn Minh Nghĩa], [10-page pilot benchmark and user-interaction requirements; review academic papers with Phát; problem statement and input/output specification; datasets and labelling tools; web app, page upload and redraw, local model support, CI, evaluation and documentation; flashback labels for 100 spreads and address labels for 407 lines; code freeze, offline demo and backup video], [100%],
+)
