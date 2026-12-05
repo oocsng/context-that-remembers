@@ -1,0 +1,55 @@
+{
+  "rows_scored": 717,
+  "address_accuracy": {
+    "all": {
+      "n": 673,
+      "accuracy": 0.4428
+    },
+    "needs_context": {
+      "n": 659,
+      "accuracy": 0.437
+    },
+    "no_context": {
+      "n": 14,
+      "accuracy": 0.7143
+    }
+  },
+  "address_in_line": {
+    "all": {
+      "n": 72,
+      "accuracy": 0.9861
+    },
+    "needs_context": {
+      "n": 67,
+      "accuracy": 0.9851
+    },
+    "no_context": {
+      "n": 5,
+      "accuracy": 1.0
+    }
+  },
+  "self_accuracy": {
+    "all": {
+      "n": 715,
+      "accuracy": 0.4084
+    },
+    "needs_context": {
+      "n": 701,
+      "accuracy": 0.4094
+    },
+    "no_context": {
+      "n": 14,
+      "accuracy": 0.3571
+    }
+  },
+  "consistency": {
+    "pairs": 28,
+    "n": 28,
+    "accuracy": 0.9286
+  },
+  "names_kept": {
+    "n": 58,
+    "accuracy": 0.931
+  },
+  "includes_unverified_drafts": false
+}

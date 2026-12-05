@@ -223,6 +223,19 @@ Ba chỗ tinh chỉnh/ra quyết định khi cài:
 3. **Khớp token theo ranh giới từ** (`contains_token`, regex lookaround chữ
    Việt): "ta" không match trong "tan biến"/"bắt"; glossary so không phân biệt
    hoa thường ("Gaasan" khớp "gaasan").
+4. **Chữ Nhật/Trung còn sót trong bản dịch** (5/12/2026, `guardrails.py` +
+   `translate_api.py`): `JA_CHARS` không còn tính `ー` và `・` là chữ Nhật (trước đó
+   mọi dòng kéo dài âm như "Hiroyaーー" bị hỏi lại 2 lần vô ích rồi vẫn giữ). Kana còn
+   sót sau 2 lượt hỏi lại bị cắt (`drop_stray_kana`); kanji không cắt được nên
+   guardrail báo "CÒN CHỮ NHẬT: ...". Số đo: trên cache demo 10 bộ, 4 dòng kana
+   sót (Burari) và 1 dòng kanji (rasetugari-029-07 trong bản đánh giá) trước khi sửa;
+   sau khi sửa và dịch lại 3 trang, cache không còn dòng nào chứa chữ Nhật.
+5. **Bong bóng nhãn gộp trong bản web** (`src/web/series.py`, `SPLIT_BALLOONS`):
+   OpenMantra gộp câu chạy qua hai bong bóng vào một nhãn một hộp
+   (`tojime_no_siora-008-02`); bản web tách thành `-008-02` và `-008-02b` để bong
+   bóng thứ hai được dịch và xoá chữ. Nhãn chấm điểm và chương dùng cho lượt đánh
+   giá không đổi. Quét OCR cả 414 trang: sót 12/1.548 bong bóng có nhãn (0,8%),
+   khoảng 4 chỗ thoại không có nhãn ở OpenMantra; bộ tải lên không phụ thuộc nhãn.
 
 ### 2.7 Bản dịch offline (mock) — cơ chế giả lập C0/C1 ghi rõ để không hiểu nhầm
 
@@ -277,7 +290,7 @@ Ba chỗ tinh chỉnh/ra quyết định khi cài:
 | Flashback P / R / F1 | 1.0 / 1.0 / 1.0 | 10 trang, 3 trang nhãn flashback; quy mô nhỏ. **Đã thay:** trên 200 trang là 0.65 / 0.55 / 0.59 (mục 2.3b) |
 | Guardrail pass-all | 62.6% | 37/81 cảnh báo đều là TRÀN BONG BÓNG — bản gold chưa tối ưu độ dài; live mode sẽ auto-cô đọng (chưa cài → Improvement) |
 | Pronoun C1 / C0-giả-lập | 100% / 0% (3 bóng) | Số của cơ chế, không phải mô hình (mục 2.7) |
-| Xưng hô OpenMantra, mô hình thật (có / không ledger) | **45.6% / 3.4%** (reasoning bật); **42.1% / 19.0%** (reasoning tắt, cấu hình hiện tại) (673 dòng). Chỉ tính 72 dòng mà câu Nhật thật sự gọi người nghe: **86.1% / 4.2%** và **86.1% / 68.1%**. Model cục bộ `qwen/qwen3-vl-4b` (2/12/2026), thêm quy tắc 8 dịch さん/くん thành từ xưng hô: **41.0% / 13.5%** (673 dòng), **87.5% / 37.5%** (72 dòng); trước quy tắc 8: 37.6% / 12.0% và 70.8% / 38.9%. Sau PR #35 (trung bình 3 lượt, chỉ có ledger): 42.3% (673 dòng), **94.0%** (72 dòng), tự xưng 42.6% (trước 35.2%), cùng 3 bộ 472 s thay vì 885 s | 1/12/2026, `anthropic/claude-haiku-5.5`, người nói oracle, 5 bộ; riêng 22 dòng hồi tưởng: 13.6% / 27.3% và 40.9% / 54.5% (bộ dò không bắt được hồi tưởng nào của OpenMantra). Tắt reasoning: cả hai lượt 5.4 phút thay vì khoảng 80. Bảng đầy đủ: README mục 5 |
+| Xưng hô OpenMantra, mô hình thật (có / không ledger) | **45.6% / 3.4%** (reasoning bật); **42.1% / 19.0%** (reasoning tắt, cấu hình hiện tại) (673 dòng). Chỉ tính 72 dòng mà câu Nhật thật sự gọi người nghe: **86.1% / 4.2%** và **86.1% / 68.1%**. Cấu hình cuối (5/12/2026, `deepseek/deepseek-v4.1-flash-1017` qua OpenRouter, reasoning tắt, hai lượt 123 s): **44.3% / 9.1%** (673 dòng), **98.6% / 22.2%** (72 dòng), tự xưng 40.8% / 26.4%, nhất quán 92.9% / 69.2%, tên 93.1% / 100%; 22 dòng hồi tưởng 68.2% / 27.3%. Model cục bộ `qwen/qwen3-vl-4b` (2/12/2026), thêm quy tắc 8 dịch さん/くん thành từ xưng hô: **41.0% / 13.5%** (673 dòng), **87.5% / 37.5%** (72 dòng); trước quy tắc 8: 37.6% / 12.0% và 70.8% / 38.9%. Sau PR #35 (trung bình 3 lượt, chỉ có ledger): 42.3% (673 dòng), **94.0%** (72 dòng), tự xưng 42.6% (trước 35.2%), cùng 3 bộ 472 s thay vì 885 s | 1/12/2026, `anthropic/claude-haiku-5.5`, người nói oracle, 5 bộ; riêng 22 dòng hồi tưởng: 13.6% / 27.3% và 40.9% / 54.5% (bộ dò không bắt được hồi tưởng nào của OpenMantra). Tắt reasoning: cả hai lượt 5.4 phút thay vì khoảng 80. Bảng đầy đủ: README mục 5 |
 | Đơn vị nội dung / tệp tóm tắt | 81 đơn vị / 1600 ký tự | FIFO k=12 đầy từ trang 03 |
 | Latency p50/p95 mỗi trang (toàn tầng, không gồm API) | ~10–14ms / ~44–60ms | Python thuần trên máy cá nhân |
 
