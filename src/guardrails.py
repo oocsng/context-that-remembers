@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from .data_model import Bubble, GuardrailReport, TranslationResult
+from .mt.translate_api import JA_CHARS
 from .tiers.t3_drpg import DRPG, RelationEdge
 
 AREA_PER_CHAR = 300.0
@@ -78,6 +79,10 @@ def check_bubble(bubble: Bubble, translation: TranslationResult,
               list(decision.pair) if decision.pair and not decision.needs_review else [])
     if decision is not None and decision.needs_review:
         warnings.append("CẦN REVIEW XƯNG HÔ: " + "; ".join(decision.evidence))
+    # 4) Chữ Nhật/Trung còn sót trong câu dịch (kana đã bị cắt khi dịch; còn lại là kanji).
+    leftover = sorted(set(JA_CHARS.findall(translation.vi_c1)))
+    if leftover:
+        warnings.append(f"CÒN CHỮ NHẬT: {' '.join(leftover)}")
     pronoun_ok = True
     if tokens:
         if any(contains_token(translation.vi_c1, t) for t in tokens):

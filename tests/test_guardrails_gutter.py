@@ -24,6 +24,13 @@ def test_length_guardrail():
     assert ok.length_ok and not long.length_ok
 
 
+def test_guardrail_flags_japanese_left_in_the_translation():
+    big = bubble(w=300, h=300)
+    flagged = check_bubble(big, translation("Khí của 璋 đang bị hút"), None, {})
+    assert any(w.startswith("CÒN CHỮ NHẬT") and "璋" in w for w in flagged.warnings)
+    assert not any("CÒN CHỮ NHẬT" in w for w in check_bubble(big, translation("Này, Hiroyaーー"), None, {}).warnings)
+
+
 def test_glossary_guardrail_case_insensitive():
     b = bubble(ja="ノラボスが来た")
     r = check_bubble(b, translation("Nora Boss đến rồi"), None,

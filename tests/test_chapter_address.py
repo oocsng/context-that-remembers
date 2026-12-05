@@ -354,6 +354,15 @@ def test_post_retries_dropped_connection_and_5xx_but_not_4xx(monkeypatch):
         assert len(calls) == 1
 
 
+def test_stray_kana_is_cut_and_the_long_vowel_mark_is_not_japanese_left_in():
+    from src.mt.translate_api import drop_stray_kana, line_problem
+    assert drop_stray_kana("Cái gì cơぁぁ!?") == "Cái gì cơ!?"
+    assert drop_stray_kana("tiếng vo ve ヴ──ン và cuộn chỉ") == "tiếng vo ve và cuộn chỉ"
+    assert drop_stray_kana("Khí của 璋 đang") == "Khí của 璋 đang"  # kanji cannot be cut: the guardrail flags it
+    assert drop_stray_kana("ッ") == "ッ"  # nothing left to say: keep the line
+    assert not line_problem("Này, Hiroyaーー", "ヒロヤーー", ())  # a drawn-out name is not Japanese left in
+
+
 def test_line_problem_flags_terms_outside_the_pair_and_leftover_japanese():
     from src.mt.translate_api import line_problem
     assert line_problem("Cô biết gì đâu.", "知るもんかっ", ("tao", "mày"))   # "cô" is not in tao - mày

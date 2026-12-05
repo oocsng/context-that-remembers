@@ -10,6 +10,27 @@ from src.openmantra import GOLD, ROOT, export_chapters
 
 IMG_DIR = ROOT / "dataset"
 
+# OpenMantra merges a sentence that runs through two balloons into one label with one box. The web chapters (not the scored
+# gold, not the eval chapters) hold each balloon as its own bubble: (label, tail of its text, the tail's balloon).
+# shortcut: one verified page (the detector and OCR found the left balloon in tojime_no_siora-008); add a row per case.
+SPLIT_BALLOONS = [("tojime_no_siora-008-02", "スリーサイズは...", "スリーサイズは...", {"x": 322, "y": 62, "w": 66, "h": 132})]
+
+
+def _split_balloons(paths: dict[str, Path]) -> None:
+    for label, tail, ja, box in SPLIT_BALLOONS:
+        path = paths.get(label.rsplit("-", 2)[0])
+        if path is None:
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for page in data["pages"]:
+            for i, b in enumerate(page["bubbles"]):
+                if b["bubble_id"] == label and b["ja"].endswith(tail):  # an edited dataset leaves the label as it is
+                    b["ja"] = b["ja"][:-len(tail)]
+                    page["bubbles"].insert(i + 1, {**b, "bubble_id": label + "b", "ja": ja, "bbox": box,
+                                                   "reading_order_truth": None})
+                    break
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
 
 @dataclass(frozen=True)
 class Series:
@@ -31,7 +52,9 @@ def build_registry(out_root: Path, uploads_root: Path | None = None) -> dict[str
     gold = json.loads(GOLD.read_text(encoding="utf-8"))
     verified = {p["book_title"] for p in gold if any(b["human_verified"] for b in p["bubbles"])}
     books = list(dict.fromkeys(p["book_title"] for p in gold))  # first-seen order
-    found = [("OpenMantra", export_chapters(Path(out_root) / "openmantra", books=books)),
+    openmantra = export_chapters(Path(out_root) / "openmantra", books=books)
+    _split_balloons(openmantra)
+    found = [("OpenMantra", openmantra),
              ("Manga109", export_series(ROOT / "dataset/Manga109/flashback_gold.json", Path(out_root) / "manga109"))]
     reg: dict[str, Series] = {}
     for group, paths in found:
