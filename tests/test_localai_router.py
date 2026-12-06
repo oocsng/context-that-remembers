@@ -130,5 +130,4 @@ def test_schema_allows_null_pronouns():
     item = RESPONSE_FORMAT["json_schema"]["schema"]["items"]
     assert RESPONSE_FORMAT["json_schema"]["schema"]["type"] == "array"
     assert "null" in item["properties"]["chosen_pronouns"]["type"]
-    assert set(item["required"]) == {"bubble_id", "translation_vi", "chosen_pronouns", "confidence_score", "notes",
-                                     "relation_change"}
+    assert set(item["required"]) == {"bubble_id", "translation_vi", "chosen_pronouns", "confidence_score", "notes"}

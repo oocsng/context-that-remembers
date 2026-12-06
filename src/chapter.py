@@ -312,16 +312,10 @@ class ChapterRunner:
             translation.address_source = decision.source
             translation.needs_review = decision.needs_review
             change = translation.relation_change
-            if change and decision.speaker not in (None, "narrator"):
-                # labels without a listener (Manga109): the one the model named, if it is a known character
-                addressee = decision.addressee or self.drpg.find_entity(change.get("listener"))
-                edge = self.drpg.get_edge(decision.speaker, addressee)
-                current = decision.pair if decision.addressee else (
-                    (edge.self_pronoun, edge.target_pronoun) if edge else None)
-                new = (change["self"], change["target"])
-                if addressee and addressee != decision.speaker and new != current:
-                    self.drpg.note_change(decision.speaker, addressee, decision.time_label, new,
-                                          change["relation"], page_id, translation.bubble_id)
+            new = (change["self"], change["target"]) if change else None
+            if new and decision.speaker not in (None, "narrator") and decision.addressee and new != decision.pair:
+                self.drpg.note_change(decision.speaker, decision.addressee, decision.time_label, new,
+                                      change["relation"], page_id, translation.bubble_id)
         timings["mt_ms"] = (time.perf_counter() - t0) * 1000
 
         # Điền bản dịch vào các đơn vị FIFO vừa đẩy (để tóm tắt sau có nội dung).

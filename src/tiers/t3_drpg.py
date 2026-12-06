@@ -223,13 +223,6 @@ class DRPG:
                 edge.ja_terms.append(term)
         return edge
 
-    def find_entity(self, name: str | None) -> str | None:
-        """The character a model named: its id, Vietnamese or Japanese name; None if no one has that name."""
-        for node in self.nodes.values():
-            if name and name in (node.entity_id, node.name_vi, node.name_ja):
-                return node.entity_id
-        return None
-
     def get_edge(self, speaker: str | None, addressee: str | None) -> RelationEdge | None:
         if not speaker or not addressee:
             return None

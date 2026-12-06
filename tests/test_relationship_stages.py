@@ -167,43 +167,23 @@ class _Flagging:
         return out
 
 
-def _flagged_run(flags, unknown_listener=()):
-    """The demo chapter with rule 9 answers on some bubbles; unknown_listener: bubbles whose labels lose the listener."""
-    runner = ChapterRunner(DEMO, "dataset")
-    for pid, bid in unknown_listener:
-        next(b for b in runner.page_by_id[pid].bubbles if b.bubble_id == bid).addressee = None
-    runner.translator = _Flagging(runner.translator, flags)
-    for pid in runner.sequence:
-        runner.process_page(pid)
-    return [p for p in runner.proposals() if p["relation"]]
-
-
-def _talk():
+def test_the_chapter_turns_a_flag_into_a_question_only_when_it_says_something_new():
     free = ChapterRunner(DEMO, "dataset")
     for pid in free.sequence:
         free.process_page(pid)
     talk = [(pid, d) for pid in free.sequence for d in free.results[pid].decisions
             if d.pair and d.speaker not in (None, "narrator") and d.addressee]
-    assert len(talk) >= 3
-    return free, talk
-
-
-def test_the_chapter_turns_a_flag_into_a_question_only_when_it_says_something_new():
-    _, talk = _talk()
-    (p1, new), (p2, same), (p3, lost) = talk[0], talk[1], talk[-1]
+    silent = [(pid, d) for pid in free.sequence for d in free.results[pid].decisions if not d.addressee]
+    assert len(talk) >= 2 and silent
+    (p1, new), (p2, same), (p3, none) = talk[0], talk[1], silent[0]
     other = ("ta", "ngươi") if new.pair != ("ta", "ngươi") else ("anh", "em")
     flags = {(p1, new.bubble_id): {"relation": "người yêu", "self": other[0], "target": other[1]},
              (p2, same.bubble_id): {"relation": "bạn", "self": same.pair[0], "target": same.pair[1]},
-             (p3, lost.bubble_id): {"relation": "thù", "self": "tao", "target": "mày", "listener": "nobody-known"}}
-    model = _flagged_run(flags, unknown_listener=[(p3, lost.bubble_id)])
+             (p3, none.bubble_id): {"relation": "thù", "self": "tao", "target": "mày"}}
+    runner = ChapterRunner(DEMO, "dataset")
+    runner.translator = _Flagging(runner.translator, flags)
+    for pid in runner.sequence:
+        runner.process_page(pid)
+    model = [p for p in runner.proposals() if p["relation"]]
     assert [(p["speaker"], p["addressee"], p["pair"], p["from_page"]) for p in model] == \
         [(new.speaker, new.addressee, list(other), p1)]
-
-
-def test_a_flag_names_the_listener_when_the_labels_have_none():
-    free, talk = _talk()
-    pid, line = talk[-1]
-    flags = {(pid, line.bubble_id): {"relation": "người yêu", "self": "anh", "target": "em",
-                                     "listener": free.drpg.nodes[line.addressee].name_vi}}
-    [q] = _flagged_run(flags, unknown_listener=[(pid, line.bubble_id)])
-    assert (q["speaker"], q["addressee"], q["pair"], q["from_page"]) == (line.speaker, line.addressee, ["anh", "em"], pid)
