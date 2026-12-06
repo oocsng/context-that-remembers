@@ -5,8 +5,9 @@ import { Zoomable, type ZoomView } from './Zoomable'
 
 type Page = components['schemas']['PageOut']
 
-/** The page image with an SVG overlay in the image's own coordinates. Image and overlay letterbox identically. */
-export function PageCanvas({ sid, page, hues, selected, view, onSelect }: { sid: string; page: Page; hues: Map<string, number>; selected: string | null; view: ZoomView; onSelect(id: string): void }) {
+/** The page image with an SVG overlay in the image's own coordinates. Image and overlay letterbox identically.
+ * plain: the original page as published, no boxes (the reader's "show the Japanese"). */
+export function PageCanvas({ sid, page, hues, selected, view, onSelect, plain = false }: { sid: string; page: Page; hues: Map<string, number>; selected: string | null; view: ZoomView; onSelect(id: string): void; plain?: boolean }) {
   const sheet = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1) // screen px per image px, so badges and strokes keep their size
   const [failed, setFailed] = useState<string | null>(null)
@@ -41,7 +42,7 @@ export function PageCanvas({ sid, page, hues, selected, view, onSelect }: { sid:
         {fade && failed !== src && <img className="prev" src={shown} alt="" />}
         {failed !== src && <img key={src} src={src} alt="" onLoad={() => setReady(src)} onAnimationEnd={() => setShown(src)} onError={() => { setFailed(src); setShown(src) }} />}
         {failed === src && <p className="img-err">Không thấy ảnh {page.image_file}</p>}
-        <svg viewBox={`0 0 ${page.width} ${page.height}`} role="group" aria-label={`Trang ${page.index + 1}: ${page.bubbles.length} bóng thoại`}>
+        {!plain && <svg viewBox={`0 0 ${page.width} ${page.height}`} role="group" aria-label={`Trang ${page.index + 1}: ${page.bubbles.length} bóng thoại`}>
           {page.scene === 'flashback' && <rect className="fb-frame" width={page.width} height={page.height} />}
           {bubbles.map((b) => {
             const l = line.get(b.id)
@@ -69,7 +70,7 @@ export function PageCanvas({ sid, page, hues, selected, view, onSelect }: { sid:
               </g>
             )
           })}
-        </svg>
+        </svg>}
       </Zoomable>
     </div>
   )

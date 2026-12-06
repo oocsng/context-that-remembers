@@ -20,6 +20,9 @@ interface Props {
   view: View
   ledgerOn: boolean
   inspectorOpen: boolean
+  explore: boolean // explore mode: the views, the ledger switch and the inspector; off, a plain reader
+  canCompare: boolean // the page has a version without the ledger to switch to
+  onExplore(on: boolean): void
   sidebarShown: boolean
   lang?: 'vi' | 'ja' // what the page shows now; undefined: nothing to switch, no button
   onLang(): void
@@ -50,26 +53,39 @@ export function Toolbar(p: Props) {
         )}
       </div>
       <div className="tools">
-        <div className="seg" role="group" aria-label="Chế độ xem">
-          {VIEWS.map(([v, label, what]) => (
-            <button key={v} aria-pressed={p.view === v} title={what} onClick={() => p.onView(v)}>{label}</button>
-          ))}
-        </div>
-        <button className="switch" role="switch" aria-checked={p.ledgerOn} onClick={() => p.onLedger(!p.ledgerOn)}>
-          <span className="track" aria-hidden />
-          Sổ xưng hô
-        </button>
-        <Hint k="ledger" />
+        {p.explore && (
+          <>
+            <div className="seg" role="group" aria-label="Chế độ xem">
+              {VIEWS.map(([v, label, what]) => (
+                <button key={v} aria-pressed={p.view === v} title={what} onClick={() => p.onView(v)}>{label}</button>
+              ))}
+            </div>
+            {/* off needs the version without the ledger, translated only on request (it costs a second call a page) */}
+            <button className="switch" role="switch" aria-checked={p.ledgerOn} disabled={p.ledgerOn && !p.canCompare}
+              title={p.ledgerOn && !p.canCompare ? 'Trang này chưa có bản không sổ: bật Dịch đối chiếu ở tab So sánh' : undefined}
+              onClick={() => p.onLedger(!p.ledgerOn)}>
+              <span className="track" aria-hidden />
+              Sổ xưng hô
+            </button>
+            <Hint k="ledger" />
+          </>
+        )}
         {p.lang && (
           <button className="btn-quiet lang" aria-pressed={p.lang === 'ja'} title={p.lang === 'vi' ? 'Hiện chữ Nhật (J)' : 'Hiện tiếng Việt (J)'} onClick={p.onLang}>
             {p.lang === 'vi' ? 'Hiện chữ Nhật' : 'Hiện tiếng Việt'}
           </button>
         )}
         {p.children}
+        <button className="switch explore" role="switch" aria-checked={p.explore} title="Chế độ khám phá: xem hệ thống làm việc thế nào" onClick={() => p.onExplore(!p.explore)}>
+          <span className="track" aria-hidden />
+          Khám phá
+        </button>
       </div>
-      <button className="icon-btn" aria-label="Hiện bảng lời thoại" aria-pressed={p.inspectorOpen} title="Bảng lời thoại" onClick={p.onInspector}>
-        <PanelRight size={16} strokeWidth={1.6} aria-hidden />
-      </button>
+      {p.explore && (
+        <button className="icon-btn" aria-label="Hiện bảng lời thoại" aria-pressed={p.inspectorOpen} title="Bảng lời thoại" onClick={p.onInspector}>
+          <PanelRight size={16} strokeWidth={1.6} aria-hidden />
+        </button>
+      )}
     </header>
   )
 }

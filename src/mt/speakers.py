@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import requests
 
 from src.web import redraw_client
+from . import usage
 from .translate_api import normalize_api_base
 
 KEEP_ROLES = {"dialogue", "thought", "narration", "sign"}
@@ -102,7 +103,7 @@ class VisionClient:
         self.base = normalize_api_base(self.base)
 
     def ask(self, messages: list[dict]) -> str:
-        body = {"model": self.model, "messages": messages}
+        body = {"model": self.model, "messages": messages, **usage.openrouter_extras(self.base)}
         if "openrouter.ai" in self.base:  # OpenRouter-only field: LM Studio / Ollama may reject it
             body["reasoning"] = {"enabled": False}
         try:
@@ -113,7 +114,9 @@ class VisionClient:
             raise RuntimeError(f"model đọc ảnh: {type(e).__name__}") from None
         if not resp.ok:
             raise RuntimeError(f"model đọc ảnh: HTTP {resp.status_code}")
-        return resp.json()["choices"][0]["message"]["content"]
+        data = resp.json()
+        usage.record("vision", self.model, data)
+        return data["choices"][0]["message"]["content"]
 
 
 def propose_pages(pages: list[tuple[bytes, list[dict]]], client,

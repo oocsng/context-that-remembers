@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
+import { CompareOffer } from './components/CompareOffer'
 import { CompareView } from './components/CompareView'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ContextView } from './components/ContextView'
@@ -16,7 +17,7 @@ import { UploadDialog } from './components/UploadDialog'
 import { UploadPreview } from './components/UploadPreview'
 import type { ZoomView } from './components/Zoomable'
 import { api, unwrap, useApi } from './api'
-import { byPageNumber, inReadingOrder, keyAction, lineHues, oneRowWidth, openUpload, readSurface, stepLine, stepZoom } from './logic'
+import { byPageNumber, inReadingOrder, keyAction, lineHues, oneRowWidth, openUpload, priceOf, readSurface, stepLine, stepZoom } from './logic'
 import type { components } from './schema'
 import { useJob } from './useJob'
 
@@ -39,6 +40,21 @@ export interface AppState {
   ledgerOn: boolean
   inspectorOpen: boolean
   showJa: boolean // translated pages show the Japanese original instead of the redrawn one
+  // explore mode: how it works behind the page (boxes, views, ledger switch, inspector). Off, a plain reader
+  explore: boolean
+}
+
+const remembered = (key: string, on: string) => {
+  try {
+    return localStorage.getItem(key) === on
+  } catch {
+    return false // storage blocked
+  }
+}
+const remember = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {} // not remembered, still toggles
 }
 
 const translateBody = (a: Act, upto?: string): components['schemas']['TranslateIn'] =>
@@ -47,7 +63,12 @@ const translateBody = (a: Act, upto?: string): components['schemas']['TranslateI
 export default function App() {
   const [st, setSt] = useState<AppState>({
     seriesId: null, pageIndex: new Map(), selected: null, view: 'read', ledgerOn: true, inspectorOpen: true, showJa: false,
+    explore: remembered('explore', 'on'),
   })
+  // a reader sees the translated page only: the version with the ledger, no inspector, no other views
+  const mode: View = st.explore ? st.view : 'read'
+  const ledgerOn = !st.explore || st.ledgerOn
+  const inspectorOpen = st.explore && st.inspectorOpen
   const wide = useMedia(WIDE)
   const [overlayOpen, setSidebarOpen] = useState(false) // overlay mode only
   const [collapsed, setCollapsed] = useState(() => {
@@ -133,8 +154,10 @@ export default function App() {
   }, [sid, nextPid])
 
   const hues = useMemo(() => lineHues(page?.lines, info?.speakers), [page?.lines, info?.speakers]) // one map for the canvas and the inspector
-  const lang = st.view === 'read' && page?.lines ? (st.showJa ? 'ja' : 'vi') : undefined // no toggle without Vietnamese
-  const oneRow = useMedia(`(min-width: ${oneRowWidth(st.inspectorOpen, wide, !!strip?.some((p) => p.translated))}px)`) // per series, so turning pages never flips the rows
+  const lang = mode === 'read' && page?.lines ? (st.showJa ? 'ja' : 'vi') : undefined // no toggle without Vietnamese
+  const oneRow = useMedia(`(min-width: ${oneRowWidth(inspectorOpen, wide, !!strip?.some((p) => p.translated))}px)`) // per series, so turning pages never flips the rows
+  // without the ledger needs that version of the page: back to the ledger when it has none
+  const showLedger = ledgerOn || !page?.compared
   const toggleLang = () => {
     setNotice(null)
     setSt((s) => ({ ...s, showJa: !s.showJa }))
@@ -206,14 +229,14 @@ export default function App() {
       if (a?.kind === 'page') {
         e.preventDefault()
         goto((peek?.index ?? index) + a.delta)
-      } else if (a?.kind === 'line' && page && st.view === 'read') { // elsewhere the arrows scroll
+      } else if (a?.kind === 'line' && page && mode === 'read') { // elsewhere the arrows scroll
         e.preventDefault()
         const ids = page.lines ?? inReadingOrder(page).map((b) => ({ bubble_id: b.id }))
         setSt((s) => ({ ...s, selected: stepLine(ids, s.selected, a.delta) }))
       } else if (a?.kind === 'translate' && pid && !pageTranslated && !running) {
         e.preventDefault()
         act('page')
-      } else if (a?.kind === 'zoom' && page && st.view === 'read') {
+      } else if (a?.kind === 'zoom' && page && mode === 'read') {
         e.preventDefault()
         setZoom((z) => stepZoom(z, a.delta))
       } else if (a?.kind === 'lang' && lang) {
@@ -230,7 +253,7 @@ export default function App() {
 
   const select = (id: string) => setSt((s) => ({ ...s, selected: id }))
   return (
-    <div className={'app' + (st.inspectorOpen ? '' : ' no-inspector') + (wide && collapsed ? ' side-off' : '') + (oneRow ? '' : ' two-row')}>
+    <div className={'app' + (inspectorOpen ? '' : ' no-inspector') + (wide && collapsed ? ' side-off' : '') + (oneRow ? '' : ' two-row')}>
       <Sidebar
         series={series}
         status={status}
@@ -264,9 +287,15 @@ export default function App() {
           index={peek?.index ?? index}
           total={peek?.files.length ?? strip?.length ?? 0}
           scene={strip?.[index]?.scene ?? null}
-          view={st.view}
-          ledgerOn={st.ledgerOn}
-          inspectorOpen={st.inspectorOpen}
+          view={mode}
+          ledgerOn={showLedger}
+          inspectorOpen={inspectorOpen}
+          explore={st.explore}
+          canCompare={!!page?.compared}
+          onExplore={(explore) => {
+            remember('explore', explore ? 'on' : 'off')
+            setSt((s) => ({ ...s, explore, selected: null }))
+          }}
           onPage={(d) => goto((peek?.index ?? index) + d)}
           onView={setView}
           onLedger={(ledgerOn) => setSt((s) => ({ ...s, ledgerOn }))}
@@ -277,9 +306,7 @@ export default function App() {
           onSidebar={() => {
             if (!wide) return setSidebarOpen(!sidebarOpen)
             setCollapsed(!collapsed)
-            try {
-              localStorage.setItem('sidebar', collapsed ? 'on' : 'off')
-            } catch {} // not remembered, still toggles
+            remember('sidebar', collapsed ? 'on' : 'off')
           }}
         >
           {sid && (
@@ -291,6 +318,7 @@ export default function App() {
               hasPage={!!pid}
               job={jobs.job}
               last={last}
+              price={priceOf(status.data)}
               onAction={act}
             />
           )}
@@ -300,18 +328,30 @@ export default function App() {
           {!sid && !peek && <p className="msg">Chọn một bộ truyện ở thanh bên.</p>}
           {peek && <UploadPreview file={peek.files[peek.index]} label={`Trang ${peek.index + 1} / ${peek.files.length}, đang chờ đọc chữ`} />}
           {peek && <PageStrip strip={peek.files.map((_, i) => ({ page_id: String(i), translated: false, scene: null, truth: false }))} index={peek.index} labels={false} onJump={previewPage} />}
-          {sid && st.view === 'metrics' && <MetricsView sid={sid} strip={strip} version={version} />}
-          {sid && st.view !== 'metrics' && !page && <p className="msg">{loaded.error ?? state.error ?? 'Đang tải trang…'}</p>}
-          {sid && st.view === 'compare' && page && <CompareView page={page} />}
-          {sid && st.view === 'context' && page && (
+          {sid && mode === 'metrics' && <MetricsView sid={sid} strip={strip} version={version} />}
+          {sid && mode !== 'metrics' && !page && <p className="msg">{loaded.error ?? state.error ?? 'Đang tải trang…'}</p>}
+          {sid && mode === 'compare' && page && <CompareView page={page} />}
+          {sid && (mode === 'compare' || mode === 'metrics') && !!info?.translatable && (
+            <CompareOffer
+              sid={sid}
+              status={status.data}
+              translated={state.data?.translated ?? 0}
+              busy={running}
+              onStarted={() => {
+                status.reload()
+                jobs.refresh()
+              }}
+            />
+          )}
+          {sid && mode === 'context' && page && (
             <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} busy={running} />
           )}
-          {sid && st.view === 'read' && page && (readSurface(!!page.lines, st.showJa) === 'redraw' ? (
+          {sid && mode === 'read' && page && (readSurface(!!page.lines, st.showJa) === 'redraw' ? (
             <RedrawCanvas
               sid={sid}
               page={page}
               selected={st.selected}
-              ledgerOn={st.ledgerOn}
+              ledgerOn={showLedger}
               view={view}
               onSelect={select}
               onUnavailable={(message) => {
@@ -320,12 +360,12 @@ export default function App() {
               }}
             />
           ) : (
-            <PageCanvas sid={sid} page={page} hues={hues} selected={st.selected} view={view} onSelect={select} />
+            <PageCanvas sid={sid} page={page} hues={hues} selected={st.selected} view={view} onSelect={select} plain={!st.explore} />
           ))}
-          {sid && st.view === 'read' && strip && <PageStrip strip={strip} index={index} labels={!!info?.flashback_labels} onJump={goto} />}
+          {sid && mode === 'read' && strip && <PageStrip strip={strip} index={index} labels={st.explore && !!info?.flashback_labels} onJump={goto} />}
         </main>
       </div>
-      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={st.ledgerOn} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} busy={running} />
+      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={showLedger} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} busy={running} />
       <ConfirmDialog ref={deleteDialog} title="Xoá bộ đã tải lên?" ok="Xoá" danger onOk={() => doomed && remove(doomed.id)}>
         Xoá "{doomed?.title}" cùng các ảnh đã tải lên khỏi máy này. Không hoàn tác được.
       </ConfirmDialog>

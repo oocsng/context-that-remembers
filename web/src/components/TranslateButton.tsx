@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { callsLabel, duration, mainLabel, progressLabel, tookLabel } from '../logic'
+import { callsLabel, duration, mainLabel, progressLabel, tookLabel, type Price } from '../logic'
 import type { JobOut } from '../useJob'
 import { ConfirmDialog } from './ConfirmDialog'
 
@@ -14,6 +14,7 @@ interface Props {
   hasPage: boolean
   job: JobOut | null
   last: JobOut | null // the ended job, when it was this series'
+  price: Price // calls a page and the measured cost of one
   onAction(a: Act): void
 }
 
@@ -121,7 +122,7 @@ export function TranslateButton(p: Props) {
               {p.translatable && (
                 <>
                   <button role="menuitem" type="button" {...item(p.remaining === 0, () => p.onAction('all'))}>
-                    Dịch cả bộ <span className="hint">{callsLabel(p.remaining)}</span>
+                    Dịch cả bộ <span className="hint">{callsLabel(p.remaining, p.price)}</span>
                   </button>
                   <button role="menuitem" type="button" aria-disabled={!p.hasPage || !p.pageTranslated || undefined} onClick={() => p.hasPage && p.pageTranslated && pick(() => pageDialog.current?.showModal())}>
                     Dịch lại trang này… <span className="hint">bỏ câu đã lưu</span>
@@ -137,7 +138,7 @@ export function TranslateButton(p: Props) {
               </button>
             </div>
             <ConfirmDialog ref={dialog} title="Dịch lại cả bộ?" ok="Dịch lại cả bộ" onOk={() => p.onAction('redo-all')}>
-              Bỏ câu trả lời đã lưu và dịch lại cả {p.pages} trang, {callsLabel(p.pages)}.
+              Bỏ câu trả lời đã lưu và dịch lại cả {p.pages} trang, {callsLabel(p.pages, p.price)}.
             </ConfirmDialog>
             <ConfirmDialog ref={pageDialog} title="Dịch lại trang này?" ok="Dịch lại trang này" onOk={() => p.onAction('redo-page')}>
               Bỏ câu trả lời đã lưu của trang này và dịch lại. Các trang sau trang này sẽ cần dịch lại.

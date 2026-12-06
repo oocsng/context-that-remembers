@@ -70,7 +70,7 @@ export function Inspector({ page, hues, error, ledgerOn, selected, sid, translat
                       <p className="ja" lang="ja">{l.ja}</p>
                       {on && (
                         <div className="more">
-                          {ledgerOn && l.vi_base !== l.vi && <p className="base">Không có sổ: {l.vi_base}</p>}
+                          {ledgerOn && page?.compared && l.vi_base !== l.vi && <p className="base">Không có sổ: {l.vi_base}</p>}
                           {l.warnings.map((w) => (
                             <p key={w} className="warn"><TriangleAlert size={13} strokeWidth={1.6} aria-hidden />{w}</p>
                           ))}

@@ -57,7 +57,14 @@ const MAX_MID_FREE = 0.08;
 const MAX_MID_BUBBLE = 0.12;
 /** Glyph-shaped ink left in the text core above this share means lettering would sit on leftover Japanese. */
 export const MAX_RESIDUE = 0.02;
-/** Free text at least this many times taller than wide is a column: it may be lettered along it. */
+/**
+ * Glyph ink left in a balloon's text boxes, as a share of one character's area (charSize²), above
+ * which it waits for inpainting whatever its share of the boxes. On the 374 demo pages (OpenMantra and
+ * Manga109, no patches) 0.1 caught 16 of the 76 balloons still holding a glyph-sized blob after erasing
+ * and 2 of the 3793 without one; a needless inpaint costs less than lettering beside Japanese.
+ */
+export const LEFTOVER_GLYPH = 0.1;
+/** Free text at least this many times taller than wide is a column: lettered upright, a word or two per line. */
 const COLUMN_RATIO = 3.5;
 /** Clear space kept between two regions' lettering, px. */
 const LETTER_GAP = 3;
@@ -269,6 +276,7 @@ export function renderTranslation(
       maxMid: r.bubble ? MAX_MID_BUBBLE : MAX_MID_FREE,
       charSize,
       glyphBoxes,
+      textBoxes: r.members,
     });
     let residue = erase.mode === "skipped" ? Infinity : glyphResidue(img, erase.mode === "glyph" && glyphBoxes ? glyphBoxes : area_, charSize);
     if (residue > MAX_RESIDUE && r.bubble) residue = retouch(img, r, area_, erase.bg, charSize, erase.interior);
@@ -276,7 +284,12 @@ export function renderTranslation(
     // the residue test (glyph-shaped ink) can miss thin outlines. Most of a balloon's text ink must be gone.
     if (r.bubble && inkBefore >= 0.04 && coreInk(img, area_) > 0.5 * inkBefore) residue = Infinity;
     // The residue test trims the rim of each box, where a glyph close to a frame survives the fill as outline.
-    if (r.bubble && residue <= MAX_RESIDUE) residue = Math.max(residue, glyphResidue(img, r.members.map(untrimmed), charSize));
+    if (r.bubble && residue <= MAX_RESIDUE) {
+      const rim = glyphResidue(img, r.members.map(untrimmed), charSize);
+      residue = Math.max(residue, rim);
+      // One glyph left there is well under 2% of a big balloon's text: judged by its own size too.
+      if (charSize && rim * r.members.reduce((a, m) => a + area(m), 0) > LEFTOVER_GLYPH * charSize * charSize) residue = Infinity;
+    }
     // Text boxes reaching well out of the balloon (a shout running past a burst's edge into speed
     // lines): the balloon fill stops at the edge, so the strokes out there are erased like free text
     // (line work kept). Kept only when that comes out clean: sending the whole balloon to the
@@ -392,24 +405,21 @@ export function renderTranslation(
     } else if (layout.overflow) {
       layout = layoutText(job.t.vi, frame, measure, { maxSize, minSize: 8 });
     }
-    // A tall narrow column of free text (a sign, a caption down the page margin): stacked a word
-    // per line it reads badly, and spread sideways it leaves the column; turned 90 degrees along
-    // the column it reads like the original and stays where the Japanese was.
-    let turned = rotated;
+    // A tall narrow column of free text (a sign, an aside down the panel edge): Vietnamese stays
+    // upright, a word or two per line down the column. Read on its side it is hard to read, so it is
+    // never turned. Used when the usual layout does not fit or spreads far sideways out of the column.
     const col = job.seed ?? job.r.box;
     const upright = textBounds(layout, finalBox);
     const wanders = !!upright && upright.w > 1.6 * col.w;
-    if (!rotated && !job.r.bubble && !hard.length && col.h >= COLUMN_RATIO * col.w && (layout.overflow || layout.lines.length >= 5 || wanders)) {
-      const colFrame: LayoutArea = { x: 0, y: 0, w: col.h, h: col.w, shape: "rect" };
-      const along = layoutText(job.t.vi, colFrame, measure, { maxSize, minSize: 9 });
-      if (!along.overflow && along.lines.length <= 3 && along.fontSize >= 0.8 * Math.min(layout.fontSize, maxSize)) {
-        layout = along;
-        finalBox = { x: col.x, y: col.y, w: col.w, h: col.h, shape: "rect" };
-        finalFrame = colFrame;
-        turned = true;
+    if (!rotated && !job.r.bubble && !hard.length && col.h >= COLUMN_RATIO * col.w && (layout.overflow || wanders)) {
+      const stacked = stackColumn(job.t.vi, col, measure, maxSize, size);
+      if (stacked && (layout.overflow || stacked.layout.fontSize >= 0.8 * Math.min(layout.fontSize, maxSize))) {
+        layout = stacked.layout;
+        finalBox = stacked.box;
+        finalFrame = stacked.box;
       }
     }
-    return { ...job, box: finalBox, frame: finalFrame, rotated: turned, bold, measure, maxSize, layout, angle: undefined as number | undefined, centre: undefined as [number, number] | undefined, arc: undefined as number | undefined, doc: undefined as DocLine[] | undefined };
+    return { ...job, box: finalBox, frame: finalFrame, rotated, bold, measure, maxSize, layout, angle: undefined as number | undefined, centre: undefined as [number, number] | undefined, arc: undefined as number | undefined, doc: undefined as DocLine[] | undefined };
   };
   // A picture kept inside the text boxes (a photo on a card) is an obstacle like other lettering.
   const keepOut = (job: Job) => opts.patches?.[job.r.id]?.keepOut ?? [];
@@ -939,7 +949,7 @@ function restore(img: RGBAImage, s: Snapshot): void {
 /**
  * Layout for free text tilted or curved in the raw, in the source block's own frame (centred on
  * it, turned by its angle; manga-image-translator warps its rendered text onto the rotated box
- * the same way). A long text in a tilted column runs along the column. A single line on an arc
+ * the same way). A column is left to the upright plan (stackColumn). A single line on an arc
  * follows it when the whole text fits along the arc at a size close to the straight layout.
  * Undefined when the text does not fit that frame: the upright plan may grow into free paper.
  */
@@ -964,31 +974,19 @@ function planSlanted(
   }
   // An upright block with printed lines that the text does not suit is laid out as usual.
   if (s.angle === 0 && s.bow === undefined) return undefined;
-  let frame: LayoutArea = { x: 0, y: 0, w: fw, h: fh, shape: "rect" };
-  let along = false;
+  // A column (vertical Japanese, tilted or not) is lettered upright by the usual plan, a word or two
+  // per line down the column (stackColumn): Vietnamese turned on its side is hard to read.
+  if (s.column) return undefined;
+  const frame: LayoutArea = { x: 0, y: 0, w: fw, h: fh, shape: "rect" };
   let layout = layoutText(text, frame, measure, { maxSize, minSize: 9 });
-  if (s.column) {
-    // A column is only lettered along itself when it is long and the text does not sit well
-    // across it (the margin-column rule); otherwise the upright plan, which may grow into free
-    // paper beside the column, reads better.
-    // Text printed in rows that only happens to sit in a tall box (a poster) is never turned.
-    if (s.written === "rows" || s.h < COLUMN_RATIO * s.w || !(layout.overflow || layout.lines.length >= 5)) return undefined;
-    const colFrame: LayoutArea = { x: 0, y: 0, w: fh, h: fw, shape: "rect" };
-    const alt = layoutText(text, colFrame, measure, { maxSize, minSize: 9 });
-    if (alt.overflow || alt.lines.length > 3) return undefined;
-    layout = alt;
-    frame = colFrame;
-    along = true;
-  }
   if (layout.overflow) layout = layoutText(text, frame, measure, { maxSize, minSize: 8 });
   // Small print on a tilted card may go a size smaller; laid out upright instead, it would cut
   // across the card, which reads worse than slightly cramped lettering on it.
   if (layout.overflow && s.angle !== 0) layout = layoutText(text, frame, measure, { maxSize, minSize: 7 });
   if (layout.overflow && s.angle === 0) return undefined;
   let arc: number | undefined;
-  if (s.bow !== undefined && (!s.column || along)) {
-    // Turning a column by another 90 degrees maps its +x bulge to -y in the drawing frame.
-    const bow = along ? -s.bow : s.bow;
+  if (s.bow !== undefined) {
+    const bow = s.bow;
     const room = 0.95 * arcLength(frame.w, bow);
     const line = text.replace(/\s+/g, " ").trim();
     const ratio = layout.lineHeight / layout.fontSize;
@@ -1000,9 +998,35 @@ function planSlanted(
       break;
     }
   }
-  const angle = s.angle + (along ? Math.PI / 2 : 0);
+  const angle = s.angle;
   const box = rotatedBounds([s.cx, s.cy], angle, -frame.w / 2, -frame.h / 2, frame.w / 2, frame.h / 2);
   return { box: { ...box, shape: "rect" }, frame, layout, angle, centre: [s.cx, s.cy], arc, doc: undefined };
+}
+
+/**
+ * Upright Vietnamese down a tall narrow column: a word or two per line, centred on the column, at
+ * the largest size that fits its height. The frame widens to the longest word when that word is
+ * wider than the column (kept on the page). Undefined when even the smallest size does not fit.
+ */
+function stackColumn(
+  text: string,
+  col: Box,
+  measure: (text: string, px: number) => number,
+  maxSize: number,
+  page: { w: number; h: number },
+): { box: LayoutArea; layout: TextLayout } | undefined {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return undefined;
+  const padding = 0.08; // layoutText's default: the fraction of a line kept free
+  for (let px = Math.floor(maxSize); px >= 9; px--) {
+    const widest = Math.max(...words.map((w) => measure(w, px)));
+    const w = Math.min(page.w, Math.max(col.w, widest / (1 - padding) + 2));
+    const x = Math.max(0, Math.min(col.x + col.w / 2 - w / 2, page.w - w));
+    const box: LayoutArea = { x, y: col.y, w, h: col.h, shape: "rect" };
+    const layout = layoutText(text, box, measure, { maxSize: px, minSize: px });
+    if (!layout.overflow) return { box, layout };
+  }
+  return undefined;
 }
 
 /** A region's lettering plan: where and how its Vietnamese is set (see `renderTranslation`, step 3). */
@@ -1200,7 +1224,7 @@ function rotatedBounds(centre: [number, number], angle: number, u0: number, v0: 
 type Quad = Array<[number, number]>;
 type PlanShape = { layout: TextLayout; box: LayoutArea; frame: LayoutArea; rotated: boolean; angle?: number; centre?: [number, number]; arc?: number };
 
-/** Corners of a plan's lettering on the page, whether upright, turned along a column, tilted or on an arc. */
+/** Corners of a plan's lettering on the page, whether upright, tilted or on an arc. */
 function quadOf(p: PlanShape): Quad | undefined {
   if (p.angle === undefined || !p.centre) {
     const b = textBounds(p.layout, p.box, p.rotated);

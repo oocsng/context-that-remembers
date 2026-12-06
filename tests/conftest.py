@@ -40,6 +40,14 @@ def registry(tmp_path_factory):
     return build_registry(tmp_path_factory.mktemp("series"))
 
 
+@pytest.fixture(autouse=True)
+def _usage_log(tmp_path_factory, monkeypatch):
+    """Model calls made in tests are counted in a fresh tally and logged in a temp folder, never in results/."""
+    from src.mt import usage
+    monkeypatch.setattr(usage, "LOG", tmp_path_factory.mktemp("usage") / "usage_log.jsonl")
+    usage.reset()
+
+
 @pytest.fixture
 def stub():
     return StubTranslator()
@@ -47,11 +55,12 @@ def stub():
 
 @pytest.fixture
 def make_session(registry, tmp_path):
-    """Session on a given translator; its cache lives in tmp_path, the cache is off unless asked."""
-    def make(translator, cache=False):
+    """Session on a given translator; its cache lives in tmp_path. The cache and the comparison run (the
+    no-ledger version, explore mode) are off unless asked."""
+    def make(translator, cache=False, compare=False):
         s = Session(registry, build_translator=lambda mode: translator, cache_dir=tmp_path / "cache",
                     backup_dir=tmp_path / "backup")
-        s.settings = Settings(cache=cache)
+        s.settings = Settings(cache=cache, compare=compare)
         return s
     return make
 

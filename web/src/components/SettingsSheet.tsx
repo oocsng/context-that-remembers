@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, forgetRedraws, unwrap } from '../api'
-import { applyLabel } from '../logic'
+import { applyLabel, usd } from '../logic'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Hint } from './Hint'
 import type { components } from '../schema'
@@ -48,6 +48,9 @@ export function SettingsSheet(p: Props) {
   const cur = draft ?? p.status?.settings
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => cur && setDraft({ ...cur, [k]: v })
   const changed = !!draft && JSON.stringify(draft) !== JSON.stringify(p.status?.settings)
+  // the comparison run alone: the version with the ledger stays, only the pages without it are translated
+  const onlyCompare = !!draft && !!p.status && JSON.stringify({ ...draft, compare: p.status.settings.compare }) === JSON.stringify(p.status.settings)
+  const label = onlyCompare ? (draft.compare && p.translated ? `Áp dụng · dịch đối chiếu ${p.translated} trang` : 'Áp dụng') : applyLabel(p.translated)
   const apply = async () => {
     if (!cur || p.busy || sending) return
     setError(null)
@@ -107,6 +110,16 @@ export function SettingsSheet(p: Props) {
             <Hint k="model" />
           </div>
           <label className="check"><input type="checkbox" checked={cur?.cache ?? false} disabled={!cur} onChange={(e) => set('cache', e.target.checked)} />Lưu câu trả lời của mô hình</label>
+          <div className="row-h">
+            <label className="check"><input type="checkbox" checked={cur?.compare ?? false} disabled={!cur} onChange={(e) => set('compare', e.target.checked)} />Dịch đối chiếu (không sổ) cho chế độ khám phá</label>
+            <Hint k="compare" />
+          </div>
+          {p.status && (
+            <p className="spent num">
+              Từ lúc mở app: {p.status.model_calls} lượt gọi mô hình{p.status.spent_usd ? ` · ${usd(p.status.spent_usd)}` : ''}
+              {p.status.page_cost_usd ? ` · trung bình ${usd(p.status.page_cost_usd)} một trang` : ''}
+            </p>
+          )}
           {p.status?.model_error && <p className="err">{p.status.model_error}</p>}
         </fieldset>
         <fieldset>
@@ -134,7 +147,7 @@ export function SettingsSheet(p: Props) {
         {error && <p className="err" role="alert">{error}</p>}
         <div className="actions">
           <button type="button" className="btn-quiet" onClick={() => dialog.current?.close()}>Huỷ</button>
-          <button className="btn-primary" disabled={!changed || p.busy || sending} title={p.busy ? 'Đang có một tác vụ chạy' : undefined}>{sending ? 'Đang áp dụng…' : applyLabel(p.translated)}</button>
+          <button className="btn-primary" disabled={!changed || p.busy || sending} title={p.busy ? 'Đang có một tác vụ chạy' : undefined}>{sending ? 'Đang áp dụng…' : label}</button>
         </div>
       </form>
     </dialog>

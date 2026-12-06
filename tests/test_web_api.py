@@ -34,7 +34,8 @@ def test_translate_then_page_has_lines(client, session):
     assert isinstance(client.get(f"/api/series/{TOJ}/pages/{seq[1]}").json()["lines"], list)
     metrics = client.get(url).json()
     assert metrics["pages_done"] == 2
-    for row in metrics["bubble_length"].values():
+    assert metrics["bubble_length"]["c0"] is None  # reading translates with the ledger only; no comparison run yet
+    for row in [metrics["bubble_length"]["c1"]]:
         assert row["fit_rate"] == row["fit"] / row["checked"]
         assert row["checked"] == row["fit"] + row["overflow"]
         assert row["provided"] == row["checked"] + row["blank"]
