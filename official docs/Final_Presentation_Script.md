@@ -1,7 +1,9 @@
 # Kịch bản thuyết trình cuối kỳ, 5 phút, 5 người
 
-Slide: `official docs/Final_Presentation_Slides.pdf`. Slide 1–10 là bài nói. Slide B1–B3 dùng khi trả lời câu hỏi.
+Slide: `official docs/Final_Presentation_Slides.pdf`, build từ `Final_Presentation_Slides.typ` (`typst compile Final_Presentation_Slides.typ`, cùng kiểu với slide MVP). Slide 1–10 là bài nói. Slide B1–B3 dùng khi trả lời câu hỏi.
 Mọi con số trên slide đều có nguồn và điều kiện đo ở slide B2. Tập theo bản tiếng Việt; bản tiếng Anh khớp với chữ trên slide.
+
+**Slide ít chữ, người nói kể.** Mỗi slide một ý: hình, sơ đồ hoặc một con số lớn. Phần chính là demo. Trọng tâm của cả bài là xưng hô có chiều (A → B), sổ xưng hô và ngữ cảnh theo thời điểm; OCR, xoá chữ và vẽ chữ là phần đi kèm.
 
 **Trailer.** Chiếu `video/intro.mp4` (72 giây) trước khi bắt đầu, không tính vào 5 phút. Con số "0.7% → 47.0% trên 151 dòng" trong trailer là của một lượt chạy cũ. Số cuối cùng nằm ở slide 6; xem B2.
 
@@ -9,12 +11,12 @@ Mọi con số trên slide đều có nguồn và điều kiện đo ở slide B
 
 | Người nói | Slide | Thời gian | Số từ (EN) |
 |---|---|---|---|
-| Châu Tiến Phát | 1, 2: tiêu đề, bài toán | 0:00–0:40 | ~95 |
-| Hồ Anh Khoa | 3: phân rã, hai bộ nhãn | 0:40–1:15 | ~85 |
-| Ao Trường Giang | 4: hai thuật toán | 1:15–2:00 | ~110 |
-| Lê Nhật Huy | 5 và app chạy thật | 2:00–3:05 | ~120, nói trong lúc bấm |
-| Nguyễn Minh Nghĩa | 6, 7, 8: kết quả, mục tiêu | 3:05–4:10 | ~150 |
-| Châu Tiến Phát | 9, 10: reflection, kết | 4:10–4:55 | ~100 |
+| Châu Tiến Phát | 1, 2: tiêu đề, bài toán | 0:00–0:42 | ~115 |
+| Hồ Anh Khoa | 3: phần của nhóm (lớp xưng hô), hai bộ nhãn | 0:42–1:17 | ~95 |
+| Ao Trường Giang | 4: hai thuật toán | 1:17–2:00 | ~105 |
+| Lê Nhật Huy | 5 và app chạy thật | 2:00–3:05 | ~135, nói trong lúc bấm |
+| Nguyễn Minh Nghĩa | 6, 7, 8: kết quả, mục tiêu | 3:05–4:08 | ~150 |
+| Châu Tiến Phát | 9, 10: reflection, hướng tiếp, kết | 4:08–4:55 | ~125 |
 | Dự phòng | | 4:55–5:00 | |
 
 **Chuyền lời.** Người sau nói ngay khi slide đổi. Không chào lại, không nói "tiếp theo là…".
@@ -42,7 +44,7 @@ Mọi con số trên slide đều có nguồn và điều kiện đo ở slide B
    - Bấm **Tải trang lên**, chọn 15 tệp ở danh sách bên dưới, chờ OCR xong. Lượt ngày 5/12 mất 85 giây.
    - Bấm **Dịch cả bộ**. Lượt ngày 5/12 mất 98 giây.
    - Đây là bộ chạy live: dịch bằng API thật ngay trước giờ trình bày, không lấy từ cache của repo.
-4. **Mở sẵn trang 2 của bộ vừa tải lên, chế độ Đọc.** Đây là trang trong ảnh bên trái slide 5.
+4. **Mở sẵn trang 2 của bộ vừa tải lên, chế độ Đọc.** (Hai ảnh trên slide 5 là Tojime no Siora trang 5, có sổ và không sổ.)
 5. **Tab thứ hai: Tojime no Siora, trang 5.**
    - Bộ này có sẵn trong cache: không gọi model, không cần mạng.
    - Dùng cho phần So sánh và Ngữ cảnh, và làm bản dự phòng.
@@ -57,7 +59,7 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 | Khoảng | Bấm | Cho thấy |
 |---|---|---|
-| 2:00 | Từ slide 5 chuyển sang trình duyệt | |
+| 2:00 | Slide 5: chỉ ba vòng tròn, rồi chuyển sang trình duyệt | Cùng một trang: có sổ thì Bill nói "tao – mày" với Siora, không sổ thì "tôi – bạn". |
 | 2:10 | Bộ vừa tải lên, **Đọc** | Chữ Việt vẽ vào bóng thoại. Dải trang đánh dấu các trang hồi tưởng. |
 | 2:22 | **Hiện chữ Nhật (J)** | Mỗi dòng có người nói và cặp xưng hô. |
 | 2:30 | Tab Tojime no Siora, trang 5, **So sánh** | Dòng 4: có sổ là "tao – mày", không sổ là "tôi – bạn". |
@@ -68,9 +70,9 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 ### Khi có sự cố (không sửa lỗi trên sân khấu)
 
 - **Bộ tải lên chưa dịch xong, hoặc mất mạng.** Làm cả phần demo trên Tojime no Siora: bộ này có trong cache và không cần mạng. Nói: "Bộ này đã dịch sẵn; bộ tải lên vẫn đang chạy."
-- **App không hiện trong 10 giây.** Quay lại slide 5. Ảnh trên slide chụp từ chính app ngày 5/12; đọc bốn gạch đầu dòng bên phải.
+- **App không hiện trong 10 giây.** Quay lại slide 5. Hai trang trên slide do chính app vẽ; nói theo ba vòng tròn và hai câu bên phải.
 - **Model báo lỗi giữa chừng.** Không bấm dịch lại; chuyển sang Tojime.
-- **Lỗi đã biết ở Tojime trang 5.** Chế độ Đọc của trang này còn sót chữ 閉 trên tranh ở bóng 16; đây là lỗi bước xoá chữ. Phần demo dùng So sánh và Ngữ cảnh nên không gặp. Nếu có người hỏi thì nói thẳng.
+- **Chữ Nhật sót ở Tojime trang 5 (bóng 16, chữ 閉).** Lỗi bước xoá chữ: glyph nằm sát viền bóng nên bị coi là viền. Đã sửa ở nhánh `feat/reader-cost` (chưa vào main lúc viết dòng này); ảnh trên slide 5 vẽ bằng bản đã sửa. Nếu app trên máy chiếu chưa có bản sửa thì dùng So sánh và Ngữ cảnh, không dùng Đọc ở trang này. Có người hỏi thì nói thẳng.
 
 ---
 
@@ -80,11 +82,11 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 [Slide 1] Good morning, professors. We are Generation of Miracles. At the proposal we promised a manga translator that remembers who speaks to whom, and when. Today we show what we built, what we measured, and what we learned.
 
-[Slide 2] The problem fits in one line: "I will wait here." The Japanese has no subject and no listener, but Vietnamese must choose a directed pair. A mother says "Mẹ… con", a boyfriend "Anh… em", a girlfriend "Em… anh". In a flashback, the same people may speak differently. So the system must decide when before it decides who calls whom what.
+[Slide 2] The problem fits in one line: "I'll wait here." The Japanese has no subject and no listener, but Vietnamese must choose a directed pair. A mother says "Mẹ… con", a boyfriend "Anh… em", a pupil "Em… thầy"; ✂ a line-by-line translator gives all three "Tôi sẽ đợi ở đây." And time matters: ten years earlier, the teacher and the pupil were classmates, "tớ – cậu". So the system must decide when before it decides who calls whom what.
 
 **Hồ Anh Khoa · slide 3**
 
-[Slide 3] Decomposition gave us nine small modules. Each answers one question before a line is translated: reading order, speaker and listener, cues, past or present, the ledger, the pair, recent context, the translation, and a final check. Each module has its own tests and can be replayed alone. To measure them, we labelled two gold sets ourselves: 200 Manga109 spreads for flashbacks, and 717 OpenMantra lines with speaker, listener and every acceptable Vietnamese term. ✂ Around the pipeline we built a reader that draws the Vietnamese into the art.
+[Slide 3] Other tools find the balloons, read the Japanese and translate. Our part is the layer in the middle: who speaks to whom, now or in the past, a ledger of directed pairs with their proof, and the pair for each line. Decomposition split it into nine small modules, each tested and replayed on its own. To measure them, we labelled two gold sets ourselves: 200 Manga109 spreads for flashbacks, and 717 OpenMantra lines with speaker, listener and every acceptable Vietnamese term. ✂ Around it we built a reader that draws the Vietnamese into the art.
 
 **Ao Trường Giang · slide 4**
 
@@ -92,7 +94,7 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 **Lê Nhật Huy · slide 5 and the app**
 
-[Slide 5] Now the real app. [Switch to the browser.] Before we began, we uploaded fifteen raw spreads. OCR ran on this laptop, a vision model guessed the speakers, and translating all fifteen took about a minute and a half, for two and a half cents. [Read] The Vietnamese is drawn into the balloons, and the page strip marks flashback pages. [Show Japanese] Each line shows its speaker and its address pair. [Tojime no Siora, Compare] Compare puts the run with the ledger beside the run without it. This threat keeps "tao – mày"; without the ledger it softens to "tôi – bạn". [Context] Context draws the ledger as a graph, and every edge has its evidence. [Lock pair] A reader can also lock a pair. The lock beats every other source and keeps its history.
+[Slide 5] The same page, drawn twice by our app. With the ledger, Bill the mafia thug keeps "tao – mày" on every line to Siora; without it, his threat turns polite: "tôi – bạn". Now the real app. [Switch to the browser.] Before we began, we uploaded fifteen raw spreads. OCR ran on this laptop, a vision model guessed the speakers, and translating all fifteen took about a minute and a half, for two and a half cents. [Read] The Vietnamese is drawn into the balloons, and the page strip marks flashback pages. [Show Japanese] Each line shows its speaker and its address pair. [Tojime no Siora, Compare] Compare shows that page live, the run without the ledger beside it. [Context] Context draws the ledger as a graph, and every edge has its evidence. [Lock pair] A reader can also lock a pair. The lock beats every other source and keeps its history.
 
 **Nguyễn Minh Nghĩa · slides 6–8**
 
@@ -100,11 +102,11 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 [Slide 7] For flashbacks, tuning cut false alarms from 67 to 16 and raised F1 from 0.43 to 0.59, on the same pages. Tuned on four series and tested on the fifth, F1 is 0.50. Analysis takes 15.7 milliseconds per page. ✂ Twenty of the 25 misses carry no signal we compute.
 
-[Slide 8] We met none of our numeric targets. The main reason: on 658 of 673 lines the pair came from the character table we approved. So the result shows the translator uses a given pair, not yet that the system works relationships out alone.
+[Slide 8] We met none of our numeric targets. The main reason for the address target: on 658 of 673 lines the pair came from the character table we approved. So we showed the translator uses a pair well; finding the pair alone is the next step.
 
 **Châu Tiến Phát · slides 9–10**
 
-[Slide 9] What did computational thinking give us? Decomposition let us replay every decision offline and trace each error to one module. Abstraction made a relationship one directed edge with evidence, which a reader can open and lock. It also showed the limit: a past shown only through drawing style is invisible to our signals. Next time we would fix the metric first, change one thing at a time, hold out test pages before tuning, and measure with predicted speakers.
+[Slide 9] What did computational thinking give us? Decomposition let us replay every decision offline and trace each error to one module. Abstraction made a relationship one directed edge with evidence, which a reader can open and lock. ✂ It also showed the limit: a past shown only through drawing style is invisible to our signals. Next: learn who speaks while reading, and ask the reader when unsure. Let relationships change: rivals who become lovers get a new pair from that page on, while earlier pages keep the old one. ✂ And give mid-series readers a series sheet from cited sources, without spoilers. Our lesson: fix the metric first, change one thing at a time, keep a test set apart.
 
 [Slide 10] In one line: a translator that remembers who speaks to whom, and when, and shows its evidence. Thank you. We welcome your questions.
 
@@ -116,11 +118,11 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 [Slide 1] Kính chào quý thầy cô. Nhóm Generation of Miracles xin trình bày bản cuối kỳ. Ở buổi đề xuất, nhóm hứa làm một trình dịch manga nhớ ai đang nói với ai, và vào lúc nào. Hôm nay nhóm trình bày những gì đã làm, đã đo, và đã rút ra.
 
-[Slide 2] Bài toán gói trong một câu: "Tôi sẽ đợi ở đây." Câu tiếng Nhật không có chủ ngữ, không có người nghe, nhưng tiếng Việt buộc phải chọn một cặp xưng hô có chiều. Mẹ nói "Mẹ… con", chàng trai nói "Anh… em", cô gái nói "Em… anh". Trong hồi tưởng, cùng những người đó có thể xưng hô khác. Vì vậy hệ thống phải xác định lúc nào, trước khi chọn ai gọi ai thế nào.
+[Slide 2] Bài toán gói trong một câu: "Tôi sẽ đợi ở đây." Câu tiếng Nhật không có chủ ngữ, không có người nghe, nhưng tiếng Việt buộc phải chọn một cặp xưng hô có chiều. Mẹ nói "Mẹ… con", chàng trai nói "Anh… em", học trò nói "Em… thầy"; ✂ dịch từng câu riêng lẻ thì cả ba đều thành "Tôi sẽ đợi ở đây." Thời điểm cũng quan trọng: mười năm trước, thầy và trò ấy là bạn học, xưng "tớ – cậu". Vì vậy hệ thống phải xác định lúc nào, trước khi chọn ai gọi ai thế nào.
 
 **Hồ Anh Khoa · slide 3**
 
-[Slide 3] Phân rã cho nhóm chín module nhỏ. Mỗi module trả lời một câu hỏi trước khi câu được dịch: thứ tự đọc, ai nói với ai, các dấu hiệu, quá khứ hay hiện tại, sổ xưng hô, chọn cặp, ngữ cảnh gần, bản dịch, và bước kiểm tra cuối. Mỗi module có test riêng và chạy lại riêng được. Để đo, nhóm tự gán nhãn hai bộ dữ liệu: 200 trang đôi Manga109 cho hồi tưởng, và 717 câu OpenMantra có người nói, người nghe và mọi cách xưng hô tiếng Việt chấp nhận được. ✂ Bao quanh pipeline là một trình đọc vẽ chữ Việt thẳng vào tranh.
+[Slide 3] Các công cụ khác tìm bóng thoại, đọc chữ Nhật rồi dịch. Phần của nhóm là lớp ở giữa: ai nói với ai, hiện tại hay quá khứ, sổ ghi các cặp xưng hô có chiều kèm bằng chứng, và cặp cho từng câu. Phân rã chia lớp này thành chín module nhỏ, mỗi module có test riêng và chạy lại riêng được. Để đo, nhóm tự gán nhãn hai bộ dữ liệu: 200 trang đôi Manga109 cho hồi tưởng, và 717 câu OpenMantra có người nói, người nghe và mọi cách xưng hô tiếng Việt chấp nhận được. ✂ Bao quanh lớp này là một trình đọc vẽ chữ Việt thẳng vào tranh.
 
 **Ao Trường Giang · slide 4**
 
@@ -128,7 +130,7 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 **Lê Nhật Huy · slide 5 và app**
 
-[Slide 5] Giờ là app thật. [Chuyển sang trình duyệt.] Trước giờ trình bày, nhóm đã tải lên mười lăm trang đôi chưa dịch. OCR chạy ngay trên laptop này, một model thị giác đoán người nói, và dịch cả mười lăm trang mất khoảng một phút rưỡi, hết 0,025 đô la. [Đọc] Chữ Việt được vẽ thẳng vào bóng thoại, và dải trang đánh dấu những trang hồi tưởng. [Hiện chữ Nhật] Mỗi dòng có người nói và cặp xưng hô. [Tojime no Siora, So sánh] Chế độ So sánh đặt bản có sổ cạnh bản không sổ. Câu đe doạ này giữ "tao – mày"; không có sổ thì bị làm mềm thành "tôi – bạn". [Ngữ cảnh] Ngữ cảnh vẽ sổ thành đồ thị, mỗi cạnh có bằng chứng. [Khoá cặp…] Người đọc cũng có thể khoá một cặp. Khoá thắng mọi nguồn khác và giữ lại lịch sử.
+[Slide 5] Cùng một trang, app của nhóm vẽ hai lần. Có sổ, tên mafia Bill giữ "tao – mày" ở mọi câu nói với Siora; không có sổ, lời đe doạ thành lịch sự: "tôi – bạn". Giờ là app thật. [Chuyển sang trình duyệt.] Trước giờ trình bày, nhóm đã tải lên mười lăm trang đôi chưa dịch. OCR chạy ngay trên laptop này, một model thị giác đoán người nói, và dịch cả mười lăm trang mất khoảng một phút rưỡi, hết 0,025 đô la. [Đọc] Chữ Việt được vẽ thẳng vào bóng thoại, và dải trang đánh dấu những trang hồi tưởng. [Hiện chữ Nhật] Mỗi dòng có người nói và cặp xưng hô. [Tojime no Siora, So sánh] Chế độ So sánh mở chính trang đó, bản không sổ nằm cạnh. [Ngữ cảnh] Ngữ cảnh vẽ sổ thành đồ thị, mỗi cạnh có bằng chứng. [Khoá cặp…] Người đọc cũng có thể khoá một cặp. Khoá thắng mọi nguồn khác và giữ lại lịch sử.
 
 **Nguyễn Minh Nghĩa · slide 6–8**
 
@@ -136,11 +138,11 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 [Slide 7] Về hồi tưởng, tinh chỉnh giảm báo nhầm từ 67 xuống 16, F1 tăng từ 0,43 lên 0,59, đo trên chính các trang đã dùng để chỉnh. Chỉnh trên bốn bộ rồi thử trên bộ thứ năm thì F1 là 0,50. Phân tích mất 15,7 mili-giây mỗi trang. ✂ 20 trong 25 lần bỏ sót không có tín hiệu nào mà nhóm tính được.
 
-[Slide 8] So với mục tiêu tự đặt, nhóm không đạt mục tiêu số nào. Lý do chính: ở 658 trên 673 câu, cặp xưng hô đến từ bảng nhân vật mà nhóm đã duyệt. Nên kết quả cho thấy trình dịch dùng đúng một cặp được cho sẵn, chứ chưa cho thấy hệ thống tự suy ra quan hệ.
+[Slide 8] So với mục tiêu tự đặt, nhóm không đạt mục tiêu số nào. Lý do chính ở mục tiêu xưng hô: ở 658 trên 673 câu, cặp xưng hô đến từ bảng nhân vật mà nhóm đã duyệt. Nên kết quả cho thấy trình dịch dùng đúng một cặp được cho sẵn, chứ chưa cho thấy hệ thống tự suy ra quan hệ.
 
 **Châu Tiến Phát · slide 9–10**
 
-[Slide 9] Tư duy tính toán giúp gì cho nhóm? Phân rã giúp nhóm chạy lại mọi quyết định ngoại tuyến và lần mỗi lỗi về đúng một module. Trừu tượng hoá biến một quan hệ thành một cạnh có chiều kèm bằng chứng, người đọc mở ra xem và khoá được. Nó cũng cho thấy giới hạn: quá khứ chỉ thể hiện qua nét vẽ thì các tín hiệu của nhóm không thấy được. Lần sau, nhóm sẽ sửa thước đo trước, mỗi lần chỉ đổi một thứ, giữ riêng trang kiểm tra trước khi chỉnh, và đo với người nói do máy đoán.
+[Slide 9] Tư duy tính toán giúp gì cho nhóm? Phân rã giúp nhóm chạy lại mọi quyết định ngoại tuyến và lần mỗi lỗi về đúng một module. Trừu tượng hoá biến một quan hệ thành một cạnh có chiều kèm bằng chứng, người đọc mở ra xem và khoá được. ✂ Nó cũng cho thấy giới hạn: quá khứ chỉ thể hiện qua nét vẽ thì các tín hiệu của nhóm không thấy được. Tiếp theo: tự học ai đang nói trong lúc đọc, và hỏi lại người đọc khi chưa chắc. Quan hệ thay đổi được: đối thủ thành người yêu thì có cặp xưng hô mới từ trang đó trở đi, còn các trang trước giữ cặp cũ. ✂ Người đọc nhảy vào giữa bộ có hồ sơ bộ truyện lấy từ nguồn có trích dẫn, không lộ nội dung. Bài học: sửa thước đo trước, mỗi lần đổi một thứ, giữ riêng tập kiểm tra.
 
 [Slide 10] Tóm lại: một trình dịch nhớ ai nói với ai, vào lúc nào, và cho xem bằng chứng. Nhóm em xin cảm ơn và sẵn sàng nhận câu hỏi.
 
