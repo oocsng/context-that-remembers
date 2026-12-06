@@ -50,8 +50,9 @@ QUY TẮC BẮT BUỘC:
    (相川さん, cặp "em - anh" -> "anh Aikawa"; 葬儀屋さん, cặp "tôi - anh" -> "anh").
 9. Nếu câu thoại cho thấy quan hệ giữa người nói và người nghe VỪA ĐỔI (tỏ tình / thành người yêu, làm lành,
    phản bội, kết hôn, từ bạn thành thù...): điền "relation_change" = {"relation": quan hệ mới, "self": từ người nói
-   tự xưng từ nay, "target": từ người nói gọi người nghe từ nay}. Câu này vẫn dịch bằng cặp "address" đã cho.
-   Còn lại "relation_change" là null.
+   sẽ tự xưng, "target": từ người nói sẽ gọi người nghe} theo quan hệ MỚI (vd người yêu: anh - em hoặc em - anh;
+   thành thù: tao - mày), KHÁC cặp "address" hiện tại. Câu này vẫn dịch bằng cặp "address" đã cho.
+   Nếu cặp hợp với quan hệ mới vẫn là cặp hiện tại, hoặc không đổi gì: "relation_change" là null.
 
 ĐẦU RA BẮT BUỘC: JSON hợp lệ, dạng danh sách, viết trên MỘT dòng, không thụt lề:
 [{"bubble_id": "...", "translation_vi": "...", "chosen_pronouns": "...", "confidence_score": 0.0, "notes": "...", "relation_change": null}]
