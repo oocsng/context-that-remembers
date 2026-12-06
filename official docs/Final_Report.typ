@@ -806,7 +806,7 @@ dejesus:
 
 AI tools were used in the following ways.
 
-- The language model under evaluation, a Claude model, translates the lines.
+- Language models translate the lines: the final evaluation and the demo used a DeepSeek model, and earlier runs used a Claude model and Qwen models run locally.
 - A Claude model drafted all address labels, which team members then verified.
 - An AI assistant drafted the narration and time labels of the flashback set, checked by one team member.
 - An AI assistant drafted the character tables, which team members approved.
