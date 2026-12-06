@@ -104,9 +104,9 @@ describe("renderTranslation layout", () => {
     }
   });
 
-  it("a long caption down a narrow margin column is lettered along the column, a short one stays upright", () => {
-    // A promotional caption running down the page margin (MN109-02 r11): a word per line would
-    // take a dozen lines; turned along the column it takes one or two, inside the old column.
+  it("a long caption down a narrow margin column stays upright, a word or two per line down the column", () => {
+    // A promotional caption running down the page margin (MN109-02 r11). Vietnamese turned on its
+    // side is hard to read: it is stacked upright down the column instead, like "huy / đẹp / trai".
     const margin = region("r1", { x: 6, y: 10, w: 40, h: 280 });
     const short = region("r2", { x: 300, y: 40, w: 30, h: 110 });
     const translations = {
@@ -117,13 +117,26 @@ describe("renderTranslation layout", () => {
     const out = renderTranslation(paperCtx(), size, [margin, short], translations, { patches });
     const col = out.find((r) => r.id === "r1")!;
     expect(col.status).toBe("lettered");
-    expect(col.rotated).toBe(true);
+    expect(col.rotated).toBeFalsy();
     expect(col.overflow).toBe(false);
-    expect(col.layout!.lines.length).toBeLessThanOrEqual(3);
-    // The turned text stays inside the column the Japanese occupied.
-    expect(col.textBox!.x).toBeGreaterThanOrEqual(margin.box.x - 1);
-    expect(col.textBox!.x + col.textBox!.w).toBeLessThanOrEqual(margin.box.x + margin.box.w + 1);
+    for (const line of col.layout!.lines) expect(line.text.split(" ").length, line.text).toBeLessThanOrEqual(2);
+    // Down the column the Japanese occupied: centred on it, within its height.
+    const t = col.textBox!;
+    expect(Math.abs(t.x + t.w / 2 - (margin.box.x + margin.box.w / 2))).toBeLessThanOrEqual(margin.box.w / 2);
+    expect(t.y).toBeGreaterThanOrEqual(margin.box.y - 1);
+    expect(t.y + t.h).toBeLessThanOrEqual(margin.box.y + margin.box.h + 1);
     expect(out.find((r) => r.id === "r2")!.rotated).toBeFalsy();
+  });
+
+  it("an aside down a panel edge wider than its column is stacked upright, never turned", () => {
+    // The UchiNoNyan'sDiary case: 「発見はすごい！！！」 in a 24 px column beside a panel.
+    const edge = region("r1", { x: 200, y: 20, w: 24, h: 200 });
+    const out = renderTranslation(paperCtx(), size, [edge], { r1: tr("r1", "発見がすごい！！！", "Phát hiện thứ ghê gớm!!!") }, { patches: { r1: patch(edge) } });
+    const r = out[0];
+    expect(r.rotated).toBeFalsy();
+    expect(r.overflow).toBe(false);
+    expect(r.layout!.lines.map((l) => l.text).join(" ")).toBe("Phát hiện thứ ghê gớm!!!");
+    expect(r.layout!.lines.length).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -151,17 +164,40 @@ describe("exactText", () => {
 });
 
 describe("leftover glyphs at the rim of a text box", () => {
-  it("sends the balloon to inpainting instead of lettering beside them", () => {
+  // a framed balloon with a column of glyphs `gap` px from its right side
+  const balloon = (gap: number) => {
     const ctx = paperCtx();
     const img = ctx.getImageData(0, 0, size.w, size.h);
     const ink = (x: number, y: number, w: number, h: number) => {
       for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) img.data.fill(0, (j * size.w + i) * 4, (j * size.w + i) * 4 + 3);
     };
-    // a framed balloon; a column of glyphs 2 px from its right side, where the eraser takes them for outline
     ink(100, 40, 138, 3); ink(100, 237, 138, 3); ink(100, 40, 3, 200); ink(232, 40, 6, 200);
-    for (let y = 80; y < 200; y += 20) { ink(218, y, 12, 3); ink(218, y + 7, 12, 3); ink(222, y, 3, 14); }
+    for (let y = 80; y < 200; y += 20) { ink(220 - gap, y, 12, 3); ink(220 - gap, y + 7, 12, 3); ink(224 - gap, y, 3, 14); }
     const r = region("r1", { x: 120, y: 70, w: 110, h: 150 }, { x: 100, y: 40, w: 144, h: 200 });
     const [out] = renderTranslation(ctx, size, [r], { r1: tr("r1", "あいうえおかきくけこさしすせそたちつ", "Chào cậu.") });
+    return { out, at: (x: number, y: number) => img.data[(y * size.w + x) * 4] };
+  };
+
+  it("erases glyphs a few pixels from the outline, which the fill took for outline, and keeps the outline", () => {
+    const { out, at } = balloon(2);
+    expect(out.status).toBe("lettered");
+    for (let y = 80; y < 200; y += 20) expect(at(223, y + 8)).toBe(255);
+    expect(at(234, 120)).toBe(0);
+  });
+
+  it("sends a big balloon to inpainting for one glyph left at the rim, though it is under 2% of the text", () => {
+    const ctx = paperCtx();
+    const img = ctx.getImageData(0, 0, size.w, size.h);
+    const ink = (x: number, y: number, w: number, h: number) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) img.data.fill(0, (j * size.w + i) * 4, (j * size.w + i) * 4 + 3);
+    };
+    ink(60, 20, 300, 3); ink(60, 277, 300, 3); ink(60, 20, 3, 260); ink(357, 20, 3, 260);
+    // one glyph 2 px under the top, its head out of its text box, which the eraser takes for outline
+    for (let y = 25; y < 80; y += 12) ink(300, y, 24, 4);
+    ink(310, 25, 4, 52);
+    for (let y = 100; y < 250; y += 30) ink(200, y, 20, 18); // the rest of the text, erased by the fill
+    const r = region("r1", { x: 100, y: 31, w: 230, h: 220 }, { x: 58, y: 18, w: 304, h: 264 });
+    const [out] = renderTranslation(ctx, size, [r], { r1: tr("r1", "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐ", "Chào cậu.") });
     expect(out.status).toBe("needs-inpaint");
   });
 });

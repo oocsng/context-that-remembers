@@ -1,6 +1,6 @@
 import { BookOpen, Settings, Trash2 } from 'lucide-react'
 import { useCallback, useRef } from 'react'
-import { allButton, callsLabel, NO_SPEAKERS, progressFraction, progressLabel, tookLabel, uploadLabel } from '../logic'
+import { allButton, callsLabel, NO_SPEAKERS, priceOf, progressFraction, progressLabel, tookLabel, uploadLabel } from '../logic'
 import type { components } from '../schema'
 import type { JobOut } from '../useJob'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -38,7 +38,8 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
   const translating = job?.state === 'running'
   const uploading = upload?.state === 'running'
   const busy = translating || uploading // a new upload is refused while either runs
-  const all = allButton({ job: translating ? 'translate' : null, translatable, pages, remaining })
+  const price = priceOf(s)
+  const all = allButton({ job: translating ? 'translate' : null, translatable, pages, remaining, price })
   const allRef = useRef<HTMLButtonElement>(null)
   const redoDialog = useRef<HTMLDialogElement>(null)
   // Stop also goes away when the job ends by itself: hand its focus on. Stable, so the cleanup runs only on removal
@@ -165,7 +166,7 @@ export function Sidebar({ series, status, seriesId, onSelect, open, pages, remai
       </nav>
       {/* outside the sidebar: its font size and button rules would reach the dialog */}
       <ConfirmDialog ref={redoDialog} title="Dịch lại cả bộ?" ok="Dịch lại cả bộ" onOk={() => onAction('redo-all')}>
-        Bỏ câu trả lời đã lưu và dịch lại cả {pages} trang, {callsLabel(pages)}.
+        Bỏ câu trả lời đã lưu và dịch lại cả {pages} trang, {callsLabel(pages, price)}.
       </ConfirmDialog>
     </>
   )

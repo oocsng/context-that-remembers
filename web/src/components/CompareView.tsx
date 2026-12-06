@@ -4,6 +4,7 @@ import type { components } from '../schema'
 export function CompareView({ page }: { page: components['schemas']['PageOut'] }) {
   const lines = page.lines
   if (!lines) return <p className="msg">{UNTRANSLATED}</p>
+  if (!page.compared) return <p className="msg">Trang này chưa có bản không sổ để so sánh.</p>
   const { n, diff, paired } = compareStats(lines)
   return (
     <div className="pane cmp">

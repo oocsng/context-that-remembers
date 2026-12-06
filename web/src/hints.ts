@@ -6,6 +6,8 @@ export const HINTS = {
   grace: ['số trang làm mượt', 'Hồi tưởng kết thúc khi điểm thoát đạt ngưỡng, hoặc khi có hơn chừng này trang liền nhau không còn dấu hiệu hồi tưởng.'],
   gate: ['cô lập hồi tưởng', 'Khi bật, xưng hô và ngữ cảnh của đoạn hồi tưởng được tách riêng và bỏ đi khi quay về hiện tại, không lẫn sang các trang sau.'],
   ledger: ['sổ xưng hô', 'Bật để xem bản dịch dùng sổ xưng hô; tắt để xem bản dịch không có sổ, dùng làm mốc so sánh.'],
+  explore: ['chế độ khám phá', 'Hiện phần phía sau: khung từng bóng thoại, bảng lời thoại, so sánh có/không sổ, ngữ cảnh và số liệu. Tắt để đọc như người dùng bình thường.'],
+  compare: ['dịch đối chiếu', 'Dịch thêm mỗi trang một lần không có sổ xưng hô, chỉ để so sánh. Mỗi trang tốn hai lượt gọi mô hình thay vì một; trang đã có trong bộ nhớ đệm không tốn phí.'],
   status: ['trạng thái', 'Mô hình và cache đang dùng; chấm đỏ nghĩa là mô hình chưa dùng được, rê vào dòng chữ để xem lỗi.'],
   lock: ['khoá cặp', 'Khoá ghim cặp tự xưng và cách gọi người nghe cho đôi nhân vật này, riêng cho hiện tại hoặc hồi tưởng; các lần dịch sau luôn dùng đúng cặp đó.'],
   address: ['độ chính xác xưng hô', 'So cặp xưng hô trong bản dịch với nhãn đã kiểm tra, khi có sổ và khi không có sổ.'],

@@ -32,11 +32,11 @@ def seq_of(session, sid=TOJ):
     return [p.page_id for p in session.pages(sid)]
 
 
-def blocked_job(make_session, cache=False):
+def blocked_job(make_session, cache=False, compare=False):
     """A job stuck on the third page; returns (session, seq, release event)."""
     release = threading.Event()
     stub = BlockingStub(release)
-    session = make_session(stub, cache=cache)
+    session = make_session(stub, cache=cache, compare=compare)
     seq = seq_of(session)
     stub.page_id = seq[2]
     session.start_translate(TOJ, seq[3])
@@ -56,7 +56,47 @@ def test_translate_runs_every_page_up_to_the_target_in_order(session, stub):
     session.start_translate(TOJ, seq[3])
     assert session.wait().state == "done"
     assert session.translated(TOJ) == seq[:4]
+    assert stub.calls == 4  # one model call a page: a reader only sees the version with the ledger
+    assert session.runners(TOJ)[1] is None
+
+
+def test_explore_mode_also_translates_without_the_ledger(make_session, stub):
+    session = make_session(stub, compare=True)
+    seq = seq_of(session)
+    session.start_translate(TOJ, seq[3])
+    assert session.wait().state == "done"
     assert stub.calls == 8  # both runners, four pages
+    assert [list(r.results) for r in session.runners(TOJ)] == [seq[:4], seq[:4]]
+
+
+def test_turning_the_comparison_on_catches_up_only_the_run_without_the_ledger(session, stub):
+    seq = seq_of(session)
+    session.start_translate(TOJ, seq[2])
+    session.wait()
+    ledger = session.runners(TOJ)[0].results
+    job = session.set_settings(replace(session.settings, compare=True), TOJ)
+    assert job.kind == "compare" and session.wait().state == "done"
+    assert stub.calls == 3 + 3  # the three pages once more, without the ledger only
+    after = session.runners(TOJ)
+    assert list(after[1].results) == seq[:3]
+    assert all(after[0].results[p] is ledger[p] for p in seq[:3])  # the ledger run was not redone
+    # reading on translates both versions of the next page
+    session.start_translate(TOJ, seq[3])
+    session.wait()
+    assert stub.calls == 8 and list(session.runners(TOJ)[1].results) == seq[:4]
+
+
+def test_turning_the_comparison_off_costs_nothing_and_keeps_the_pages(make_session, stub):
+    session = make_session(stub, compare=True)
+    seq = seq_of(session)
+    session.start_translate(TOJ, seq[1])
+    session.wait()
+    before = stub.calls
+    assert session.set_settings(replace(session.settings, compare=False), TOJ) is None
+    assert stub.calls == before and session.translated(TOJ) == seq[:2]
+    session.start_translate(TOJ, seq[2])  # the next page: the ledger run only
+    session.wait()
+    assert stub.calls == before + 1 and session.runners(TOJ)[1] is None
 
 
 def test_both_versions_of_a_page_are_translated_at_the_same_time(make_session):
@@ -67,7 +107,7 @@ def test_both_versions_of_a_page_are_translated_at_the_same_time(make_session):
             meet.wait(5)  # breaks, and fails the job, unless the other version's call is in flight too
             return super().translate_page(*args, **kwargs)
 
-    session = make_session(MeetingStub())
+    session = make_session(MeetingStub(), compare=True)
     session.start_translate(TOJ, seq_of(session)[1])
     job = session.wait()
     assert (job.state, job.error) == ("done", None)
@@ -112,7 +152,7 @@ def test_settings_change_replays_translated_pages(session, stub):
     assert session.set_settings(replace(session.settings, theta=0.8), TOJ).kind == "replay"
     assert session.wait().state == "done"
     assert session.translated(TOJ) == seq[:3]
-    assert stub.calls == before + 6
+    assert stub.calls == before + 3
 
 
 def test_going_back_to_used_settings_costs_no_model_calls(make_session, stub):
@@ -227,7 +267,7 @@ def test_reset_drops_translations_and_locks(session):
 
 def test_published_pages_never_change_after_publishing(make_session):
     """Snapshots share finished pages: later pages, and a later job, must leave them as they were."""
-    session, seq, release = blocked_job(make_session)  # pages 0 and 1 published, job waits on page 2
+    session, seq, release = blocked_job(make_session, compare=True)  # pages 0 and 1 published, job waits on page 2
     old = session.runners(TOJ)
     kept = [copy.deepcopy(r.results) for r in old]
     release.set()

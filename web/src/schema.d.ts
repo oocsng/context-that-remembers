@@ -347,7 +347,7 @@ export interface components {
         };
         /** BubbleLengthComparison */
         BubbleLengthComparison: {
-            c0: components["schemas"]["BubbleLengthScore"];
+            c0: components["schemas"]["BubbleLengthScore"] | null;
             c1: components["schemas"]["BubbleLengthScore"];
         };
         /** BubbleLengthScore */
@@ -495,6 +495,11 @@ export interface components {
             pages_done: number;
             /** Pages Total */
             pages_total: number;
+            /**
+             * Pages Compared
+             * @default 0
+             */
+            pages_compared: number;
             /** Address */
             address: {
                 [key: string]: unknown;
@@ -530,6 +535,11 @@ export interface components {
             tiers: components["schemas"]["TiersOut"] | null;
             /** Prefetched */
             prefetched: string | null;
+            /**
+             * Compared
+             * @default false
+             */
+            compared: boolean;
         };
         /** PatchesIn */
         PatchesIn: {
@@ -585,6 +595,11 @@ export interface components {
             grace: number;
             /** Timeline Gate */
             timeline_gate: boolean;
+            /**
+             * Compare
+             * @default false
+             */
+            compare: boolean;
         };
         /** StatusOut */
         StatusOut: {
@@ -595,6 +610,18 @@ export interface components {
             cache_calls: number | null;
             /** Cache Hits */
             cache_hits: number | null;
+            /**
+             * Model Calls
+             * @default 0
+             */
+            model_calls: number;
+            /**
+             * Spent Usd
+             * @default 0
+             */
+            spent_usd: number;
+            /** Page Cost Usd */
+            page_cost_usd?: number | null;
         };
         /** StripItem */
         StripItem: {

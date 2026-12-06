@@ -106,6 +106,13 @@ export function MetricsView({ sid, strip, version }: { sid: string; strip: compo
               </tbody>
             </table>
           </div>
+          {d && d.metrics.pages_compared < d.metrics.pages_done && (
+            <p className="empty">
+              {d.metrics.pages_compared
+                ? `Cả hai cột tính trên ${d.metrics.pages_compared} trang đã dịch đối chiếu; ${d.metrics.pages_done - d.metrics.pages_compared} trang còn lại chưa có bản không sổ.`
+                : 'Cột Không sổ trống: chưa dịch đối chiếu trang nào.'}
+            </p>
+          )}
           <p className="empty">
             Chấm trên {address.rows_scored} dòng đã kiểm tra thuộc các trang đã dịch. Nhân vật trong dataset/openmantra/characters.json
             do AI soạn từ cốt truyện, chưa độc lập với người gán nhãn (xem README).
@@ -122,8 +129,8 @@ export function MetricsView({ sid, strip, version }: { sid: string; strip: compo
           <Heads
             items={([
               ['Có sổ (C1)', length.c1],
-              ['Không sổ (C0)', length.c0],
-            ] as const).map(([label, row]) => ({
+              ...(length.c0 ? [['Không sổ (C0)', length.c0]] : []),
+            ] as [string, components['schemas']['BubbleLengthScore']][]).map(([label, row]) => ({
               label,
               value: row.fit_rate === null ? '—' : `${(row.fit_rate * 100).toFixed(1)}%`,
               sub: `${row.fit}/${row.checked} vừa bóng · ${row.overflow} tràn · ${row.blank} trống`,

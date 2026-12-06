@@ -614,7 +614,7 @@ def test_retranslating_one_upload_keeps_the_cache_of_another(make_session, stub,
         assert client.post(f"/api/series/{sids[-1]}/translate", json={}).status_code == 200
         wait_job(client)
     cached = lambda: list(session._cache_dir.glob("p001__*.json"))  # noqa: E731
-    assert len(cached()) == 4  # a ledger and a no-ledger answer per upload
+    assert len(cached()) == 2  # one answer per upload: the comparison run is off
     client.post(f"/api/series/{sids[1]}/translate", json={"upto": "p001", "refresh": "page"})
     wait_job(client)
-    assert len(cached()) == 4
+    assert len(cached()) == 2

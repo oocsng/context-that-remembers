@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stepZoom, allButton, byPageNumber, duration, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { stepZoom, allButton, byPageNumber, compareLabel, duration, priceOf, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -93,8 +93,18 @@ describe('translate labels', () => {
   })
 
   it('counts two model calls per page', () => {
-    expect(callsLabel(5)).toBe('≈ 10 lượt gọi')
+    expect(callsLabel(5)).toBe('≈ 5 lượt gọi') // reading: one call a page, the version with the ledger
+    expect(callsLabel(5, { perPage: 2 })).toBe('≈ 10 lượt gọi') // explore mode also translates without it
     expect(callsLabel(0)).toBe('≈ 0 lượt gọi')
+    expect(callsLabel(15, { perPage: 1, pageCost: 0.0004 })).toBe('≈ 15 lượt gọi · ~$0.006')
+    expect(callsLabel(15, { perPage: 2, pageCost: 0.004 })).toBe('≈ 30 lượt gọi · ~$0.12')
+    expect(callsLabel(1, { perPage: 1, pageCost: 0.0002 })).toBe('≈ 1 lượt gọi · ~<$0.001')
+  })
+  it('prices the comparison run from the status', () => {
+    expect(priceOf({ settings: { compare: false }, page_cost_usd: 0.0004 })).toEqual({ perPage: 1, pageCost: 0.0004 })
+    expect(priceOf({ settings: { compare: true }, page_cost_usd: null })).toEqual({ perPage: 2, pageCost: null })
+    expect(compareLabel(12, { perPage: 1, pageCost: 0.0004 })).toBe('Dịch đối chiếu 12 trang · ~$0.005')
+    expect(compareLabel(12, { perPage: 1 })).toBe('Dịch đối chiếu 12 trang')
   })
 })
 
@@ -205,6 +215,7 @@ describe('duration and tookLabel', () => {
   it('says what the finished job did and how long it took', () => {
     expect(tookLabel(job)).toBe('Đã dịch 3 trang · 35 s')
     expect(tookLabel({ ...job, kind: 'replay' })).toBe('Đã dịch lại 3 trang · 35 s')
+    expect(tookLabel({ ...job, kind: 'compare' })).toBe('Đã dịch đối chiếu 3 trang · 35 s')
     expect(tookLabel(job, false)).toBe('Đã phân tích 3 trang · 35 s')
     expect(tookLabel({ ...job, kind: 'upload', done: 40, elapsed_s: 228 })).toBe('Tải xong 40 trang · 3:48')
     expect(tookLabel({ ...job, state: 'stopped' })).toBe('Đã dừng · 3 trang · 35 s')
@@ -335,9 +346,10 @@ describe('redrawn read view', () => {
 describe('allButton', () => {
   const idle = { job: null, translatable: true, pages: 6, remaining: 6 } as const
   it('is clickable before and after, never while a job runs', () => {
-    expect(allButton(idle)).toEqual({ label: 'Dịch cả bộ', hint: '≈ 12 lượt gọi', disabled: false, redo: false })
+    expect(allButton(idle)).toEqual({ label: 'Dịch cả bộ', hint: '≈ 6 lượt gọi', disabled: false, redo: false })
+    expect(allButton({ ...idle, price: { perPage: 2 } })).toMatchObject({ hint: '≈ 12 lượt gọi' })
     expect(allButton({ ...idle, job: 'translate', remaining: 3 })).toMatchObject({ label: 'Đang dịch…', disabled: true })
-    expect(allButton({ ...idle, remaining: 0 })).toEqual({ label: 'Dịch lại cả bộ…', hint: '≈ 12 lượt gọi', disabled: false, redo: true })
+    expect(allButton({ ...idle, remaining: 0 })).toEqual({ label: 'Dịch lại cả bộ…', hint: '≈ 6 lượt gọi', disabled: false, redo: true })
   })
   it('says why it is disabled', () => {
     expect(allButton({ ...idle, translatable: false })).toMatchObject({ disabled: true, title: 'Chưa có nhãn người nói: chỉ chạy phát hiện' })

@@ -15,6 +15,7 @@ from pathlib import Path
 from .data_model import (Bubble, DialogueUnit, PageInput, PageResult, TranslationResult)
 from .guardrails import check_page
 from .mt.translate_mock import MockTranslator
+from .mt.delivery import pause_after_phrase
 from .tiers import t1_layout
 from .tiers.gutter import detect_flashback
 from .tiers.t3_drpg import DRPG
@@ -297,6 +298,11 @@ class ChapterRunner:
             if u.bubble_id in vi_by_id:
                 u.text_vi = vi_by_id[u.bubble_id]
         self.tier4.summarize([u for u in evicted_now if u.page_id == page_id], self.drpg)
+        # For the reader only, after the context took the model's own words: the next pages ask the model
+        # the same thing as before, so their cached answers still hold, and pages translated before this
+        # rule get it too, at no cost.
+        for translation in translations:
+            translation.vi_c1 = pause_after_phrase(translation.vi_c1)
 
         # Bước 7 — guardrails.
         t0 = time.perf_counter()

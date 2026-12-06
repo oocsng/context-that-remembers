@@ -23,6 +23,7 @@ import requests
 from ..data_model import ContextPack, PageInput, SpeakerAssignment, TranslationResult
 from ..tiers.address_cues import SUFFIXED_NAME, extract_cues
 from ..tiers.t3_drpg import DRPG
+from . import usage
 
 SYSTEM_PROMPT = """Bạn là chuyên gia biên dịch manga Nhật sang tiếng Việt (Manga Localization Specialist).
 Nhiệm vụ: dịch các câu thoại tiếng Nhật sang tiếng Việt tự nhiên, giữ cảm xúc và nhịp tranh,
@@ -176,7 +177,7 @@ class ApiTranslator:
         # Cùng prompt + cùng temperature thì mô hình (hoặc proxy cache) trả lại y hệt: trang dịch lại phải đổi tham số.
         temperature = round(random.uniform(0.5, 0.9), 2) if self.refresh and page.page_id in self.refresh else 0.3
         messages = build_request_messages(page, order, assignments, drpg, pack, decisions=decisions)
-        parsed = self._ask(messages, temperature)
+        parsed = self._ask(messages, temperature, page_id=getattr(page, "page_id", None))
         ids = {str(i + 1): bid for i, bid in enumerate(order)}
         parsed = self._repair(parsed, ids, messages, page, decisions)
 
@@ -199,8 +200,9 @@ class ApiTranslator:
         return results
 
 
-    def _ask(self, messages: list[dict], temperature: float) -> list:
-        body = {"model": self.model, "temperature": temperature, "messages": messages}
+    def _ask(self, messages: list[dict], temperature: float, purpose: str = "page", page_id: str | None = None) -> list:
+        body = {"model": self.model, "temperature": temperature, "messages": messages,
+                **usage.openrouter_extras(self.base)}
         # OpenRouter-only field (other endpoints may reject it); reasoning on is about 3x slower per page
         if "openrouter.ai" in self.base and os.environ.get("MVP_API_REASONING", "off") != "on":
             body["reasoning"] = {"enabled": False}
@@ -214,7 +216,9 @@ class ApiTranslator:
             resp = _post(f"{self.base}/chat/completions",
                          headers={"Authorization": f"Bearer {self.key}"},
                          json=body, timeout=self.timeout_s)
-            content = resp.json()["choices"][0]["message"]["content"]
+            data = resp.json()
+            usage.record(purpose if attempt == 0 else f"{purpose}-retry", self.model, data, page_id)
+            content = data["choices"][0]["message"]["content"]
             try:
                 if not isinstance(content, str):  # null content (a refusal, a tool call): ask again like any broken answer
                     raise ValueError(f"API trả về content không phải chuỗi: {content!r}"[:200])
@@ -253,7 +257,7 @@ class ApiTranslator:
             ask = [messages[0], {"role": "user", "content": "Dịch lại các câu sau, sửa đúng lỗi ghi ở \"problem\" "
                                  "(JSON đầu vào):\n" + json.dumps(ask_payload, ensure_ascii=False)}]
             try:
-                fixed = self._ask(ask, temperature)
+                fixed = self._ask(ask, temperature, purpose="repair", page_id=getattr(page, "page_id", None))
             except (ValueError, requests.RequestException):
                 break  # the answer so far stands: a failed repair must not fail the page
             for it in fixed if isinstance(fixed, list) else []:

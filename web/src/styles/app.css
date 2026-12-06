@@ -282,6 +282,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tbl tr.diff td { background: var(--selbg); }
 .tbl .chip { white-space: nowrap; }
 .cmp { display: flex; flex-direction: column; gap: 12px; padding: 14px 20px 20px; overflow: hidden; }
+/* explore mode: the offer to translate the pages without the ledger too, under the compare and metrics views */
+.offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px; border-top: 1px solid var(--sep); background: var(--win); color: var(--ink); }
+.offer p { margin: 0; flex: 1 1 320px; color: var(--ink2); }
+.offer .err { flex-basis: 100%; }
+.sheet .spent { margin: 4px 0 0; color: var(--ink2); font-size: var(--fs-sm); }
 .cmp .counters { display: flex; gap: 24px; }
 .cmp .counters p { margin: 0; color: var(--ink2); }
 .cmp .counters b { color: var(--ink); font-weight: 600; }
@@ -364,6 +369,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .all button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 28px; padding: 0 10px; overflow: hidden; font-size: var(--fs); }
 .all .btn-quiet { color: var(--ink); } /* the footer is ink2: Stop must not look like the gray button under it */
 .all .hint { font-size: var(--fs-sm); font-weight: 400; }
+.all > button:not(.btn-quiet) { white-space: nowrap; } /* the label stays on one line; a long price gives way */
+.all > button .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rowline { display: flex; align-items: center; gap: 2px; }
 .rowline .row { flex: 1; min-width: 0; }
 .rowline .icon-btn { flex: none; }

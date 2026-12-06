@@ -12,7 +12,7 @@ import shutil
 import threading
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 
 from src.chapter import ChapterRunner, load_annotations
@@ -37,6 +37,9 @@ class Settings:
     k: int = 12
     grace: int = 2
     timeline_gate: bool = True
+    # also translate every page without the ledger (Compare, Metrics: the explore mode). Off, a page is one
+    # model call instead of two; a reader never sees the run without the ledger.
+    compare: bool = False
 
 
 @dataclass
@@ -61,7 +64,8 @@ class Stopped(Exception):
 
 class _Series:
     def __init__(self) -> None:
-        self.published: tuple[ChapterRunner, ChapterRunner] | None = None
+        # (with the ledger, without it); the second is None while the comparison run is off
+        self.published: tuple[ChapterRunner, ChapterRunner | None] | None = None
         self.locks: dict[tuple[str, str, str], tuple[str, str]] = {}
 
 
@@ -148,7 +152,14 @@ class Session:
     @_mutating
     def set_settings(self, new: Settings, sid) -> Job | None:
         remembered = self.translated(sid) if sid else []  # an unknown series raises before anything changes
-        self.settings = new
+        old, self.settings = self.settings, new
+        if replace(old, compare=new.compare) == new:
+            # only the comparison run changed: the ledger run stays as it is. On, the run without the ledger
+            # catches up on this series' translated pages (cached pages cost nothing); off, nothing to redo
+            pub = self._state[sid].published if sid else None
+            if new.compare and pub and pub[1] is None and remembered:
+                return self._launch(sid, "compare", self._sequence_to(sid, remembered[-1]))
+            return None
         return self._rebuild(sid, remembered, drop_all=True)
 
     @_mutating
@@ -289,6 +300,25 @@ class Session:
             self._translator_cfg = cfg
         return self._translator
 
+    def _runners(self, translator, series, published, locks) -> list:
+        """The runners a job works on: copies of the published ones, or new ones. The run without the ledger is
+        there only while the comparison run is on."""
+        memo = lambda r: {id(r.translator): r.translator, id(r.data): r.data,  # noqa: E731 - share, never copy
+                          **{id(v): v for v in r.results.values()}}
+        if published:
+            ledger = copy.deepcopy(published[0], memo(published[0]))
+            base = copy.deepcopy(published[1], memo(published[1])) if published[1] else None
+        else:
+            ledger = self._make_runner(translator, "ledger", series.path)
+            for (spk, adr, sc), (s_p, t_p) in locks.items():  # reader locks only mean something with the ledger
+                ledger.lock_pair(spk, adr, s_p, t_p, time_scope=sc)
+            base = None
+        if not self.settings.compare:
+            base = None
+        elif base is None:
+            base = self._make_runner(ledger.translator, "none", series.path)  # catches up from the first page
+        return [ledger, base]
+
     def _make_runner(self, translator, address_mode, ann_path) -> ChapterRunner:
         s = self.settings
         return ChapterRunner(annotations_path=ann_path, image_dir=IMG_DIR, k=s.k, exit_grace=s.grace,
@@ -320,12 +350,8 @@ class Session:
             # finished pages never change again: shared, a publish copies one page's state, not the whole history
             memo = lambda r: {id(r.translator): r.translator, id(r.data): r.data,  # noqa: E731 - share, never copy
                               **{id(v): v for v in r.results.values()}}
-            if published:
-                work = [copy.deepcopy(r, memo(r)) for r in published]
-            else:
-                work = [self._make_runner(translator, mode, series.path) for mode in ("ledger", "none")]
-                for (spk, adr, sc), (s_p, t_p) in st.locks.items():  # reader locks only mean something with the ledger
-                    work[0].lock_pair(spk, adr, s_p, t_p, time_scope=sc)
+            work = self._runners(translator, series, published, st.locks)
+            live = [r for r in work if r is not None]
             if hasattr(translator, "refresh"):
                 translator.refresh = refresh
                 if isinstance(translator, CachingTranslator) and series.group != "Tải lên":  # uploads all use p001...: evict would wipe another upload's cache
@@ -333,7 +359,7 @@ class Session:
             while True:
                 growing = follow and self._uploading(job.series_id)  # read before the page list
                 wanted = [p.page_id for p in self.pages(job.series_id)] if follow else todo_all
-                todo = [p for p in wanted if p not in work[0].results]
+                todo = [p for p in wanted if any(p not in r.results for r in live)]
                 coming = self.upload.total - len(wanted) if growing else 0
                 job.total = job.done + len(todo) + coming
                 tick(0)
@@ -344,14 +370,16 @@ class Session:
                     time.sleep(0.2)
                     continue
                 pid = todo[0]
-                for runner in work:
+                for runner in live:
                     runner.add_pages(self.pages(job.series_id))
                 job.page_id = pid
+                due = [r for r in live if pid not in r.results]  # catching up: only the run without the ledger
                 # the two versions share no runner state, and the model calls are what takes the time
-                run_cancellable(lambda pid=pid: run_together(*(partial(r.process_page, pid) for r in work)), tick)
+                run_cancellable(lambda pid=pid, due=due: (run_together(*(partial(r.process_page, pid) for r in due))
+                                                          if len(due) > 1 else due[0].process_page(pid)), tick)
                 if len(todo) == 1:
                     work[0].prefetch(pid)
-                st.published = tuple(copy.deepcopy(r, memo(r)) for r in work)
+                st.published = tuple(copy.deepcopy(r, memo(r)) if r is not None else None for r in work)
                 job.done += 1
         except Stopped:
             state = "stopped"

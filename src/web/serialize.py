@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from scripts.score_address import score as score_address
 from src.data_model import is_narration
 from src.metrics import BubbleLengthScore, bubble_length_metrics, summarize_run
+from src.mt import usage
 from src.openmantra import GOLD as OPENMANTRA_GOLD, NAMES as OPENMANTRA_NAMES
 from src.page_image import open_page_image
 from src.tiers.t1_layout import compute_reading_order
@@ -66,6 +67,7 @@ class SettingsIO(BaseModel):
     k: int = Field(ge=4, le=40)
     grace: int = Field(ge=1, le=4)
     timeline_gate: bool
+    compare: bool = False  # also translate without the ledger (explore mode): two model calls a page instead of one
 
 
 class JobOut(BaseModel):
@@ -85,6 +87,9 @@ class StatusOut(BaseModel):
     model_error: str | None
     cache_calls: int | None
     cache_hits: int | None
+    model_calls: int = 0  # model requests since the app started (cached answers are not requests)
+    spent_usd: float = 0.0  # what they were charged, when the provider reports it (OpenRouter does)
+    page_cost_usd: float | None = None  # mean charged cost of one page call; None before any was measured
 
 
 class StripItem(BaseModel):
@@ -180,16 +185,18 @@ class PageOut(BaseModel):
     lines: list[LineOut] | None
     tiers: TiersOut | None
     prefetched: str | None
+    compared: bool = False  # the page was also translated without the ledger: lines[].vi_base is that version
 
 
 class BubbleLengthComparison(BaseModel):
-    c0: BubbleLengthScore
+    c0: BubbleLengthScore | None  # None until pages are translated without the ledger too
     c1: BubbleLengthScore
 
 
 class MetricsOut(BaseModel):
     pages_done: int
     pages_total: int
+    pages_compared: int = 0  # translated both ways; the address metrics compare these pages only
     address: dict | None
     flashback: dict | None
     bubble_length: BubbleLengthComparison | None
@@ -246,7 +253,8 @@ def page_out(session, sid, pid) -> PageOut:
     assign = {a.bubble_id: a for a in res.speakers}
     guard = {g.bubble_id: g for g in res.guardrails}
     trans = {t.bubble_id: t for t in res.translations}
-    base_trans = {t.bubble_id: t for t in base.results[pid].translations}
+    compared = bool(base and pid in base.results)  # without the comparison run there is no second version
+    base_trans = {t.bubble_id: t for t in base.results[pid].translations} if compared else {}
     lines = []
     for bid in order:
         b, a, d, t, g, bt = bubble[bid], assign.get(bid), decisions.get(bid), trans.get(bid), guard.get(bid), base_trans.get(bid)
@@ -262,6 +270,7 @@ def page_out(session, sid, pid) -> PageOut:
     view = runner.drpg.ledger_view()
     pack = res.context_pack
     out["lines"] = lines
+    out["compared"] = compared
     nxt = runner.sequence[index + 1] if index + 1 < len(runner.sequence) else None
     out["prefetched"] = nxt if nxt in runner.prefetch_cache else None  # pure read: never calls prefetch()
     out["tiers"] = TiersOut(
@@ -303,33 +312,41 @@ def _gold():
 def metrics_out(session, sid) -> MetricsOut:
     series, pub = session.registry[sid], session.runners(sid)
     done = [p for p in session.pages(sid) if pub and p.page_id in pub[0].results]  # same snapshot as `pub`
+    base = pub[1] if pub else None
+    both = [p.page_id for p in done if base and p.page_id in base.results]
     address = flashback = None
     bubble_length = None
-    if pub and done:
-        c1, c0 = pub
+    if pub and done:  # both columns on the same pages; the run without the ledger only where it ran
+        fit_pages = both or [p.page_id for p in done]
         bubble_length = BubbleLengthComparison(
-            c0=bubble_length_metrics(c0.results.values()),
-            c1=bubble_length_metrics(c1.results.values()),
+            c0=bubble_length_metrics(base.results[pid] for pid in both) if both else None,
+            c1=bubble_length_metrics(pub[0].results[pid] for pid in fit_pages),
         )
     if series.address_gold and done:
+        # both versions on the same pages; without the comparison run, the ledger run alone
+        pages = both or [p.page_id for p in done]
         scores = []
-        for rn in pub:  # ledger run, then the no-ledger run
-            out = {t.bubble_id: t.vi_c1 for r in rn.results.values() for t in r.translations}
+        for rn in (pub[0], base) if both else (pub[0],):  # ledger run, then the no-ledger run
+            out = {t.bubble_id: t.vi_c1 for pid in pages for t in rn.results[pid].translations}
             scores.append(score_address(out, *_gold()))
-        rate = lambda r: {"accuracy": r["accuracy"], "n": r["n"]} if r.get("n") else None  # noqa: E731
+        rate = lambda r: {"accuracy": r["accuracy"], "n": r["n"]} if r and r.get("n") else None  # noqa: E731
+        without = scores[1] if both else None
         address = {"rows_scored": scores[0]["rows_scored"],
-                   "metrics": [{"label": label, "with": rate(get(scores[0])), "without": rate(get(scores[1]))}
+                   "metrics": [{"label": label, "with": rate(get(scores[0])),
+                                "without": rate(get(without)) if without else None}
                                for label, get in ADDRESS_METRICS]}
     if series.flashback_labels and done:
         s = summarize_run(pub[0], {})
         fb, kt, lat = s["flashback_detection"], s["kendall_tau"], s["latency_ms"]["total_ms"]
         flashback = {**fb, "tau_mean": kt["mean_ours"], "tau_naive": kt["mean_naive_baseline"],
                      "p50_ms": lat["p50"], "p95_ms": lat["p95"]}
-    return MetricsOut(pages_done=len(done), pages_total=series.pages, address=address,
-                      flashback=flashback, bubble_length=bubble_length)
+    return MetricsOut(pages_done=len(done), pages_total=series.pages, pages_compared=len(both),
+                      address=address, flashback=flashback, bubble_length=bubble_length)
 
 
 def status_out(session) -> StatusOut:
     calls, hits = session.cache_counts() or (None, None)
+    spent = usage.snapshot()
     return StatusOut(settings=SettingsIO(**asdict(session.settings)), model_error=session.model_error(),
-                     cache_calls=calls, cache_hits=hits)
+                     cache_calls=calls, cache_hits=hits, model_calls=spent["requests"],
+                     spent_usd=round(spent["cost_usd"], 6), page_cost_usd=usage.mean_cost("page"))

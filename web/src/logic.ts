@@ -117,7 +117,8 @@ export function tookLabel(job: { kind: string; state: string; done: number; elap
   const time = duration(job.elapsed_s)
   if (job.state === 'stopped') return `Đã dừng · ${job.done} trang · ${time}`
   if (job.state !== 'done') return null
-  const did = job.kind === 'upload' ? 'Tải xong' : !translatable ? 'Đã phân tích' : job.kind === 'replay' ? 'Đã dịch lại' : 'Đã dịch'
+  const did = job.kind === 'upload' ? 'Tải xong' : !translatable ? 'Đã phân tích'
+    : job.kind === 'replay' ? 'Đã dịch lại' : job.kind === 'compare' ? 'Đã dịch đối chiếu' : 'Đã dịch'
   return `${did} ${job.done} trang · ${time}`
 }
 
@@ -137,7 +138,20 @@ export const progressFraction = (job: { done: number; total: number }) => (job.t
 export const oneRowWidth = (inspector: boolean, wide: boolean, lang = false) => 920 + (inspector ? 340 : 0) + (wide ? 220 : 0) + (lang ? 190 : 0) // lang: the toggle, and the time of the last job
 
 /** the pipeline makes two model calls per page (ledger run and no-ledger run) */
-export const callsLabel = (pages: number) => `≈ ${2 * pages} lượt gọi`
+/** What translating costs: model calls a page (2 while the comparison run is on), and the measured mean dollar
+ * cost of one page call when the provider reports it. Cached pages cost nothing, so this is an upper bound. */
+export interface Price { perPage: number; pageCost?: number | null }
+export const READING: Price = { perPage: 1 }
+export const usd = (x: number) => (x < 0.001 ? '<$0.001' : x < 0.01 ? `$${x.toFixed(3)}` : `$${x.toFixed(2)}`)
+export const priceOf = (s?: { settings: { compare?: boolean }; page_cost_usd?: number | null }): Price =>
+  ({ perPage: s?.settings.compare ? 2 : 1, pageCost: s?.page_cost_usd })
+export const callsLabel = (pages: number, price: Price = READING) => {
+  const calls = price.perPage * pages
+  return `≈ ${calls} lượt gọi` + (price.pageCost && calls ? ` · ~${usd(calls * price.pageCost)}` : '')
+}
+/** the explore-mode offer: translate the pages read so far once more, without the ledger */
+export const compareLabel = (pages: number, price: Price) =>
+  `Dịch đối chiếu ${pages} trang` + (price.pageCost && pages ? ` · ~${usd(pages * price.pageCost)}` : '')
 
 const withReplay = (verb: string, translatedPages: number) => (translatedPages ? `${verb} · dịch lại ${translatedPages} trang` : verb)
 export const applyLabel = (translatedPages: number) => withReplay('Áp dụng', translatedPages)
@@ -244,13 +258,13 @@ export function wrapLines(text: string, maxWidth: number, measure: (s: string) =
 export const NO_SPEAKERS = 'Chưa có nhãn người nói: chỉ chạy phát hiện'
 
 /** The sidebar's whole-series button: blue when it can be clicked, gray while a job runs or when it has nothing to do. */
-export function allButton(s: { job: 'translate' | null; translatable: boolean; pages: number; remaining: number }): { label: string; disabled: boolean; redo: boolean; title?: string; hint?: string } {
+export function allButton(s: { job: 'translate' | null; translatable: boolean; pages: number; remaining: number; price?: Price }): { label: string; disabled: boolean; redo: boolean; title?: string; hint?: string } {
   const off = (label: string, title?: string) => ({ label, title, disabled: true, redo: false })
   if (s.job === 'translate') return off('Đang dịch…')
   if (!s.translatable) return off('Dịch cả bộ', NO_SPEAKERS)
   if (!s.pages) return off('Dịch cả bộ') // the page list is still loading
   const redo = s.remaining === 0
-  return { label: redo ? 'Dịch lại cả bộ…' : 'Dịch cả bộ', hint: callsLabel(redo ? s.pages : s.remaining), disabled: false, redo }
+  return { label: redo ? 'Dịch lại cả bộ…' : 'Dịch cả bộ', hint: callsLabel(redo ? s.pages : s.remaining, s.price), disabled: false, redo }
 }
 
 /** The server's page order for file names (2.png before 10.png), so the preview matches the saved series. */

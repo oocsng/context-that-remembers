@@ -35,14 +35,15 @@ def test_untranslated_page_has_reading_order_and_no_lines(session):
     assert (out.index, out.total, out.scene) == (1, 46, None)
 
 
-def test_translated_page_lines_carry_pair_source_and_both_runs(session):
+def test_translated_page_lines_carry_pair_source_and_both_runs(make_session, stub):
+    session = make_session(stub, compare=True)
     pid = lene_to_siora(session)
     translate(session, TOJ, pid)
     out = page_out(session, TOJ, pid)
     line = next(ln for ln in out.lines if ln.speaker_name == "Lene")
     assert len(line.pair) == 2
     assert line.source in {"locked", "ledger", "inferred", "neutral"}
-    assert line.vi.startswith("[") and line.vi_base.startswith("[")
+    assert out.compared and line.vi.startswith("[") and line.vi_base.startswith("[")
     assert out.tiers.k == 12 and "[TIME]" in out.tiers.prompt
     assert [b.n for b in sorted(out.bubbles, key=lambda b: b.n)] == [out.bubbles[i].n for i in out.tiers.order]
 
@@ -52,7 +53,7 @@ def test_missing_answer_is_flagged(make_session):
         def translate_page(self, page, order, assignments, drpg, pack, decisions=None):
             return super().translate_page(page, order, assignments, drpg, pack, decisions)[:-1]
 
-    session = make_session(Dropping())
+    session = make_session(Dropping(), compare=True)  # both versions, so both columns count the missing line
     pid = page_ids(session, TOJ)[0]
     translate(session, TOJ, pid)
     last = page_out(session, TOJ, pid).lines[-1]
@@ -123,10 +124,21 @@ def test_series_state_strip_and_locks(session):
     assert (lock.self_term, lock.target_term, lock.scope) == ("em", "chị", "present")
 
 
-def test_metrics_for_address_and_flashback_series(session):
+def test_reading_mode_has_no_version_without_the_ledger(session):
+    pid = page_ids(session, TOJ)[1]  # the first two pages have rows in the address gold
+    translate(session, TOJ, pid)
+    out = page_out(session, TOJ, pid)
+    assert not out.compared and out.lines and all(ln.vi and ln.vi_base == "" for ln in out.lines if not ln.missing)
+    m = metrics_out(session, TOJ)
+    assert m.pages_compared == 0 and m.address["rows_scored"] > 0
+    assert all(r["without"] is None for r in m.address["metrics"])
+
+
+def test_metrics_for_address_and_flashback_series(make_session, stub):
+    session = make_session(stub, compare=True)
     translate(session, TOJ, page_ids(session, TOJ)[1])
     m = metrics_out(session, TOJ)
-    assert (m.pages_done, m.pages_total) == (2, 46)
+    assert (m.pages_done, m.pages_total, m.pages_compared) == (2, 46, 2)
     assert len(m.address["metrics"]) == 6 and m.flashback is None
     assert m.bubble_length.c1.provided == m.bubble_length.c0.provided == sum(
         len(p.bubbles) for p in session.pages(TOJ)[:2])
