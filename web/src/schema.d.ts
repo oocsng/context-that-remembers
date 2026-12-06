@@ -277,6 +277,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/series/{sid}/speakers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Speaker */
+        post: operations["confirm_speaker_api_series__sid__speakers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{sid}/speakers/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Speaker */
+        post: operations["remove_speaker_api_series__sid__speakers_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{sid}/proposals/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Proposal */
+        post: operations["dismiss_proposal_api_series__sid__proposals_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cache/clear": {
         parameters: {
             query?: never;
@@ -382,6 +433,20 @@ export interface components {
             /** Ja */
             ja: string;
         };
+        /** DismissIn */
+        DismissIn: {
+            /** Speaker */
+            speaker: string;
+            /** Addressee */
+            addressee: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "present" | "flashback";
+            /** Pair */
+            pair: string[];
+        };
         /** EdgeOut */
         EdgeOut: {
             /** Speaker Name */
@@ -455,6 +520,16 @@ export interface components {
             tokens: string[];
             /** Warnings */
             warnings: string[];
+            /**
+             * Speaker Unsure
+             * @default false
+             */
+            speaker_unsure: boolean;
+            /**
+             * Speaker Confirmed
+             * @default false
+             */
+            speaker_confirmed: boolean;
         };
         /** LockIn */
         LockIn: {
@@ -471,6 +546,8 @@ export interface components {
              * @enum {string}
              */
             scope: "present" | "flashback";
+            /** From Page */
+            from_page?: string | null;
         };
         /** LockOut */
         LockOut: {
@@ -488,6 +565,10 @@ export interface components {
             target_term: string;
             /** Scope */
             scope: string;
+            /** From Page */
+            from_page?: string | null;
+            /** From Number */
+            from_number?: number | null;
         };
         /** MetricsOut */
         MetricsOut: {
@@ -546,6 +627,39 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** PersonOut */
+        PersonOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ProposalOut
+         * @description Cues on several pages say the relationship may have changed. Nothing is applied until the reader locks it.
+         */
+        ProposalOut: {
+            /** Speaker */
+            speaker: string;
+            /** Addressee */
+            addressee: string;
+            /** Speaker Name */
+            speaker_name: string;
+            /** Addressee Name */
+            addressee_name: string;
+            /** Scope */
+            scope: string;
+            /** Pair */
+            pair: string[];
+            /** Current */
+            current: string[] | null;
+            /** From Page */
+            from_page: string;
+            /** From Number */
+            from_number: number;
+            /** Evidence */
+            evidence: string[];
+        };
         /** SeriesOut */
         SeriesOut: {
             /** Id */
@@ -577,6 +691,16 @@ export interface components {
             translated: number;
             /** Locks */
             locks: components["schemas"]["LockOut"][];
+            /**
+             * Proposals
+             * @default []
+             */
+            proposals: components["schemas"]["ProposalOut"][];
+            /**
+             * People
+             * @default []
+             */
+            people: components["schemas"]["PersonOut"][];
         };
         /** SettingsIO */
         SettingsIO: {
@@ -600,6 +724,43 @@ export interface components {
              * @default false
              */
             compare: boolean;
+        };
+        /** SpeakerIn */
+        SpeakerIn: {
+            /** Page Id */
+            page_id: string;
+            /** Bubble Id */
+            bubble_id: string;
+            /** Speaker */
+            speaker?: string | null;
+            /** Addressee */
+            addressee?: string | null;
+        };
+        /** SpeakerRemoveIn */
+        SpeakerRemoveIn: {
+            /** Page Id */
+            page_id: string;
+            /** Bubble Id */
+            bubble_id: string;
+        };
+        /** StageOut */
+        StageOut: {
+            /** Speaker Name */
+            speaker_name: string;
+            /** Addressee Name */
+            addressee_name: string;
+            /** Scope */
+            scope: string;
+            /** From Number */
+            from_number: number;
+            /** Pair */
+            pair: string[];
+            /** Source */
+            source: string;
+            /** Relation */
+            relation: string | null;
+            /** Started */
+            started: boolean;
         };
         /** StatusOut */
         StatusOut: {
@@ -664,6 +825,11 @@ export interface components {
             entities: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Stages
+             * @default []
+             */
+            stages: components["schemas"]["StageOut"][];
             /** Events */
             events: string[];
             /** K */
@@ -693,6 +859,8 @@ export interface components {
              * @enum {string}
              */
             scope: "present" | "flashback";
+            /** From Page */
+            from_page?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1209,6 +1377,109 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobOut"] | null;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_speaker_api_series__sid__speakers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_speaker_api_series__sid__speakers_remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakerRemoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_proposal_api_series__sid__proposals_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

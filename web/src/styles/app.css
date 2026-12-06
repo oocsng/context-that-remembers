@@ -411,3 +411,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .sidebar { transform: none; opacity: 0; transition: opacity 100ms linear, visibility 0s 100ms; }
   .sidebar.open { opacity: 1; transition: opacity 100ms linear; }
 }
+
+/* "Ai nói?" and "Quan hệ có thể đã đổi": the app asks the reader instead of guessing */
+.chip.unsure { --d: var(--d-rev); --c: var(--c-rev); padding: 0 6px; }
+.chip.unsure::before { display: none; }
+.btn-quiet.ask { color: var(--c-rev); font-weight: 600; }
+.proposals { border: 1px solid var(--d-rev); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+.proposals li { margin: 8px 0; }
+.proposals .actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }

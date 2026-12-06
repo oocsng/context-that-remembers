@@ -344,7 +344,7 @@ export default function App() {
             />
           )}
           {sid && mode === 'context' && page && (
-            <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} busy={running} />
+            <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} proposals={state.data?.id === sid ? state.data.proposals ?? [] : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} busy={running} />
           )}
           {sid && mode === 'read' && page && (readSurface(!!page.lines, st.showJa) === 'redraw' ? (
             <RedrawCanvas
@@ -365,7 +365,7 @@ export default function App() {
           {sid && mode === 'read' && strip && <PageStrip strip={strip} index={index} labels={st.explore && !!info?.flashback_labels} onJump={goto} />}
         </main>
       </div>
-      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={showLedger} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} busy={running} />
+      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={showLedger} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} people={state.data?.id === sid ? state.data.people ?? [] : []} onSelect={select} onLocked={jobs.refresh} busy={running} />
       <ConfirmDialog ref={deleteDialog} title="Xoá bộ đã tải lên?" ok="Xoá" danger onOk={() => doomed && remove(doomed.id)}>
         Xoá "{doomed?.title}" cùng các ảnh đã tải lên khỏi máy này. Không hoàn tác được.
       </ConfirmDialog>

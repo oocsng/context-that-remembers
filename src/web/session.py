@@ -66,7 +66,12 @@ class _Series:
     def __init__(self) -> None:
         # (with the ledger, without it); the second is None while the comparison run is off
         self.published: tuple[ChapterRunner, ChapterRunner | None] | None = None
-        self.locks: dict[tuple[str, str, str], tuple[str, str]] = {}
+        # (speaker, addressee, scope, from_page) -> pair; from_page "" = the whole series. Two locks of one pair
+        # from different pages are two stages of the relationship (friends, then lovers from page N).
+        self.locks: dict[tuple[str, str, str, str], tuple[str, str]] = {}
+        self.dismissed: set[tuple[str, str, str, tuple[str, str]]] = set()  # relationship questions answered "no"
+        # (page_id, bubble_id) -> (speaker, addressee) the reader confirmed: beats the labels and the vision model
+        self.speakers: dict[tuple[str, str], tuple[str | None, str | None]] = {}
 
 
 def _mutating(fn):
@@ -163,14 +168,44 @@ class Session:
         return self._rebuild(sid, remembered, drop_all=True)
 
     @_mutating
-    def add_lock(self, sid, speaker, addressee, self_p, target_p, scope) -> Job | None:
-        self._state[sid].locks[(speaker, addressee, scope)] = (self_p, target_p)
+    def add_lock(self, sid, speaker, addressee, self_p, target_p, scope, from_page=None) -> Job | None:
+        """from_page: the relationship changes there; the pages before it keep their pair, so they replay from
+        the cache at no cost."""
+        if from_page and from_page not in {p.page_id for p in self.pages(sid)}:
+            raise ValueError(f"unknown page: {from_page}")
+        self._state[sid].locks[(speaker, addressee, scope, from_page or "")] = (self_p, target_p)
         return self._rebuild(sid, self.translated(sid))
 
     @_mutating
-    def remove_lock(self, sid, speaker, addressee, scope) -> Job | None:
-        self._state[sid].locks.pop((speaker, addressee, scope), None)
+    def remove_lock(self, sid, speaker, addressee, scope, from_page=None) -> Job | None:
+        self._state[sid].locks.pop((speaker, addressee, scope, from_page or ""), None)
         return self._rebuild(sid, self.translated(sid))
+
+    @_mutating
+    def dismiss_proposal(self, sid, speaker, addressee, scope, pair) -> None:
+        """The reader says the relationship did not change: the question goes away, nothing is translated."""
+        self._state[sid].dismissed.add((speaker, addressee, scope, tuple(pair)))
+
+    def dismissed(self, sid):
+        return set(self._state[sid].dismissed)
+
+    @_mutating
+    def confirm_speaker(self, sid, page_id, bubble_id, speaker, addressee) -> Job | None:
+        """Who says this line, to whom. The pages before it replay from the cache; this page and the later ones
+        ask the model again (their context changed)."""
+        page = next((p for p in self.pages(sid) if p.page_id == page_id), None)
+        if page is None or bubble_id not in {b.bubble_id for b in page.bubbles}:
+            raise ValueError(f"unknown line: {page_id}/{bubble_id}")
+        self._state[sid].speakers[(page_id, bubble_id)] = (speaker or None, addressee or None)
+        return self._rebuild(sid, self.translated(sid))
+
+    @_mutating
+    def remove_speaker(self, sid, page_id, bubble_id) -> Job | None:
+        self._state[sid].speakers.pop((page_id, bubble_id), None)
+        return self._rebuild(sid, self.translated(sid))
+
+    def speakers(self, sid):
+        return dict(self._state[sid].speakers)
 
     @_mutating
     def reset(self, sid) -> None:
@@ -300,23 +335,29 @@ class Session:
             self._translator_cfg = cfg
         return self._translator
 
-    def _runners(self, translator, series, published, locks) -> list:
+    def _runners(self, translator, series, published, locks, speakers=None) -> list:
         """The runners a job works on: copies of the published ones, or new ones. The run without the ledger is
-        there only while the comparison run is on."""
+        there only while the comparison run is on. Speakers the reader confirmed go into both versions, so the
+        two still differ only by the ledger."""
+        def confirmed(runner):
+            for (pid, bid), (spk, adr) in (speakers or {}).items():
+                if pid in runner.page_by_id:
+                    runner.confirm_speaker(pid, bid, spk, adr)
+            return runner
         memo = lambda r: {id(r.translator): r.translator, id(r.data): r.data,  # noqa: E731 - share, never copy
                           **{id(v): v for v in r.results.values()}}
         if published:
             ledger = copy.deepcopy(published[0], memo(published[0]))
             base = copy.deepcopy(published[1], memo(published[1])) if published[1] else None
         else:
-            ledger = self._make_runner(translator, "ledger", series.path)
-            for (spk, adr, sc), (s_p, t_p) in locks.items():  # reader locks only mean something with the ledger
-                ledger.lock_pair(spk, adr, s_p, t_p, time_scope=sc)
+            ledger = confirmed(self._make_runner(translator, "ledger", series.path))
+            for (spk, adr, sc, start), (s_p, t_p) in locks.items():  # reader locks only mean something with the ledger
+                ledger.lock_pair(spk, adr, s_p, t_p, time_scope=sc, from_page=start or None)
             base = None
         if not self.settings.compare:
             base = None
         elif base is None:
-            base = self._make_runner(ledger.translator, "none", series.path)  # catches up from the first page
+            base = confirmed(self._make_runner(ledger.translator, "none", series.path))  # catches up from page 1
         return [ledger, base]
 
     def _make_runner(self, translator, address_mode, ann_path) -> ChapterRunner:
@@ -350,7 +391,7 @@ class Session:
             # finished pages never change again: shared, a publish copies one page's state, not the whole history
             memo = lambda r: {id(r.translator): r.translator, id(r.data): r.data,  # noqa: E731 - share, never copy
                               **{id(v): v for v in r.results.values()}}
-            work = self._runners(translator, series, published, st.locks)
+            work = self._runners(translator, series, published, st.locks, st.speakers)
             live = [r for r in work if r is not None]
             if hasattr(translator, "refresh"):
                 translator.refresh = refresh

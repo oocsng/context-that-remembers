@@ -69,6 +69,25 @@ def infer_pair(cues: RoleCues, speaker_node: EntityProfile | None,
     return None
 
 
+def _note_if_cues_disagree(drpg: DRPG, page_id: str, bubble_id: str, speaker: str, addressee: str, tl: str,
+                           cues: RoleCues, ledger_pair: tuple[str, str], speaker_conf: float, theta: float) -> None:
+    """The ledger still decides; a confident cue for another pair is only counted, so the reader can be asked
+    whether the relationship changed (DRPG.proposals). The listener's own words never count (no mirror)."""
+    if speaker_conf < theta:
+        return
+    inferred = infer_pair(cues, drpg.nodes.get(speaker), drpg.nodes.get(addressee), None)
+    if not inferred or inferred[1] < theta or inferred[0] == ledger_pair:
+        return
+    # Only a cue that names a role (お兄ちゃん, 先輩, 先生, 部長) says who the listener is to the speaker. Keigo, rough
+    # or casual endings are tone: on the 5 OpenMantra series (no relationship changes there) they raised 17
+    # questions in 214 pages, none of them a real change.
+    if not inferred[2].startswith(("kinship:", "title:")):
+        return
+    if inferred[0][1] == ledger_pair[1]:
+        return  # the listener is called the same; only the speaker's own word differs (em/tôi - anh)
+    drpg.note_contradiction(speaker, addressee, tl, inferred[0], page_id, bubble_id)
+
+
 def decide_address(drpg: DRPG, page_id: str, bubble_id: str, speaker: str | None,
                    addressee: str | None, cues: RoleCues, time_label: str,
                    speaker_conf: float, theta: float = THETA_DEFAULT) -> AddressDecision:
@@ -80,6 +99,11 @@ def decide_address(drpg: DRPG, page_id: str, bubble_id: str, speaker: str | None
     if locked is not None:
         return AddressDecision(bubble_id, speaker, addressee, tl, locked, "locked", 1.0, False,
                                ["reader lock"])
+    staged = drpg.table_stage(speaker, addressee, tl)
+    if staged is not None:  # the table says the relationship changed at a page already read: the new stage holds
+        drpg.set_pair(speaker, addressee, staged.pair, "seed", 1.0, f"{page_id}/{bubble_id}: {staged.evidence}", tl)
+        return AddressDecision(bubble_id, speaker, addressee, tl, staged.pair, "ledger", 1.0, False,
+                               [staged.evidence])
     edge = drpg.get_edge(speaker, addressee)
     if tl == "present" and not (edge and edge.self_pronoun and edge.target_pronoun):
         # a present-time table row never stands in for what a flashback shows; beats a guess from one line's politeness
@@ -89,6 +113,8 @@ def decide_address(drpg: DRPG, page_id: str, bubble_id: str, speaker: str | None
     if edge and edge.self_pronoun and edge.target_pronoun:
         confidence = min(speaker_conf, edge.confidence)
         if confidence >= theta:
+            _note_if_cues_disagree(drpg, page_id, bubble_id, speaker, addressee, tl, cues,
+                                   (edge.self_pronoun, edge.target_pronoun), speaker_conf, theta)
             return AddressDecision(bubble_id, speaker, addressee, tl,
                                    (edge.self_pronoun, edge.target_pronoun), "ledger", confidence,
                                    False, edge.evidence[-3:])
