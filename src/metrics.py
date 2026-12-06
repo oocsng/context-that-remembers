@@ -3,6 +3,8 @@ phát hiện flashback (P/R/F1), thỏa thuận speaker, độ trễ p50/p95."""
 from __future__ import annotations
 
 import statistics
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 
 from .data_model import PageResult, TranslationResult
 from .guardrails import contains_token, uses_any_pronoun
@@ -42,6 +44,44 @@ def guardrail_rates(reports) -> dict[str, float]:
         "glossary": sum(r.glossary_ok for r in reports) / n,
         "pronoun": sum(r.pronoun_ok for r in reports) / n,
     }
+
+
+@dataclass(frozen=True)
+class BubbleLengthScore:
+    provided: int
+    checked: int
+    fit: int
+    overflow: int
+    blank: int
+    fit_rate: float | None
+
+
+def score_bubble_lengths(lines: Iterable[tuple[str, bool]]) -> BubbleLengthScore:
+    """Tính tỷ lệ vừa bóng trên các câu có bản dịch, gộp theo từng bóng."""
+    fit = overflow = blank = 0
+    for text, length_ok in lines:
+        if not text.strip():
+            blank += 1
+        elif length_ok:
+            fit += 1
+        else:
+            overflow += 1
+    checked = fit + overflow
+    return BubbleLengthScore(
+        provided=checked + blank, checked=checked, fit=fit, overflow=overflow,
+        blank=blank, fit_rate=fit / checked if checked else None,
+    )
+
+
+def _page_lengths(page: PageResult) -> Iterable[tuple[str, bool]]:
+    texts = {t.bubble_id: t.vi_c1 for t in page.translations}
+    for report in page.guardrails:
+        yield texts[report.bubble_id], report.length_ok
+
+
+def bubble_length_metrics(pages: Iterable[PageResult]) -> BubbleLengthScore:
+    """Dùng lại kết quả kiểm độ dài đã tính ở bước guardrails."""
+    return score_bubble_lengths(line for page in pages for line in _page_lengths(page))
 
 
 def flashback_prf(runner, runner_results: dict[str, PageResult]) -> dict[str, float]:
@@ -116,6 +156,7 @@ def summarize_run(runner, pages_truth: dict[str, str]) -> dict:
             "glossary": round(statistics.mean(gloss_all), 4) if gloss_all else None,
             "pronoun": round(statistics.mean(pron_all), 4) if pron_all else None,
         },
+        "bubble_length": asdict(bubble_length_metrics(results.values())),
         "flashback_detection": flashback_prf(runner, results),
         "yakuwarigo_hint_coverage": round(
             statistics.mean([

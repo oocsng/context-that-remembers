@@ -55,12 +55,17 @@ def _expected_tokens(edge: RelationEdge | None) -> list[str]:
     return [t for t in (edge.self_pronoun, edge.target_pronoun) if t]
 
 
+def bubble_char_limit(bubble: Bubble) -> int:
+    """Ước lượng số ký tự tối đa theo diện tích hộp thoại."""
+    return max(MIN_MAX_CHARS, int(bubble.w * bubble.h / AREA_PER_CHAR))
+
+
 def check_bubble(bubble: Bubble, translation: TranslationResult,
                  edge: RelationEdge | None, glossary: dict[str, str], decision=None) -> GuardrailReport:
     warnings: list[str] = []
 
     # 1) Độ dài so với bong bóng.
-    max_chars = max(MIN_MAX_CHARS, int(bubble.w * bubble.h / AREA_PER_CHAR))
+    max_chars = bubble_char_limit(bubble)
     length_ok = len(translation.vi_c1) <= max_chars
     if not length_ok:
         warnings.append(f"TRÀN BONG BÓNG: {len(translation.vi_c1)} ký tự > ~{max_chars} cho phép — cần cô đọng")

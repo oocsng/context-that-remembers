@@ -345,6 +345,26 @@ export interface components {
              */
             title: string;
         };
+        /** BubbleLengthComparison */
+        BubbleLengthComparison: {
+            c0: components["schemas"]["BubbleLengthScore"];
+            c1: components["schemas"]["BubbleLengthScore"];
+        };
+        /** BubbleLengthScore */
+        BubbleLengthScore: {
+            /** Provided */
+            provided: number;
+            /** Checked */
+            checked: number;
+            /** Fit */
+            fit: number;
+            /** Overflow */
+            overflow: number;
+            /** Blank */
+            blank: number;
+            /** Fit Rate */
+            fit_rate: number | null;
+        };
         /** BubbleOut */
         BubbleOut: {
             /** Id */
@@ -483,6 +503,7 @@ export interface components {
             flashback: {
                 [key: string]: unknown;
             } | null;
+            bubble_length: components["schemas"]["BubbleLengthComparison"] | null;
         };
         /** PageOut */
         PageOut: {

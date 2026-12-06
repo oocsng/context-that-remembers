@@ -27,10 +27,17 @@ def test_series_and_status(client):
 
 def test_translate_then_page_has_lines(client, session):
     seq = seq_of(session)
+    url = f"/api/series/{TOJ}/metrics"
+    assert client.get(url).json()["bubble_length"] is None
     assert client.post(f"/api/series/{TOJ}/translate", json={"upto": seq[1]}).json()["state"] == "running"
     wait_job(client)
     assert isinstance(client.get(f"/api/series/{TOJ}/pages/{seq[1]}").json()["lines"], list)
-    assert client.get(f"/api/series/{TOJ}/metrics").json()["pages_done"] == 2
+    metrics = client.get(url).json()
+    assert metrics["pages_done"] == 2
+    for row in metrics["bubble_length"].values():
+        assert row["fit_rate"] == row["fit"] / row["checked"]
+        assert row["checked"] == row["fit"] + row["overflow"]
+        assert row["provided"] == row["checked"] + row["blank"]
 
 
 def blocked_client(make_session):
