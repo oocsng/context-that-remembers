@@ -28,8 +28,8 @@ def image(fmt="PNG", size=(300, 400)) -> bytes:
     return buf.getvalue()
 
 
-def region(rid, ja, x=10.4):
-    return {"id": rid, "kind": "bubble", "box": {"x": x, "y": 20.6, "w": 50, "h": 80}, "members": [],
+def region(rid, ja, x=10.4, kind="bubble"):
+    return {"id": rid, "kind": kind, "box": {"x": x, "y": 20.6, "w": 50, "h": 80}, "members": [],
             "score": 0.9, "order": int(rid[1:]), "ja": ja}
 
 
@@ -39,7 +39,7 @@ def ocr_of(*pages):
     return lambda data: {"width": 300, "height": 400, "regions": todo.pop(0)}
 
 
-TWO_PAGES = ([region("r1", "おはよう", 200), region("r2", "ドン"), region("r3", "")],
+TWO_PAGES = ([region("r1", "おはよう", 200), region("r2", "ドン", kind="free"), region("r3", "")],
              [region("r1", "その後")])
 
 
@@ -618,3 +618,112 @@ def test_retranslating_one_upload_keeps_the_cache_of_another(make_session, stub,
     client.post(f"/api/series/{sids[1]}/translate", json={"upto": "p001", "refresh": "page"})
     wait_job(client)
     assert len(cached()) == 2
+
+
+# ----- text the page left untranslated, and text the detector missed ---------------------------------------------
+
+def test_balloon_text_the_vision_model_called_sfx_is_still_translated():
+    """「あっ またっ」 sat in a speech balloon; the vision model said sfx and the line vanished from the translation."""
+    page = {"file": "x.png", "width": 300, "height": 400,
+            "regions": [region("r1", "あっまたっ"), region("r2", "第2話完"), region("r3", "ドン", kind="free"),
+                        region("r4", "ザァァ", kind="free")],
+            "proposals": {"r1": Proposal("Nana", None, "sfx"), "r2": Proposal(None, None, "decorative"),
+                          "r3": Proposal(None, None, "sfx"), "r4": Proposal(None, None, "sfx")}}
+    [saved_page] = uploads.build_series_json("up-x", "t", [page])["pages"]
+    assert [(r["id"], r["role"], r.get("vision_role")) for r in saved_page["regions"]] == [
+        ("r1", "dialogue", "sfx"), ("r2", "narration", "decorative"), ("r3", "sfx", None), ("r4", "sfx", None)]
+    assert [(b["bubble_id"], b["speaker"], b["bubble_type"]) for b in saved_page["bubbles"]] == [
+        ("r1", "Nana", "speech"), ("r2", None, "narration")]
+    assert [r["id"] for r in uploads.skipped_regions(saved_page)] == ["r3", "r4"]  # drawn sound effects stay art
+
+
+def test_page_lists_skipped_words_and_the_reader_can_ask_for_one(client, updir):
+    sid, _ = upload(client)
+    page = client.get(f"/api/series/{sid}/pages/p001").json()
+    assert page["editable"] is True and page["untranslated"] == 0
+    assert page["skipped"] == [{"id": "r2", "x": 10, "y": 21, "w": 50, "h": 80, "ja": "ドン", "role": "sfx"}]  # r3: no text
+
+    resp = client.post(f"/api/series/{sid}/pages/p001/regions/r2/include")
+    assert resp.status_code == 200, resp.text
+    page = resp.json()
+    assert page["skipped"] == [] and [b["id"] for b in page["bubbles"]] == ["r1", "r2"]
+    saved_page = saved(updir, sid)["pages"][0]
+    r2 = saved_page["regions"][1]
+    assert (r2["role"], r2["vision_role"], r2["reader"]) == ("dialogue", "sfx", True)
+    assert [(b["bubble_id"], b["speaker"], b["speaker_source"]) for b in saved_page["bubbles"]] == [
+        ("r1", "Aki", "vision"), ("r2", None, "reader")]
+
+    assert client.post(f"/api/series/{sid}/pages/p001/regions/r2/include").status_code == 200  # twice: no change
+    assert len(saved(updir, sid)["pages"][0]["bubbles"]) == 2
+    assert client.post(f"/api/series/{sid}/pages/p001/regions/r3/include").status_code == 400  # no words
+    assert client.post(f"/api/series/{sid}/pages/p001/regions/r9/include").status_code == 404
+
+
+FOUND = {"ja": "あっ またっ", "box": {"x": 120, "y": 30, "w": 40, "h": 60},
+         "members": [{"x": 120, "y": 30, "w": 40, "h": 60}], "bubble": {"x": 110, "y": 20, "w": 60, "h": 80}}
+
+
+def test_reader_reads_and_adds_text_the_detector_missed(client, updir, monkeypatch):
+    sid, _ = upload(client)
+    asked = []
+    monkeypatch.setattr(uploads, "read_box", lambda image, box: asked.append((image[:2], box)) or FOUND)
+    resp = client.post(f"/api/series/{sid}/pages/p001/read", json={"x": 115, "y": 25, "w": 50, "h": 70})
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == FOUND and asked == [(b"\xff\xd8", {"x": 115, "y": 25, "w": 50, "h": 70})]  # a JPEG
+    assert saved(updir, sid)["pages"][0]["regions"][-1]["id"] == "r3"  # reading stores nothing
+
+    resp = client.post(f"/api/series/{sid}/pages/p001/regions", json={**FOUND, "ja": "  あっ またっ!  "})
+    assert resp.status_code == 200, resp.text
+    region_ = saved(updir, sid)["pages"][0]["regions"][-1]
+    assert (region_["id"], region_["kind"], region_["ja"], region_["reader"], region_["order"]) == (
+        "r4", "bubble", "あっ またっ!", True, 4)
+    assert region_["bubble"] == FOUND["bubble"] and region_["members"] == FOUND["members"]
+    assert [b["id"] for b in resp.json()["bubbles"]] == ["r1", "r4"]
+    assert client.post(f"/api/series/{sid}/pages/p001/regions", json={**FOUND, "ja": "…!"}).status_code == 400
+    assert client.post(f"/api/series/{sid}/pages/p001/read", json={"x": 1, "y": 1, "w": 0, "h": 5}).status_code == 422
+
+
+def test_read_without_the_sidecar_says_how_to_install_it(client, updir, monkeypatch):
+    sid, _ = upload(client)
+
+    def down(image, box):
+        raise RedrawUnavailable(INSTALL_MSG)
+    monkeypatch.setattr(uploads, "read_box", down)
+    resp = client.post(f"/api/series/{sid}/pages/p001/read", json={"x": 1, "y": 1, "w": 20, "h": 20})
+    assert (resp.status_code, resp.json()["detail"]) == (503, INSTALL_MSG)
+
+
+def test_a_line_added_after_translating_waits_for_the_page_to_be_translated_again(client, updir):
+    sid, _ = upload(client)
+    client.post(f"/api/series/{sid}/translate", json={"upto": "p001"})
+    wait_job(client)
+    client.post(f"/api/series/{sid}/pages/p001/regions/r2/include")
+    page = client.get(f"/api/series/{sid}/pages/p001").json()
+    assert [l["bubble_id"] for l in page["lines"]] == ["r1"] and page["untranslated"] == 1
+    assert {b["id"]: b["n"] for b in page["bubbles"]} == {"r1": 1, "r2": 2}
+
+    client.post(f"/api/series/{sid}/translate", json={"upto": "p001", "refresh": "page"})
+    wait_job(client)
+    page = client.get(f"/api/series/{sid}/pages/p001").json()
+    assert sorted(l["bubble_id"] for l in page["lines"]) == ["r1", "r2"] and page["untranslated"] == 0
+
+
+def test_dataset_pages_are_not_edited(client, updir):
+    pid = client.get("/api/series/balloon_dream").json()["strip"][0]["page_id"]
+    page = client.get(f"/api/series/balloon_dream/pages/{pid}").json()
+    assert (page["editable"], page["skipped"]) == (False, [])
+    assert client.post(f"/api/series/balloon_dream/pages/{pid}/regions", json=FOUND).status_code == 403
+    assert client.post(f"/api/series/balloon_dream/pages/{pid}/read", json=FOUND["box"]).status_code == 403
+
+
+def test_editing_a_page_while_a_translation_runs_is_409(client, stub, updir, monkeypatch):
+    sid, _ = upload(client)
+    release = threading.Event()
+    monkeypatch.setattr(stub, "translate_page", lambda *a, **kw: release.wait(10) and [])
+    assert client.post(f"/api/series/{sid}/translate", json={}).status_code == 200
+    try:
+        assert client.post(f"/api/series/{sid}/pages/p001/regions/r2/include").status_code == 409
+        assert len(saved(updir, sid)["pages"][0]["bubbles"]) == 1
+    finally:
+        release.set()
+        wait_job(client)

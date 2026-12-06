@@ -1,6 +1,6 @@
 import type { Box, PatchData, TextRegion } from '@lt/core'
 import { LETTERING_FONT, renderTranslation, type Ctx2D, type PatchImage } from '@lt/render'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, once, sidecarDown, unwrap } from '../api'
 import { fallbackIds, hitRegion, regionTranslations, wrapLines } from '../logic'
 import type { components } from '../schema'
@@ -68,10 +68,12 @@ interface Props {
   ledgerOn: boolean
   onSelect(id: string): void
   onUnavailable(message: string): void
+  overlay?: ReactNode // over the page, in image pixels
+  dock?: ReactNode // floats on the stage
 }
 
 /** The page redrawn with its Vietnamese lettered in place. The original image shows until this page's drawing is ready. */
-export function RedrawCanvas({ sid, page, ledgerOn, view, onSelect, onUnavailable }: Props) {
+export function RedrawCanvas({ sid, page, ledgerOn, view, onSelect, onUnavailable, overlay, dock }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const at = `${sid}/${page.page_id}`
   const src = `/api/series/${sid}/pages/${page.page_id}/image`
@@ -167,9 +169,11 @@ export function RedrawCanvas({ sid, page, ledgerOn, view, onSelect, onUnavailabl
             if (id) onSelect(id)
           }}
         />
+        {overlay}
       </Zoomable>
       <div className="notice" role="alert">{problem?.at === at && <p>{problem.text}</p>}</div>
       <div className="erasing" role="status">{erasing === at && <p>Đang xoá chữ Nhật…</p>}</div>
+      {dock}
     </div>
   )
 }

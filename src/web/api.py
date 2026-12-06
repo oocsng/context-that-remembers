@@ -11,7 +11,7 @@ import requests
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from src.web import redraw_client, regions, uploads
 from src.web.serialize import (JobOut, MetricsOut, PageOut, SeriesOut, SeriesStateOut, SettingsIO, StatusOut,
@@ -48,6 +48,28 @@ class LockIn(BaseModel):
     target_term: str
     scope: Literal["present", "flashback"]
     from_page: str | None = None  # the relationship changes at this page; None = the whole series
+
+
+class BoxIn(BaseModel):
+    x: float
+    y: float
+    w: float = Field(gt=0)
+    h: float = Field(gt=0)
+
+
+class FoundIn(BaseModel):
+    """What /read found, with the Japanese as the reader confirmed it."""
+    ja: str = Field(min_length=1, max_length=500)
+    box: BoxIn
+    members: list[BoxIn] = Field(max_length=50)
+    bubble: BoxIn | None = None
+
+
+class FoundOut(BaseModel):
+    ja: str
+    box: dict
+    members: list[dict]
+    bubble: dict | None
 
 
 class UnlockIn(BaseModel):
@@ -187,6 +209,40 @@ def create_app(session: Session | None = None) -> FastAPI:
         found = page_or_404(sid, pid)
         with redrawing():
             return regions.page_patches(session.registry[sid], found, body.ids, redraw_client.call)
+
+    @contextmanager
+    def editing():
+        try:
+            yield
+        except PermissionError as e:
+            raise HTTPException(403, str(e)) from None
+        except KeyError:
+            raise HTTPException(404, "Không có vùng chữ này.") from None
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+
+    @app.post("/api/series/{sid}/pages/{pid}/read")
+    def read_box(sid: str, pid: str, body: BoxIn) -> FoundOut:
+        """The Japanese in a box the reader drew around text the page pass missed. Local OCR, nothing is stored."""
+        found = page_or_404(sid, pid)
+        if session.registry[sid].group != "Tải lên":
+            raise HTTPException(403, "Chỉ thêm chữ được ở bộ đã tải lên.")
+        with redrawing():
+            return FoundOut(**uploads.read_box(regions.page_jpeg(found), body.model_dump()))
+
+    @app.post("/api/series/{sid}/pages/{pid}/regions")
+    def add_region(sid: str, pid: str, body: FoundIn) -> PageOut:
+        page_or_404(sid, pid)
+        with editing():
+            session.edit_upload(sid, lambda path: uploads.add_region(path, pid, body.model_dump()))
+        return page_out(session, sid, pid)
+
+    @app.post("/api/series/{sid}/pages/{pid}/regions/{rid}/include")
+    def include_region(sid: str, pid: str, rid: str) -> PageOut:
+        page_or_404(sid, pid)
+        with editing():
+            session.edit_upload(sid, lambda path: uploads.include_region(path, pid, rid))
+        return page_out(session, sid, pid)
 
     @app.get("/api/series/{sid}/metrics")
     def metrics(sid: str) -> MetricsOut:

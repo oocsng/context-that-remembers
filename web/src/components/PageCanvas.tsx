@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { pairLabel, who } from '../logic'
 import type { components } from '../schema'
 import { Zoomable, type ZoomView } from './Zoomable'
@@ -7,7 +7,7 @@ type Page = components['schemas']['PageOut']
 
 /** The page image with an SVG overlay in the image's own coordinates. Image and overlay letterbox identically.
  * plain: the original page as published, no boxes (the reader's "show the Japanese"). */
-export function PageCanvas({ sid, page, hues, selected, view, onSelect, plain = false }: { sid: string; page: Page; hues: Map<string, number>; selected: string | null; view: ZoomView; onSelect(id: string): void; plain?: boolean }) {
+export function PageCanvas({ sid, page, hues, selected, view, onSelect, plain = false, overlay, dock }: { sid: string; page: Page; hues: Map<string, number>; selected: string | null; view: ZoomView; onSelect(id: string): void; plain?: boolean; overlay?: ReactNode; dock?: ReactNode }) {
   const sheet = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1) // screen px per image px, so badges and strokes keep their size
   const [failed, setFailed] = useState<string | null>(null)
@@ -71,7 +71,9 @@ export function PageCanvas({ sid, page, hues, selected, view, onSelect, plain = 
             )
           })}
         </svg>}
+        {overlay}
       </Zoomable>
+      {dock}
     </div>
   )
 }

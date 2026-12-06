@@ -168,7 +168,8 @@ export interface paths {
         /** Page Regions */
         get: operations["page_regions_api_series__sid__pages__pid__regions_get"];
         put?: never;
-        post?: never;
+        /** Add Region */
+        post: operations["add_region_api_series__sid__pages__pid__regions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -186,6 +187,43 @@ export interface paths {
         put?: never;
         /** Page Patches */
         post: operations["page_patches_api_series__sid__pages__pid__patches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{sid}/pages/{pid}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Box
+         * @description The Japanese in a box the reader drew around text the page pass missed. Local OCR, nothing is stored.
+         */
+        post: operations["read_box_api_series__sid__pages__pid__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{sid}/pages/{pid}/regions/{rid}/include": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Include Region */
+        post: operations["include_region_api_series__sid__pages__pid__regions__rid__include_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -396,6 +434,17 @@ export interface components {
              */
             title: string;
         };
+        /** BoxIn */
+        BoxIn: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+        };
         /** BubbleLengthComparison */
         BubbleLengthComparison: {
             c0: components["schemas"]["BubbleLengthScore"] | null;
@@ -461,6 +510,35 @@ export interface components {
             source: string;
             /** Flashback */
             flashback: boolean;
+        };
+        /**
+         * FoundIn
+         * @description What /read found, with the Japanese as the reader confirmed it.
+         */
+        FoundIn: {
+            /** Ja */
+            ja: string;
+            box: components["schemas"]["BoxIn"];
+            /** Members */
+            members: components["schemas"]["BoxIn"][];
+            bubble?: components["schemas"]["BoxIn"] | null;
+        };
+        /** FoundOut */
+        FoundOut: {
+            /** Ja */
+            ja: string;
+            /** Box */
+            box: {
+                [key: string]: unknown;
+            };
+            /** Members */
+            members: {
+                [key: string]: unknown;
+            }[];
+            /** Bubble */
+            bubble: {
+                [key: string]: unknown;
+            } | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -621,6 +699,21 @@ export interface components {
              * @default false
              */
             compared: boolean;
+            /**
+             * Editable
+             * @default false
+             */
+            editable: boolean;
+            /**
+             * Skipped
+             * @default []
+             */
+            skipped: components["schemas"]["SkippedOut"][];
+            /**
+             * Untranslated
+             * @default 0
+             */
+            untranslated: number;
         };
         /** PatchesIn */
         PatchesIn: {
@@ -724,6 +817,26 @@ export interface components {
              * @default false
              */
             compare: boolean;
+        };
+        /**
+         * SkippedOut
+         * @description Words on an uploaded page that are not translated; their art stays as drawn.
+         */
+        SkippedOut: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /** Ja */
+            ja: string;
+            /** Role */
+            role: string;
         };
         /** SpeakerIn */
         SpeakerIn: {
@@ -1186,6 +1299,42 @@ export interface operations {
             };
         };
     };
+    add_region_api_series__sid__pages__pid__regions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     page_patches_api_series__sid__pages__pid__patches_post: {
         parameters: {
             query?: never;
@@ -1211,6 +1360,75 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_box_api_series__sid__pages__pid__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoxIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    include_region_api_series__sid__pages__pid__regions__rid__include_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+                pid: string;
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOut"];
                 };
             };
             /** @description Validation Error */

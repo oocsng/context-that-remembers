@@ -64,3 +64,6 @@ export function once<T>(key: string, load: () => Promise<T>): Promise<T> {
 
 /** after the server dropped its caches: the next visit asks again */
 export const forgetRedraws = () => asked.clear()
+
+/** one page's answers changed on the server (a line was added): asked again on the next visit */
+export const forget = (prefix: string) => [...asked.keys()].filter((k) => k.startsWith(prefix)).forEach((k) => asked.delete(k))

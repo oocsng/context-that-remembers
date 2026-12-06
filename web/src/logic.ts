@@ -277,3 +277,32 @@ export function byPageNumber(a: string, b: string): number {
   }
   return x.length - y.length
 }
+
+/** Why a word on the page was left untranslated: what the reader model took it for. Plain words, no tags. */
+export const skippedReason = (role: string) =>
+  ({
+    sfx: 'Máy coi chữ này là hiệu ứng âm thanh vẽ trong tranh, nên để nguyên.',
+    decorative: 'Máy coi chữ này là tên truyện hoặc chữ trang trí, nên để nguyên.',
+    none: 'Máy không thấy chữ ở đây, nên để nguyên.',
+  })[role] ?? 'Chữ này đang để nguyên, chưa dịch.'
+
+/** "2 chữ để nguyên": the reader's count of words the page left untranslated */
+export const skippedCount = (n: number) => `${n} chữ để nguyên`
+
+/** The rectangle between two points of a drag, in image pixels, clipped to the page; null when too small to hold a glyph. */
+export function dragBox(a: { x: number; y: number }, b: { x: number; y: number }, w: number, h: number, min = 8) {
+  const x0 = Math.max(0, Math.min(a.x, b.x)), y0 = Math.max(0, Math.min(a.y, b.y))
+  const x1 = Math.min(w, Math.max(a.x, b.x)), y1 = Math.min(h, Math.max(a.y, b.y))
+  if (x1 - x0 < min || y1 - y0 < min) return null
+  return { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) }
+}
+
+/** the reader's offer once a page has lines added after it was translated: what it costs comes first */
+export const redoPageLabel = (price: Price = READING) => `Dịch lại trang này · ${callsLabel(1, price)}`
+
+/** a line whose address terms the reader can change: both people known, and not narration */
+export const canFixAddress = (l: Pick<Line, 'speaker' | 'addressee' | 'narration'>) => !!(l.speaker && l.addressee && !l.narration)
+
+/** what replaying the read pages after a lock may cost at most: pages it does not change come back from the cache */
+export const lockCostLabel = (translatedPages: number, price: Price = READING) =>
+  translatedPages ? `Dịch lại ${translatedPages} trang đã đọc, ${callsLabel(translatedPages, price).replace('≈', 'tối đa')}` : null
