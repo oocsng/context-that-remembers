@@ -65,6 +65,10 @@ _ITEM_FIELDS = {
     "chosen_pronouns": {"type": ["string", "null"]},
     "confidence_score": {"type": "number"},
     "notes": {"type": "string"},
+    "relation_change": {  # rule 9
+        "type": ["object", "null"],
+        "properties": {"relation": {"type": "string"}, "self": {"type": "string"}, "target": {"type": "string"}},
+        "required": ["relation", "self", "target"], "additionalProperties": False},
 }
 RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -150,7 +154,7 @@ def parse_relation_change(value) -> dict | None:
     """Rule 9's answer: {relation, self, target} with both terms filled, else None (a model may write anything)."""
     if not isinstance(value, dict):
         return None
-    pair = [str(value.get(k) or "").strip() for k in ("self", "target")]
+    pair = [str(value.get(k) or "").strip().lower() for k in ("self", "target")]  # the ledger's terms are lowercase
     if not all(pair):
         return None
     return {"relation": str(value.get("relation") or "").strip(), "self": pair[0], "target": pair[1]}
