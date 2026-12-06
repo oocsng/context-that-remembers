@@ -15,6 +15,7 @@ from src.mt import usage
 from src.openmantra import GOLD as OPENMANTRA_GOLD, NAMES as OPENMANTRA_NAMES
 from src.page_image import open_page_image
 from src.tiers.t1_layout import compute_reading_order
+from src.web import regions, uploads
 from src.web.series import IMG_DIR
 
 Scene = Literal["present", "flashback", "return"]
@@ -126,6 +127,17 @@ class BubbleOut(BaseModel):
     ja: str
 
 
+class SkippedOut(BaseModel):
+    """Words on an uploaded page that are not translated; their art stays as drawn."""
+    id: str
+    x: int
+    y: int
+    w: int
+    h: int
+    ja: str
+    role: str  # what the vision model took it for: sfx, decorative, none
+
+
 class LineOut(BaseModel):
     bubble_id: str
     n: int
@@ -186,6 +198,9 @@ class PageOut(BaseModel):
     tiers: TiersOut | None
     prefetched: str | None
     compared: bool = False  # the page was also translated without the ledger: lines[].vi_base is that version
+    editable: bool = False  # an uploaded page: the reader can add text the detector missed, or ask for a skipped one
+    skipped: list[SkippedOut] = []
+    untranslated: int = 0  # lines added after the page was translated: they wait for the page to be translated again
 
 
 class BubbleLengthComparison(BaseModel):
@@ -236,7 +251,8 @@ def page_out(session, sid, pid) -> PageOut:
     runner, base = pub if pub else (None, None)
     res = runner.results.get(pid) if runner else None
     order = res.order if res else compute_reading_order(page)
-    n = {bid: i + 1 for i, bid in enumerate(order)}
+    added = [b.bubble_id for b in page.bubbles if b.bubble_id not in order]  # by the reader, after translating
+    n = {bid: i + 1 for i, bid in enumerate([*order, *added])}
     width, height = _size(sid, page)
     index = list(by_id).index(pid)
     out = dict(page_id=pid, index=index, total=len(by_id), image_file=page.image_file, width=width, height=height,
@@ -244,7 +260,14 @@ def page_out(session, sid, pid) -> PageOut:
                truth=page.is_flashback_truth if series.flashback_labels else None,
                bubbles=[BubbleOut(id=b.bubble_id, n=n[b.bubble_id], x=b.x, y=b.y, w=b.w, h=b.h, ja=b.text_ja)
                         for b in page.bubbles],
-               lines=None, tiers=None, prefetched=None)
+               lines=None, tiers=None, prefetched=None, untranslated=len(added) if res else 0)
+    if series.group == "Tải lên":
+        out["editable"] = True
+        saved = regions.page_regions(series, page)
+        out["skipped"] = [SkippedOut(id=r["id"], **{k: round((r.get("bubble") or r["box"])[k]) for k in "xywh"},
+                                     ja=r["ja"], role=r.get("vision_role", r["role"]))
+                          for r in uploads.skipped_regions({"regions": saved, "bubbles": [
+                              {"bubble_id": b.bubble_id} for b in page.bubbles]})]
     if not res:
         return PageOut(**out)
 

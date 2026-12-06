@@ -73,6 +73,30 @@ def image_file(path: Path) -> str:
         return Path(path).as_posix()
 
 
+def translated_role(region: dict, proposed: str) -> str:
+    """The role a region is translated as. Text inside a detected speech balloon is never sfx or a logo: the vision
+    prompt says so, and the model still answers sfx at times (「あっ またっ」 on a 15-page upload), which dropped the
+    line from the translation without a word. A balloon's title stays narration."""
+    if region.get("kind") == "bubble" and proposed not in KEEP_ROLES:
+        return "narration" if proposed == "decorative" else "dialogue"
+    return proposed
+
+
+def has_words(ja: str) -> bool:
+    """A crest or an ornament read as "ーーー" has nothing to translate: leave the art alone."""
+    return any(c.isalnum() and c not in "ーｰ" for c in ja)
+
+
+def bubble_entry(region: dict, role: str, speaker: str | None = None, to: str | None = None,
+                 source: str = "upload") -> dict:
+    """The line the pipeline translates for a region. Without a speaker the source says who added it."""
+    return {"bubble_id": region["id"], "bbox": {k: round(region["box"][k]) for k in ("x", "y", "w", "h")},
+            "ja": region["ja"], "vi_gold": None, "reading_order_truth": None,
+            "speaker": speaker, "addressee": to,
+            "speaker_confidence": 0.75 if speaker else 0.0, "speaker_source": "vision" if speaker else source,
+            "bubble_type": "narration" if role == "narration" else "speech"}
+
+
 def build_series_json(sid: str, title: str, pages: list[dict]) -> dict:
     """The export_series format. pages: {file, width, height, regions, proposals} in reading order."""
     out = []
@@ -80,18 +104,12 @@ def build_series_json(sid: str, title: str, pages: list[dict]) -> dict:
         regions, bubbles = [], []
         for region in page["regions"]:
             prop = page["proposals"].get(region["id"])
-            role = prop.role if prop else "dialogue"
-            regions.append({**region, "role": role})
-            # a crest or an ornament read as "ーーー" has nothing to translate: leave the art alone
-            if role not in KEEP_ROLES or not any(c.isalnum() and c not in "ーｰ" for c in region["ja"]):
+            asked = prop.role if prop else "dialogue"
+            role = translated_role(region, asked)
+            regions.append({**region, "role": role, **({"vision_role": asked} if role != asked else {})})
+            if role not in KEEP_ROLES or not has_words(region["ja"]):
                 continue
-            speaker = prop.speaker if prop else None
-            bubbles.append({
-                "bubble_id": region["id"], "bbox": {k: round(region["box"][k]) for k in ("x", "y", "w", "h")},
-                "ja": region["ja"], "vi_gold": None, "reading_order_truth": None,
-                "speaker": speaker, "addressee": prop.to if prop else None,
-                "speaker_confidence": 0.75 if speaker else 0.0, "speaker_source": "vision" if speaker else "upload",
-                "bubble_type": "narration" if role == "narration" else "speech"})
+            bubbles.append(bubble_entry(region, role, prop.speaker if prop else None, prop.to if prop else None))
         w, h = page["width"], page["height"]
         out.append({"page_id": f"p{number:03d}", "source_title": title, "image_file": page["file"],
                     "image_size": {"w": w, "h": h, "width": w, "height": h},  # Tier 1 reads w and h
@@ -99,6 +117,70 @@ def build_series_json(sid: str, title: str, pages: list[dict]) -> dict:
                     "regions": regions, "bubbles": bubbles})
     return {"chapter_id": sid, "sequence": [p["page_id"] for p in out],
             "entities": [], "relations": [], "glossary": {}, "pages": out}
+
+
+def skipped_regions(page: dict) -> list[dict]:
+    """Regions of a saved page that carry words but are not translated (taken for sfx, a logo or nothing). Their
+    art stays as drawn; the reader is told they were left, and can ask for them (include_region)."""
+    kept = {b["bubble_id"] for b in page["bubbles"]}
+    return [r for r in page.get("regions", []) if r["id"] not in kept and has_words(r["ja"])]
+
+
+def _edit_page(path: Path, pid: str, edit):
+    """edit(page) on one page of series.json, saved atomically; bubbles stay in region order."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    page = next((p for p in data["pages"] if p["page_id"] == pid), None)
+    if page is None:
+        raise KeyError(pid)
+    result = edit(page)
+    at = {r["id"]: i for i, r in enumerate(page["regions"])}
+    page["bubbles"].sort(key=lambda b: at.get(b["bubble_id"], len(at)))
+    _replace(path, json.dumps(data, ensure_ascii=False))
+    return result
+
+
+def include_region(path: Path, pid: str, rid: str) -> dict:
+    """The reader asks for a region the page left untranslated: it becomes a line, as narration when it was taken
+    for a title, else as dialogue. The vision model's role is kept beside it."""
+    def edit(page):
+        region = next((r for r in page["regions"] if r["id"] == rid), None)
+        if region is None:
+            raise KeyError(rid)
+        if any(b["bubble_id"] == rid for b in page["bubbles"]):
+            return region  # already a line: asking twice changes nothing
+        if not has_words(region["ja"]):
+            raise ValueError("Vùng này không có chữ để dịch.")
+        role = "narration" if region["role"] == "decorative" else "dialogue"
+        region.update(vision_role=region.get("vision_role", region["role"]), role=role, reader=True)
+        page["bubbles"].append(bubble_entry(region, role, source="reader"))
+        return region
+    return _edit_page(path, pid, edit)
+
+
+def add_region(path: Path, pid: str, found: dict) -> dict:
+    """A region the detector missed, from a box the reader drew: found = {ja, box, members, bubble} (the sidecar's
+    /read, the Japanese as the reader confirmed it). It becomes a line of dialogue with no speaker yet."""
+    ja = found["ja"].strip()
+    if not has_words(ja):
+        raise ValueError("Chưa có chữ nào để dịch trong khung này.")
+
+    def edit(page):
+        numbers = [int(m.group(1)) for r in page["regions"] if (m := re.fullmatch(r"r(\d+)", r["id"]))]
+        region = {"id": f"r{max(numbers, default=0) + 1}", "kind": "bubble" if found.get("bubble") else "free",
+                  "box": found["box"], "members": found["members"] or [found["box"]], "score": 1.0,
+                  "order": max((r["order"] for r in page["regions"]), default=-1) + 1, "ja": ja,
+                  "role": "dialogue", "reader": True}
+        if found.get("bubble"):
+            region["bubble"] = found["bubble"]
+        page["regions"].append(region)
+        page["bubbles"].append(bubble_entry(region, "dialogue", source="reader"))
+        return region
+    return _edit_page(path, pid, edit)
+
+
+def read_box(image: bytes, box: dict) -> dict:
+    """The sidecar reads a box the reader drew: {ja, box, members, bubble}. Local, no model call."""
+    return redraw_client.call("/read", {"image": redraw_client.b64(image), "box": box})
 
 
 def load_series(path: Path) -> Series:

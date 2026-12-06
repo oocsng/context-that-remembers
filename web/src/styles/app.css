@@ -102,7 +102,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* settings sheet and lock popover */
 .sheet { width: 440px; }
 .sheet h2 { margin: 0 0 4px; font-size: var(--fs); font-weight: 600; }
-.sheet fieldset, .lock fieldset { display: grid; justify-items: start; gap: 8px; margin: 0; padding: 12px 0 0; border: 0; }.sheet legend, .lock legend { float: left; width: 100%; padding: 0; font-size: 11px; font-weight: 600; color: var(--ink2); } /* floated: a plain legend straddles the fieldset's top border */
+.sheet fieldset, .lock-form fieldset { display: grid; justify-items: start; gap: 8px; margin: 0; padding: 12px 0 0; border: 0; }.sheet legend, .lock-form legend { float: left; width: 100%; padding: 0; font-size: 11px; font-weight: 600; color: var(--ink2); } /* floated: a plain legend straddles the fieldset's top border */
 .sheet fieldset + fieldset { margin-top: 4px; border-top: 1px solid var(--sep); }
 .field { display: grid; gap: 4px; width: 100%; }
 .sheet .field { grid-template-columns: 1fr minmax(0, 150px) 40px; align-items: center; gap: 12px; }
@@ -126,9 +126,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   border: 1px solid var(--sep); border-radius: 8px; background: var(--win); color: var(--ink);
   box-shadow: 0 8px 24px -6px rgba(0, 0, 0, .28);
 }
-.lock form { display: grid; gap: 10px; }
-.lock .pair { margin: 0; font-weight: 600; }
-.lock .actions { margin-top: 2px; }
+.lock-form { display: grid; gap: 10px; }
+.lock-form .pair { margin: 0; font-weight: 600; }
+.lock-form .actions { margin-top: 2px; }
+.lock-form .cost { margin: 0; color: var(--ink2); font-size: var(--fs-sm); }
 
 /* page */
 .stage { position: relative; margin: 16px 16px 8px; min-height: 0; }
@@ -411,3 +412,39 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .sidebar { transform: none; opacity: 0; transition: opacity 100ms linear, visibility 0s 100ms; }
   .sidebar.open { opacity: 1; transition: opacity 100ms linear; }
 }
+
+/* reader tools: an overlay over the page in image pixels, and a dock of cards floating on the stage (ReaderTools) */
+.stage svg.reader-layer { pointer-events: none; }
+.reader-layer rect { fill: none; vector-effect: non-scaling-stroke; }
+.reader-layer .sel { stroke: var(--ac); stroke-width: 2.5; fill: color-mix(in srgb, var(--ac) 10%, transparent); }
+.reader-layer .skip { stroke: var(--d-infer); stroke-width: 2; stroke-dasharray: 6 4; fill: color-mix(in srgb, var(--d-infer) 12%, transparent); pointer-events: all; cursor: pointer; }
+.reader-layer .skip.on { stroke-width: 3; stroke-dasharray: none; }
+.reader-layer .pick { fill: transparent; pointer-events: all; cursor: crosshair; touch-action: none; }
+.reader-layer .drawn { stroke: var(--ac); stroke-width: 2; stroke-dasharray: 5 3; fill: color-mix(in srgb, var(--ac) 12%, transparent); }
+.stage .dock { position: absolute; left: 12px; bottom: 12px; display: grid; justify-items: start; gap: 8px; max-width: min(400px, calc(100% - 150px)); pointer-events: none; }
+.dock > * { pointer-events: auto; }
+.stage .dock svg { position: static; inset: auto; width: 14px; height: 14px; flex: none; } /* icons, not the page overlay of .stage svg */
+.dock .card { margin: 0; padding: 10px 12px; border: 1px solid var(--sep); border-radius: 10px; background: var(--win); color: var(--ink); box-shadow: 0 8px 24px -6px rgba(0, 0, 0, .28); max-width: 100%; box-sizing: border-box; }
+.dock .card p { margin: 0; }
+.dock .card > * + * { margin-top: 8px; }
+.dock .card.row-h { gap: 12px; }
+.dock .card.row-h > * + * { margin-top: 0; }
+.dock .row-h .icon-btn { width: 24px; height: 24px; margin-left: auto; flex: none; }
+.dock .who { font-weight: 600; }
+.dock .pair { font-weight: 500; }
+.dock .ja { font-family: var(--font-ja); color: var(--ink2); }
+.dock .row-h .ja { color: var(--ink); font-size: 15px; }
+.dock .note { color: var(--ink2); font-size: var(--fs-sm); }
+.dock .actions { margin-top: 10px; }
+.dock .card.err { color: var(--c-rev); }
+.dock .found { display: grid; width: 340px; }
+.dock .found textarea { margin-top: 4px; padding: 6px 8px; border: 1px solid var(--sep); border-radius: 6px; background: var(--win); color: var(--ink); font: 15px var(--font-ja); resize: vertical; }
+.dock .line-card { width: 320px; }
+.dock .tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 1px solid var(--sep); border-radius: 13px; background: var(--win); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); font-size: var(--fs-sm); transition: transform 100ms ease-out; }
+.chip-btn:hover:not(:disabled) { background: var(--side); }
+.chip-btn:active:not(:disabled) { transform: scale(.97); }
+.chip-btn.on { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, var(--win)); color: var(--ac-text); }
+.chip-btn.ja { font-family: var(--font-ja); }
+.chip-btn:disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .chip-btn:active:not(:disabled) { transform: none; } }

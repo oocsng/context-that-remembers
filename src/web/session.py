@@ -223,12 +223,28 @@ class Session:
         """Add an uploading series, or give it the pages that arrived. Its translations and locks stay."""
         pages = load_annotations(series.path)[1]
         with self._mut:
-            # pages first: a request never finds the series without them, and never loads a half-written list
-            self._pages[series.id] = pages
-            # new dicts, not inserts: request threads iterate them while this runs
-            if series.id not in self._state:
-                self._state = {**self._state, series.id: _Series()}
-            self.registry = {**self.registry, series.id: series}
+            self._publish(series, pages)
+
+    def _publish(self, series: Series, pages) -> None:
+        # pages first: a request never finds the series without them, and never loads a half-written list
+        self._pages[series.id] = pages
+        # new dicts, not inserts: request threads iterate them while this runs
+        if series.id not in self._state:
+            self._state = {**self._state, series.id: _Series()}
+        self.registry = {**self.registry, series.id: series}
+
+    @_mutating
+    def edit_upload(self, sid, edit):
+        """edit(series.json path) changes an uploaded page's lines (uploads.include_region, add_region); the pages
+        reload. A translated page keeps its lines: the new one waits for the reader to translate the page again."""
+        series = self.registry[sid]
+        if series.group != "Tải lên":
+            raise PermissionError("Chỉ thêm chữ được ở bộ đã tải lên.")
+        if self._uploading(sid):
+            raise JobBusy("đang tải lên bộ này")
+        result = edit(series.path)
+        self._publish(uploads.load_series(series.path), load_annotations(series.path)[1])
+        return result
 
     def _uploading(self, sid) -> bool:
         return bool(self.upload and self.upload.state == "running" and self.upload.series_id == sid)
