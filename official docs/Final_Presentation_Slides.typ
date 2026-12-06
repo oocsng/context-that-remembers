@@ -288,7 +288,7 @@
         [Right address pair > 90%], [*44.3%*], miss,
         [Past scenes found > 95%], [*recall 0.55*], miss,
         [Lines fit their balloon > 98%], [*83.7%*], miss,
-        [Reads naturally], [#text(fill: muted)[not measured]], [],
+        [Reads naturally], [*28 / 30*], text(fill: muted, size: 17pt)[sample],
       )
     ],
     [
@@ -301,7 +301,7 @@
       ]
     ],
   )
-  #source[Bubble fit: 1,586 translated lines, estimated from the box area, 83.6% without the ledger. Source: Final_Report §7.]
+  #source[Bubble fit: 1,586 translated lines, estimated from the box area, 83.6% without the ledger. Reads naturally: 30 random lines with no pronoun, checked by hand. Source: Final_Report §7.]
 ]
 
 // ---------- 9. Reflection and next ----------
