@@ -51,7 +51,9 @@ QUY TẮC BẮT BUỘC:
 9. Nếu câu thoại cho thấy quan hệ giữa người nói và người nghe VỪA ĐỔI (tỏ tình / thành người yêu, làm lành,
    phản bội, kết hôn, từ bạn thành thù...): điền "relation_change" = {"relation": quan hệ mới, "self": từ người nói
    sẽ tự xưng, "target": từ người nói sẽ gọi người nghe} theo quan hệ MỚI (vd người yêu: anh - em hoặc em - anh;
-   thành thù: tao - mày), KHÁC cặp "address" hiện tại. Câu này vẫn dịch bằng cặp "address" đã cho.
+   thành thù: tao - mày), KHÁC cặp "address" hiện tại, "listener": null}. Câu này vẫn dịch bằng cặp "address" đã cho.
+   Nếu "listener" của bóng là null: ghi vào "listener" tên người nghe, viết đúng như một "speaker" khác trong trang
+   hoặc trong ngữ cảnh; không đoán được thì null.
    Nếu cặp hợp với quan hệ mới vẫn là cặp hiện tại, hoặc không đổi gì: "relation_change" là null.
 
 ĐẦU RA BẮT BUỘC: JSON hợp lệ, dạng danh sách, viết trên MỘT dòng, không thụt lề:
@@ -65,6 +67,11 @@ _ITEM_FIELDS = {
     "chosen_pronouns": {"type": ["string", "null"]},
     "confidence_score": {"type": "number"},
     "notes": {"type": "string"},
+    "relation_change": {  # rule 9
+        "type": ["object", "null"],
+        "properties": {"relation": {"type": "string"}, "self": {"type": "string"}, "target": {"type": "string"},
+                       "listener": {"type": ["string", "null"]}},
+        "required": ["relation", "self", "target", "listener"], "additionalProperties": False},
 }
 RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -153,7 +160,8 @@ def parse_relation_change(value) -> dict | None:
     pair = [str(value.get(k) or "").strip() for k in ("self", "target")]
     if not all(pair):
         return None
-    return {"relation": str(value.get("relation") or "").strip(), "self": pair[0], "target": pair[1]}
+    listener = str(value.get("listener") or "").strip() or None  # rule 9: who is addressed, when the labels say nobody
+    return {"relation": str(value.get("relation") or "").strip(), "self": pair[0], "target": pair[1], "listener": listener}
 
 
 def normalize_api_base(url: str) -> str:
