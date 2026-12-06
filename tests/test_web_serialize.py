@@ -57,6 +57,8 @@ def test_missing_answer_is_flagged(make_session):
     translate(session, TOJ, pid)
     last = page_out(session, TOJ, pid).lines[-1]
     assert last.missing is True and last.vi == ""
+    scores = metrics_out(session, TOJ).bubble_length
+    assert scores.c0.blank == scores.c1.blank == 1
 
 
 def test_manga109_names_fall_back_to_ids(session):
@@ -126,6 +128,8 @@ def test_metrics_for_address_and_flashback_series(session):
     m = metrics_out(session, TOJ)
     assert (m.pages_done, m.pages_total) == (2, 46)
     assert len(m.address["metrics"]) == 6 and m.flashback is None
+    assert m.bubble_length.c1.provided == m.bubble_length.c0.provided == sum(
+        len(p.bubbles) for p in session.pages(TOJ)[:2])
     # same numbers as scoring a direct ledger run and a direct no-ledger run (what the former Streamlit app computed)
     gold, names = json.loads(GOLD.read_text(encoding="utf-8")), json.loads(NAMES.read_text(encoding="utf-8"))
     s = session.settings
@@ -151,6 +155,7 @@ def test_metrics_for_address_and_flashback_series(session):
     translate(session, UCHI)
     m = metrics_out(session, UCHI)
     assert m.flashback["tp"] >= 0 and m.address is None
+    assert m.bubble_length is not None
     assert {"f1", "tau_mean", "tau_naive", "p50_ms", "p95_ms"} <= m.flashback.keys()
 
 

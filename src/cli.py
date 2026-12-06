@@ -136,6 +136,11 @@ def main() -> None:
           f"(trên {s['pronoun']['bubbles_with_drpg_edge']} bóng có cạnh DRPG)")
     print(f"Guardrail pass {s['guardrails']['pass_all']} | "
           f"flashback F1 {s['flashback_detection']['f1']}")
+    length = s["bubble_length"]
+    fit_rate = length["fit_rate"]
+    fit_pct = f"{fit_rate:.2%}" if fit_rate is not None else "chưa có dữ liệu"
+    print(f"Vừa bóng: {length['fit']}/{length['checked']} ({fit_pct}) | "
+          f"tràn {length['overflow']} | trống {length['blank']}")
     print(f"Xưng hô: {s['address']}")
     if args.address_mode == "none":
         print(report["address_mode_note"])
