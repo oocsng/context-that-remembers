@@ -477,7 +477,7 @@ An optional gateway in #raw("src/localai/") sends requests to a local model firs
 
 On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interface tests and 73 image service tests. After the changes of 2 December and the fixes of 3 December, 366 Python tests, 48 web interface tests and 74 image service tests passed; after the changes of 5 December, 369 Python tests passed (the web interface and image service tests were not run again). A GitHub Actions workflow runs on every pull request and on the main branch. It runs the Python tests; lints, tests and builds the web interface and checks that the committed build matches; and type-checks and tests the image service. The workflow reports failures but cannot block a merge on the repository's plan.
 
-@tab-tests lists nine of these tests, chosen to cover Algorithms 1 to 3, the dark-gutter measurement and the length check. Each runs on a small hand-made input with a known answer; all nine pass on the code of 6 December 2026.
+@tab-tests lists twelve of these tests, chosen to cover Algorithms 1 to 3, the dark-gutter measurement and the three checks on the output (length, glossary and pronouns). Each runs on a small hand-made input with a known answer; all twelve pass on the code of 6 December 2026.
 
 #figure(
   table(columns: (auto, 1.4fr, 1.5fr, 1.25fr), align: (left, left, left, left),
@@ -491,6 +491,9 @@ On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interfac
     [Algorithm 3], [Ledger tớ/cậu; reader locks tôi/anh (present) and em/anh (flashback); speaker confidence 0.1], [The lock wins with confidence 1.0; em/anh inside the flashback; the ledger again after unlocking], [#tname("test_locks_override_ledger_persist_and_respect_scope")],
     [Algorithm 3], [#ja[姉ちゃん] with speaker confidence 0.5, or an empty line with 0.95], [tôi/bạn flagged Needs Review; nothing written to the ledger], [#tname("test_uncertain_inference_never_writes")],
     [Length check], [Box of 100 × 100 pixels (limit 33 characters); a short line and a line of 60 characters], [The first fits, the second overflows], [#tname("test_length_guardrail")],
+    [Glossary check], [#ja[ノラボス] with the glossary entry Nora Boss; translations "Nora Boss đến rồi" and "Norabosu đến rồi"], [The first passes; the second is flagged as missing the term], [#tname("test_glossary_guardrail_case_insensitive")],
+    [Pronoun check], [Pair tao/mày; "Ra đây mau, Nana!", "Tôi bảo bạn ra đây!" and "Mày ra đây mau!"], [Pass (no pronoun); flagged (pronouns off the pair); pass], [#tname("test_pronoun_guardrail_ignores_prodrop")],
+    [Word match], [Look for "ta" in "của ta thôi", "tan biến" and "bắt được"], [Found only in "của ta thôi"], [#tname("test_contains_token_word_boundary")],
   ),
   caption: [Selected test cases from the Python test suite.],
 ) <tab-tests>
@@ -676,6 +679,18 @@ The code of 3 December makes four changes: the table fallback applies only to pa
 == Bubble fit <sec-fit>
 
 The length check of Section 4 (300 square pixels of the labelled text box per character, at least 8 characters) was applied to the saved outputs of the two final DeepSeek runs with #raw("scripts/score_bubble_length.py"), without calling the model again. Of the 1,592 lines, 6 came back empty in both runs and are left out. With the ledger, 1,327 of the remaining 1,586 lines fit (83.7%) and 259 are too long; in the comparison run, 1,326 fit (83.6%) and 260 are too long. The target of more than 98% is not met, and the ledger makes no difference to length. The check is an estimate from the area of the box; it does not measure the text as drawn on the page.
+
+An earlier measurement with the same script used translations saved on 20 November 2026 for the first 20 pages of tojime_no_siora (187 bubbles), under three of the configurations compared at that time (@tab-fit-early). About 77% of lines fit in all three. On the 175 bubbles translated in all three configurations they differ by one to three lines, so the context given to the translator has little effect on length. These translations come from older code and an older model and cover only part of one series, so they are not comparable with the figures above.
+
+#figure(
+  table(columns: (1.6fr, auto, auto, auto, auto), align: (left, center, center, center, center),
+    [Configuration (20 November 2026)], [Fit / translated], [Fit rate], [Too long], [Empty],
+    [No context (C0)], [134 / 175], [76.6%], [41], [12],
+    [Recent lines only, buffer of 12], [144 / 187], [77.0%], [43], [0],
+    [Full context (C1)], [145 / 187], [77.5%], [42], [0],
+  ),
+  caption: [Bubble fit on the first 20 pages of tojime_no_siora, from an earlier run.],
+) <tab-fit-early>
 
 == Evaluation criteria of the course
 
