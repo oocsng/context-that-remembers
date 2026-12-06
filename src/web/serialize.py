@@ -124,6 +124,7 @@ class ProposalOut(BaseModel):
     from_page: str
     from_number: int
     evidence: list[str]             # page/bubble of each cue
+    relation: str | None = None     # the translator's word for the new relationship; None: from the cues
 
 
 class SeriesStateOut(BaseModel):
@@ -404,7 +405,8 @@ def _proposals(session, sid, runner, number) -> list[ProposalOut]:
         out.append(ProposalOut(speaker=q["speaker"], addressee=q["addressee"],
                                speaker_name=_name(runner, q["speaker"]), addressee_name=_name(runner, q["addressee"]),
                                scope=q["scope"], pair=q["pair"], current=current, from_page=q["from_page"],
-                               from_number=number.get(q["from_page"], 0), evidence=q["evidence"]))
+                               from_number=number.get(q["from_page"], 0), evidence=q["evidence"],
+                               relation=q.get("relation")))
     return out
 
 
