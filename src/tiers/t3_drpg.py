@@ -123,6 +123,9 @@ class DRPG:
         self.table_stages: dict[tuple[str, str, str], list[Stage]] = {}
         # Cues that disagree with the ledger, per (speaker, addressee, scope, pair): page -> first bubble seen.
         self.contradictions: dict[tuple[str, str, str, tuple[str, str]], dict[str, str]] = {}
+        # The translator saw the relationship change on a line (rule 9): same key, page -> bubble; one page is enough.
+        self.changes: dict[tuple[str, str, str, tuple[str, str]], dict[str, str]] = {}
+        self.change_relation: dict[tuple[str, str, str, tuple[str, str]], str] = {}
         self.page_index = 0  # set by ChapterRunner for every page: which stages have started
 
     # ----- nút -------------------------------------------------------------
@@ -278,16 +281,27 @@ class DRPG:
         scope = "flashback" if time_label == "flashback" else "present"
         self.contradictions.setdefault((speaker, addressee, scope, pair), {}).setdefault(page_id, bubble_id)
 
+    def note_change(self, speaker: str, addressee: str, time_label: str, pair: tuple[str, str], relation: str,
+                    page_id: str, bubble_id: str) -> None:
+        """The translator says this line changes the relationship. Never applied: it becomes a question."""
+        scope = "flashback" if time_label == "flashback" else "present"
+        key = (speaker, addressee, scope, pair)
+        self.changes.setdefault(key, {}).setdefault(page_id, bubble_id)
+        self.change_relation.setdefault(key, relation)
+
     def proposals(self, sequence: list[str] | None = None) -> list[dict]:
         """Pairs whose cues disagreed with the ledger on PROPOSAL_PAGES pages or more, each with its evidence.
         A proposal starts at its first page; the reader confirms it with a lock from that page, or ignores it."""
         out = []
-        for (spk, adr, scope, pair), pages in self.contradictions.items():
-            if len(pages) < PROPOSAL_PAGES:
+        for key in {**self.contradictions, **self.changes}:
+            spk, adr, scope, pair = key
+            pages = {**self.contradictions.get(key, {}), **self.changes.get(key, {})}
+            if key not in self.changes and len(pages) < PROPOSAL_PAGES:
                 continue
             ordered = sorted(pages, key=lambda p: sequence.index(p) if sequence and p in sequence else 0)
             out.append({"speaker": spk, "addressee": adr, "scope": scope, "pair": list(pair),
-                        "from_page": ordered[0], "evidence": [f"{p}/{pages[p]}" for p in ordered]})
+                        "from_page": ordered[0], "evidence": [f"{p}/{pages[p]}" for p in ordered],
+                        "relation": self.change_relation.get(key)})
         return out
 
     # ----- ngăn xếp ngữ cảnh ----------------------------------------------

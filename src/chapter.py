@@ -311,6 +311,11 @@ class ChapterRunner:
             translation.address_pair = decision.pair
             translation.address_source = decision.source
             translation.needs_review = decision.needs_review
+            change = translation.relation_change
+            new = (change["self"], change["target"]) if change else None
+            if new and decision.speaker not in (None, "narrator") and decision.addressee and new != decision.pair:
+                self.drpg.note_change(decision.speaker, decision.addressee, decision.time_label, new,
+                                      change["relation"], page_id, translation.bubble_id)
         timings["mt_ms"] = (time.perf_counter() - t0) * 1000
 
         # Điền bản dịch vào các đơn vị FIFO vừa đẩy (để tóm tắt sau có nội dung).
