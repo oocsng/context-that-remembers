@@ -104,6 +104,7 @@ class TranslationResult:
     address_pair: Optional[tuple[str, str]] = None
     address_source: str = ""
     needs_review: bool = False
+    relation_change: Optional[dict] = None  # rule 9: {relation, self, target} when the line shows the pair changed
 
     @property
     def display_line(self) -> str:
