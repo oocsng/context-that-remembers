@@ -73,7 +73,7 @@
 
 Japanese manga dialogue often leaves out who is speaking to whom. Vietnamese needs a pair of address terms that depends on that relationship. Flashbacks add a second difficulty, because two characters may have addressed each other differently in the past. This report applies the seven problem-solving steps of CSC10014 to both problems. The design keeps a directed ledger of address pairs, one for each speaker and listener, and scores every page to decide when a flashback starts and ends. During a flashback the present ledger is set aside and a temporary one is used. The system is implemented in Python with a web reader.
 
-On 200 hand-labelled Manga109 pages, with narration boxes and Japanese text taken from the labels, the flashback score reaches precision 0.47, recall 0.55 and F1 0.50 under leave-one-series-out tuning (0.65, 0.55 and 0.59 on the pages it was tuned on); the held-out figure is likely still optimistic. On 673 OpenMantra lines with speaker and listener taken from the labels, an accepted address term appears in 41.8% of translations when the model receives the ledger, which is filled mainly from character tables drafted by an AI assistant and approved by team members. It appears in 18.7% when the context built from earlier analysis is removed and the model is told to use the neutral pair. With a 4-billion-parameter model run locally and a prompt rule, added after the error analysis, that turns Japanese honorifics into Vietnamese address terms, the figures are 39.7% and 13.2%. Later speed and repair changes raised the local figure to 40.5 to 41.1% (93.5 to 94.4% on the lines that address the listener) and cut the run on three series from 885 s to 472 s. Neither of the two numeric targets that we measured is met. We report where the method fails and what these measurements do not cover.
+On 200 hand-labelled Manga109 pages, with narration boxes and Japanese text taken from the labels, the flashback score reaches precision 0.47, recall 0.55 and F1 0.50 under leave-one-series-out tuning (0.65, 0.55 and 0.59 on the pages it was tuned on); the held-out figure is likely still optimistic. On 673 OpenMantra lines with speaker and listener taken from the labels, an accepted address term appears in 44.3% of translations when the model receives the ledger, which is filled mainly from character tables drafted by an AI assistant and approved by team members. It appears in 9.1% when the context built from earlier analysis is removed and the model is told to use the neutral pair. With a 4-billion-parameter model run locally and a prompt rule, added after the error analysis, that turns Japanese honorifics into Vietnamese address terms, the figures are 39.7% and 13.2%. Later speed and repair changes raised the local figure to 40.5 to 41.1% (93.5 to 94.4% on the lines that address the listener) and cut the run on three series from 885 s to 472 s. Neither of the two numeric targets that we measured is met. We report where the method fails and what these measurements do not cover.
 
 #pagebreak()
 
@@ -161,7 +161,7 @@ Computational thinking, in Wing's description @wing and in the course textbook @
     [Which pair should be used?], [Address resolver], [#raw("tiers/address_mapper.py")],
     [What context does the translator need?], [Recent lines and summary], [#raw("tiers/t4_buffer.py")],
     [What is the Vietnamese line?], [Constrained translation], [#raw("mt/translate_api.py")],
-    [Is the output usable?], [Length, glossary and pronoun checks], [#raw("guardrails.py")],
+    [Is the output usable?], [Length, glossary, pronoun and leftover-Japanese checks], [#raw("guardrails.py")],
   ),
   caption: [Decomposition of the problem into modules under #raw("src/"). One class, #raw("ChapterRunner"), calls them page by page.],
 ) <tab-modules>
@@ -462,17 +462,19 @@ The analysis steps are cheap. Image measurement is linear in the number of pixel
 
 == Components
 
-The pipeline is written in Python. Translation uses a model served through an OpenAI-compatible interface; the evaluation used #raw("anthropic/claude-haiku-5.5") through OpenRouter and, after that account ran out of credit, #raw("qwen/qwen3-vl-4b") and #raw("qwen/qwen3-vl-8b") run locally in LM Studio. A mock translator lets the pipeline and its tests run with no network access.
+The pipeline is written in Python. Translation uses a model served through an OpenAI-compatible interface; the final evaluation and the demo used #raw("deepseek/deepseek-v4.1-flash-1017") through OpenRouter; earlier runs used #raw("anthropic/claude-haiku-5.5") through OpenRouter and, after that account ran out of credit, #raw("qwen/qwen3-vl-4b") and #raw("qwen/qwen3-vl-8b") run locally in LM Studio. A mock translator lets the pipeline and its tests run with no network access.
 
 A FastAPI server (#raw("python -m src.web")) serves a React and TypeScript interface. A reader can open a series, translate it page by page, compare output with and without the ledger, inspect the context and ledger, lock an address pair, and view metrics. Locks take priority over every other source in the resolver. Readers can also upload their own pages.
 
 A separate Node service in #raw("redraw/") handles images: it detects speech bubbles, runs OCR on uploaded pages, erases the Japanese text with an inpainting model (MI-GAN or LaMa) and draws the Vietnamese lines. All models are pretrained. For uploaded pages, speakers are guessed by a vision-capable model when one is configured; these guesses can be wrong and uploads are never used for the reported figures.
 
+After translation, a line that still contains Japanese or Chinese characters is asked again, up to twice. The long-vowel mark #ja[ー] is not counted as Japanese (until 5 December it was, which cost two useless asks for every drawn-out sound). Kana that survive both asks are cut from the line; kanji are kept, because cutting them would break the sentence, and the guardrail flags the line with "CÒN CHỮ NHẬT". In the web reader, an OpenMantra label that merges a sentence running through two balloons into one box is split into one bubble per balloon, so that both balloons are translated and erased; this is done for one verified page (page 8 of tojime_no_siora) and only in the reader, so the scored labels and the evaluation chapters keep the single row. The detector missed 12 of the 1,548 labelled OpenMantra bubbles and, in a scan of all 414 labelled pages, found about four places with dialogue that no label covers (a fifth of a percent of the pages); uploaded pages do not depend on labels, because every region the detector finds becomes a bubble.
+
 An optional gateway in #raw("src/localai/") sends requests to a local model first and falls back to the remote service when quality checks fail. If a local answer fails a quality check and the remote service also fails, the local answer is kept. The check that a name in the Japanese appears in the translation read a field that the translator never sends, so it never fired until 3 December; it now works and marks about 11% of calls as failing, so with the remote fallback switched on it sends more lines to the paid service. It includes scripts for LoRA fine-tuning. No model weights were fine-tuned for the system evaluated here. On Windows, #raw("setup.bat") asks whether to translate with a remote service (DeepSeek, OpenRouter or another OpenAI-compatible one) or a local server (Ollama or LM Studio), whether a local vision model guesses speakers on uploaded pages, and whether text is read and erased on the CPU or a graphics card, and writes the answers to the configuration file.
 
 == Testing and continuous integration
 
-On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interface tests and 73 image service tests. After the changes of 2 December and the fixes of 3 December, 366 Python tests, 48 web interface tests and 74 image service tests passed. A GitHub Actions workflow runs on every pull request and on the main branch. It runs the Python tests; lints, tests and builds the web interface and checks that the committed build matches; and type-checks and tests the image service. The workflow reports failures but cannot block a merge on the repository's plan.
+On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interface tests and 73 image service tests. After the changes of 2 December and the fixes of 3 December, 366 Python tests, 48 web interface tests and 74 image service tests passed; after the changes of 5 December, 369 Python tests passed (the web interface and image service tests were not run again). A GitHub Actions workflow runs on every pull request and on the main branch. It runs the Python tests; lints, tests and builds the web interface and checks that the committed build matches; and type-checks and tests the image service. The workflow reports failures but cannot block a merge on the repository's plan.
 
 == Running time
 
@@ -492,7 +494,7 @@ Five OpenMantra series @hinami with 214 pages and 1,592 text boxes. 717 boxes th
 
 === Metrics
 
-Address accuracy is the share of lines whose translation contains an accepted term for the listener (673 rows have a listener and such a term). Self-term accuracy is the same for the speaker's term (715 rows). Consistency is the share of speaker and listener pairs with at least two lines that contain an accepted term in which every such line uses the same address word. A line without a term says nothing and is ignored, and "chị Lene" counts as "chị". The number of pairs therefore depends on the run (24 to 31). A term followed by "ấy" ("anh ấy") is a third person and does not count. Names kept is the share of 58 names that survive translation; a name inside a longer name on the same line (ツバメ in 桜野ツバメ) is counted once. We changed the scorer on 3 December 2026 (it counted a pair as inconsistent as soon as one line dropped the pronoun, so 34 of the 36 pairs failed; it matched "anh ấy"; it counted overlapping names twice; and bare 相川 was not a listed name) and recomputed every figure in this section from the saved outputs of each run. Flashback detection is scored per page with precision, recall and F1.
+Address accuracy is the share of lines whose translation contains an accepted term for the listener (673 rows have a listener and such a term). Self-term accuracy is the same for the speaker's term (715 rows). Consistency is the share of speaker and listener pairs with at least two lines that contain an accepted term in which every such line uses the same address word. A line without a term says nothing and is ignored, and "chị Lene" counts as "chị". The number of pairs therefore depends on the run (13 to 31). A term followed by "ấy" ("anh ấy") is a third person and does not count. Names kept is the share of 58 names that survive translation; a name inside a longer name on the same line (ツバメ in 桜野ツバメ) is counted once. We changed the scorer on 3 December 2026 (it counted a pair as inconsistent as soon as one line dropped the pronoun, so 34 of the 36 pairs failed; it matched "anh ấy"; it counted overlapping names twice; and bare 相川 was not a listed name) and recomputed every figure in this section from the saved outputs of each run. Flashback detection is scored per page with precision, recall and F1.
 
 === Configurations
 
@@ -548,28 +550,28 @@ We tested one such source of evidence. A vision-language model, #raw("qwen/qwen3
 #figure(
   table(columns: (1fr, auto, auto), align: (left, center, center),
     [Metric (oracle speaker and listener, one run each)], [Ledger], [Comparison],
-    [Address term accepted, all 673 rows], [41.8%], [18.7%],
-    [Rows needing context (659)], [41.0%], [17.4%],
-    [Rows where the line alone is enough (14)], [78.6%], [78.6%],
-    [Subset: Japanese line addresses the listener (72)], [86.1%], [68.1%],
-    [Rows labelled flashback (22)], [40.9%], [54.5%],
-    [Rows labelled present (651)], [41.8%], [17.5%],
-    [Self term accepted (715)], [37.3%], [26.3%],
-    [Consistent pair (29 and 24 pairs)], [79.3%], [66.7%],
-    [Names kept (58)], [91.4%], [84.5%],
+    [Address term accepted, all 673 rows], [44.3%], [9.1%],
+    [Rows needing context (659)], [43.7%], [8.2%],
+    [Rows where the line alone is enough (14)], [71.4%], [50.0%],
+    [Subset: Japanese line addresses the listener (72)], [98.6%], [22.2%],
+    [Rows labelled flashback (22)], [68.2%], [27.3%],
+    [Rows labelled present (651)], [43.5%], [8.4%],
+    [Self term accepted (715)], [40.8%], [26.4%],
+    [Consistent pair (28 and 13 pairs)], [92.9%], [69.2%],
+    [Names kept (58)], [93.1%], [100.0%],
   ),
-  caption: [Address results with the model's reasoning off, which is the current configuration, scored with the scorer of 3 December 2026 (the runs themselves predate the later code changes). The comparison run removes the context built from earlier analysis and instructs the neutral pair.],
+  caption: [Address results of #raw("deepseek/deepseek-v4.1-flash-1017") with the model's reasoning off, which is the current configuration (run of 5 December 2026, scored with the scorer of 3 December 2026). The comparison run removes the context built from earlier analysis and instructs the neutral pair.],
 ) <tab-address>
 
 #figure(
   chart(
     swatch(s1)[Ledger] + swatch(s2)[Comparison],
-    [All rows (673)], pair(41.8, 18.7),
-    [Line addresses the listener (72), subset defined afterwards], pair(86.1, 68.1),
-    [Rows labelled present (651)], pair(41.8, 17.5),
-    [Rows labelled flashback (22)], pair(40.9, 54.5),
-    [Self term accepted (715)], pair(37.3, 26.3),
-    [Names kept (58)], pair(91.4, 84.5),
+    [All rows (673)], pair(44.3, 9.1),
+    [Line addresses the listener (72), subset defined afterwards], pair(98.6, 22.2),
+    [Rows labelled present (651)], pair(43.5, 8.4),
+    [Rows labelled flashback (22)], pair(68.2, 27.3),
+    [Self term accepted (715)], pair(40.8, 26.4),
+    [Names kept (58)], pair(93.1, 100.0),
   ),
   kind: image,
   caption: [Share of rows with an accepted term (last row: names kept). Speaker and listener are taken from labels, one run each. The comparison run removes the context from earlier analysis and instructs the neutral pair.],
@@ -577,31 +579,31 @@ We tested one such source of evidence. A vision-language model, #raw("qwen/qwen3
 
 @fig-address shows the main rows of @tab-address. The 72-row subset counts lines that contain a second-person word, a vocative or a name with an honorific. We defined it after seeing the results, so it describes where the errors are and should not replace the figure for all rows.
 
-Because both runs translate the same lines, they can be compared line by line. On all 673 rows the ledger run is right on 164 lines where the comparison is wrong, and the reverse holds for 9 lines; on the 72-row subset the counts are 13 and 0. An exact two-sided sign test on these counts gives p < 0.001 in both cases. The test treats lines as independent and says nothing about variation between runs of the model.
+Because both runs translate the same lines, they can be compared line by line. On all 673 rows the ledger run is right on 241 lines where the comparison is wrong, and the reverse holds for 4 lines; on the 72-row subset the counts are 55 and 0. An exact two-sided sign test on these counts gives p < 0.001 in both cases. The test treats lines as independent and says nothing about variation between runs of the model.
 
-An earlier pair of runs with the model's reasoning on, which also asked for a note on every line, gave 45.5% against 3.1% on all rows and 86.1% against 4.2% on the subset. In those runs the comparison followed its neutral instruction almost every time. With reasoning off the model often chose a natural term from the line itself, and the gap on all rows fell from 42 to 23 points. The two settings changed together, so their effects cannot be separated. Per series, the current runs gave 44.4% against 17.2% (tojime), 33.3% against 22.0% (balloon_dream), 49.6% against 7.4% (tencho), 37.2% against 13.9% (boureisougi) and 44.1% against 35.6% (rasetugari).
+The model used until 1 December was #raw("anthropic/claude-haiku-5.5") (scored again with the current scorer, its numbers did not change). With its reasoning off it gave 41.8% against 18.7% on all rows and 86.1% against 68.1% on the subset. An earlier pair of Haiku runs with the reasoning on, which also asked for a note on every line, gave 45.5% against 3.1% on all rows and 86.1% against 4.2% on the subset. In those runs the comparison followed its neutral instruction almost every time. With reasoning off the model often chose a natural term from the line itself, and the gap on all rows fell from 42 to 23 points; with deepseek it is 35 points. The model and the post-processing changed between these runs, so their effects cannot be separated. A first deepseek run of the same code, made before two small post-processing changes, gave 44.1% against 10.3%, so one run is accurate to about a point. Per series, the deepseek runs gave 41.1% against 8.0% (tojime), 37.9% against 8.3% (balloon_dream), 52.6% against 6.7% (tencho), 46.0% against 9.5% (boureisougi) and 44.1% against 13.6% (rasetugari).
 
 === Where the pairs came from
 
-To see what the 41.8% measures, we replayed the resolver offline on the same labels. The resolver does not read the translator's output, so the replay reproduces the decisions of the live run (@tab-source).
+To see what the 44.3% measures, we replayed the resolver offline on the same labels. The resolver does not read the translator's output, so the replay reproduces the decisions of the live run (@tab-source).
 
 #figure(
   table(columns: (1.5fr, auto, auto, auto, auto), align: (left, center, center, center, center),
     [Source of the pair], [Rows], [Given term is accepted], [Ledger run], [Comparison],
-    [Character table], [636], [99.2%], [42.3%], [17.6%],
-    [Inferred from cues], [13], [15.4%], [38.5%], [46.2%],
-    [Neutral fallback], [24], [0.0%], [37.5%], [41.7%],
+    [Character table], [658], [99.2%], [44.5%], [9.0%],
+    [Inferred from cues], [3], [66.7%], [66.7%], [0.0%],
+    [Neutral fallback], [12], [0.0%], [25.0%], [16.7%],
   ),
-  caption: [Source of the pair for the 673 scored rows, computed for this report with the scorer of 1 December (the scorer of 3 December moves the two accuracy columns by less than 0.5 points). "Given term is accepted" checks the listener term handed to the translator against the labels; the last two columns are address accuracy in each run.],
+  caption: [Source of the pair for the 673 scored rows, computed for this report by replaying the resolver with the code of 5 December and scoring the deepseek runs with the scorer of 3 December. "Given term is accepted" checks the listener term handed to the translator against the labels; the last two columns are address accuracy in each run.],
 ) <tab-source>
 
-For 636 of the 673 rows the pair came from the character table, and the listener term in that table is accepted by the labels 99.2% of the time. The tables were drafted by an AI assistant from the English text and page art and then approved by team members, all of whom had seen the labels. At least one entry (how two characters address Don) was changed after that check to a term the labels accept, so the 99.2% is not independent evidence. The result therefore does not show that the system can work out relationships by itself, and the inference rules decided only 13 scored rows. The accuracy mostly reflects how often the translator puts the supplied listener term into its line.
+For 658 of the 673 rows the pair came from the character table, and the listener term in that table is accepted by the labels 99.2% of the time. The tables were drafted by an AI assistant from the English text and page art and then approved by team members, all of whom had seen the labels. At least one entry (how two characters address Don) was changed after that check to a term the labels accept, so the 99.2% is not independent evidence. The result therefore does not show that the system can work out relationships by itself, and the inference rules decided only 3 scored rows. The accuracy mostly reflects how often the translator puts the supplied listener term into its line.
 
 === Error analysis
 
-Most of the 673 lines do not address the listener in Japanese. In #ja[うちの父親も目が悪かったんだ] ("my father had bad eyes too") the speaker talks about their own family, so a natural translation, "Bố chị cũng bị yếu mắt", uses the correct self term and no term for the listener, and the metric counts it as a miss. In a check of 30 misses that the scorer counted as a wrong term, 27 used a correct self term and contained no term for the listener. Of 30 lines that dropped the pronoun, about 27 read naturally. An AI assistant performed both checks, not the annotators. The checked lines come from the ledger run with reasoning off.
+Most of the 673 lines do not address the listener in Japanese. In #ja[うちの父親も目が悪かったんだ] ("my father had bad eyes too") the speaker talks about their own family, so a natural translation, "Bố chị cũng bị yếu mắt", uses the correct self term and no term for the listener, and the metric counts it as a miss. In a check of 30 misses that the scorer counted as a wrong term, 27 used a correct self term and contained no term for the listener. Of 30 lines that dropped the pronoun, about 27 read naturally. An AI assistant performed both checks, not the annotators. The checked lines come from the Haiku ledger run with reasoning off, not from the deepseek run.
 
-On the 72 rows that do address the listener, 8 of the 10 misses with the ledger keep the Japanese honorific, for example "Aikawa-san" where the labels expect "anh Aikawa". @sec-local tests a prompt rule aimed at these errors.
+On the 72 rows that do address the listener, the Haiku ledger run missed 10, and 8 of them keep the Japanese honorific, for example "Aikawa-san" where the labels expect "anh Aikawa"; the deepseek ledger run misses 1 of the 72. @sec-local tests a prompt rule aimed at these errors.
 
 Under the scorer used until 2 December, consistency was 5.6% in both runs: a pair counted as inconsistent as soon as one of its lines had no accepted term, which was the case for 34 of the 36 pairs (a pair has a median of 9 lines), and "chị Lene" and "chị" counted as different terms. The scorer now ignores lines without a term and compares the address word; it finds 23 of 29 pairs uniform with the ledger and 16 of 24 in the comparison run (79.3% and 66.7%). We made this change after seeing the results.
 
@@ -624,7 +626,7 @@ After the remote account ran out of credit, both runs were repeated with #raw("q
 
 Line by line, rule 8 fixed 10 of the 72 subset lines in the ledger run and broke 1 (sign test p = 0.012), and on all rows it fixed 57 and broke 38 (p = 0.06, not significant). With rule 8 the ledger run is right on 35 subset lines where the comparison is wrong and wrong on 2 where it is right (p < 0.001). Rule 8 was written after reading the misses on these 72 rows and was tested on the same rows, so its effect on new text may be smaller. It was not tested with the remote model.
 
-The small model makes more mistakes overall: 17 empty lines against 7 for the remote model, and 69.0% of names kept against 91.4%. The ledger adds more to it, however. On the subset it raises the share from 37.5% to 83.3% with the local model and from 68.1% to 86.1% with the remote one, which already chooses many terms correctly from the line alone.
+The small model makes more mistakes overall: 17 empty lines against 6 for the remote model (all six are bubbles with no text in the labels), and 69.0% of names kept against 93.1%. The ledger adds more to it, however. On the subset it raises the share from 37.5% to 83.3% with the local model and from 22.2% to 98.6% with the remote one (deepseek).
 
 == Speed and repair with the local model <sec-speed>
 
@@ -673,13 +675,13 @@ The code of 3 December makes four changes: the table fallback applies only to pa
 #figure(
   table(columns: (1.5fr, 1fr, 1.6fr), align: left,
     [Target], [Status], [Evidence],
-    [Correct address pair above 90%], [Not met], [Listener term: 41.8% on all rows; 86.1% on the subset defined afterwards. Local model with rule 8: 39.7% and 83.3%; after @sec-speed: 41.1% and 93.5% (2 December code), 40.5% and 94.4% (3 December code)],
+    [Correct address pair above 90%], [Not met], [Listener term: 44.3% on all rows; 98.6% on the subset defined afterwards (deepseek, 5 December). Local model with rule 8: 39.7% and 83.3%; after @sec-speed: 41.1% and 93.5% (2 December code), 40.5% and 94.4% (3 December code)],
     [Detect above 95% of past scenes], [Not met], [Recall 0.55],
     [Above 98% of lines fit their bubbles], [Not measured], [The length check was not scored on the evaluation outputs],
     [Natural reading], [Not measured], [Only the 30-line check by an AI assistant],
     [Correct address terms (proposal)], [Measured], [@tab-address],
     [Names and titles kept (proposal)], [Names measured, titles not], [91.4% of 58 names],
-    [Consistent address across lines (proposal)], [Measured], [79.3% of 29 pairs (5.6% of 36 under the scorer used until 2 December)],
+    [Consistent address across lines (proposal)], [Measured], [92.9% of 28 pairs (5.6% of 36 under the scorer used until 2 December)],
     [Flashback precision and recall on 200 pages (proposal)], [Measured], [@tab-flash and @tab-series],
     [Reader edit effort (proposal)], [Not measured], [No user study],
   ),
@@ -706,7 +708,7 @@ Three things should be done differently. The success metrics should be fixed in 
 
 = Conclusion and future work
 
-We designed and built a system that records who addresses whom, is designed to keep flashback address pairs apart from present ones, and lets a reader correct and lock each choice. With labelled narration and text, flashback detection reaches an F1 of 0.50 under leave-one-series-out tuning (taken from the tuning notes, not re-run, and likely optimistic), and it fails completely on some series. With correct speakers and a character table, an accepted address term appears in 41.8% of lines against 18.7% for a stripped run told to stay neutral, and most of that information comes from the table. With a small model run locally and a rule that translates Japanese honorifics, the figures are 39.7% and 13.2%, and 83.3% against 37.5% on lines that address the listener; the later speed and repair changes brought the local 4B figures to about 41% and 94% on those lines and halved the run time. The detector found no flashback page in OpenMantra, so the separation of past and present pairs has not been tested on translated lines.
+We designed and built a system that records who addresses whom, is designed to keep flashback address pairs apart from present ones, and lets a reader correct and lock each choice. With labelled narration and text, flashback detection reaches an F1 of 0.50 under leave-one-series-out tuning (taken from the tuning notes, not re-run, and likely optimistic), and it fails completely on some series. With correct speakers and a character table, an accepted address term appears in 44.3% of lines against 9.1% for a stripped run told to stay neutral, and most of that information comes from the table. With a small model run locally and a rule that translates Japanese honorifics, the figures are 39.7% and 13.2%, and 83.3% against 37.5% on lines that address the listener; the later speed and repair changes brought the local 4B figures to about 41% and 94% on those lines and halved the run time. The detector found no flashback page in OpenMantra, so the separation of past and present pairs has not been tested on translated lines.
 
 The next steps follow from the errors: predict speakers and measure the loss against the oracle setting; compare against a run that removes only the ledger; add visual and dialogue evidence for flashbacks that have no dark gutter or time word (a small vision-language model did not help, Section 7.2); test the honorific rule on new text and with the remote model; and measure with readers how much editing the output needs.
 

@@ -185,7 +185,7 @@ class ApiTranslator:
             bid = ids.get(str(item["bubble_id"]), item["bubble_id"])
             results.append(TranslationResult(
                 bubble_id=bid,
-                vi_c1=str(item.get("translation_vi") or "").strip(),
+                vi_c1=drop_stray_kana(str(item.get("translation_vi") or "").strip()),
                 vi_c0="",  # C0 thật là lần chạy riêng với address_mode="none", không lấy từ gold
                 chosen_pronouns=item.get("chosen_pronouns"),
                 source=self.source, notes=item.get("notes") or ""))
@@ -271,7 +271,18 @@ class ApiTranslator:
         return list(got.values())
 
 
-_JA = re.compile("[ぁ-ヿ㐀-鿿]")  # kana and kanji (also Chinese the model slips into)
+# kana and kanji (also Chinese the model slips into); not ー or ・, which Vietnamese lines keep for a drawn-out "Hiroyaーー"
+JA_CHARS = re.compile("[ぁ-ゖァ-ヺ㐀-鿿]")
+_KANA_RUN = re.compile("[ぁ-ゖァ-ヺ][ぁ-ゖァ-ヺーｰ─]*")  # a sound word such as ヴ──ン left in its own script
+
+
+def drop_stray_kana(vi: str) -> str:
+    """Kana that two repair asks could not get out of a line. Kanji cannot be cut without breaking the sentence:
+    a line with kanji stays as it is and the guardrail flags it."""
+    if re.search("[㐀-鿿]", vi):
+        return vi
+    cleaned = re.sub(r" {2,}", " ", _KANA_RUN.sub("", vi)).strip()
+    return cleaned if re.search(f"[{_LETTER}]", cleaned) else vi
 # Words that address someone; "anh ấy", "cô ta" talk about a third person and do not count.
 ADDRESS_WORDS = ("tôi", "bạn", "tớ", "cậu", "mày", "tao", "ta", "mình", "ông", "bà", "anh", "chị", "em", "cô",
                  "chú", "bác", "ngài", "cháu", "ngươi", "thầy", "các người", "chúng tôi", "chúng em")
@@ -294,10 +305,10 @@ def _pair(decisions, bid: str) -> tuple[str, ...]:
 def line_problem(vi: str, ja: str, pair: tuple[str, ...]) -> str:
     """What a translated line gets wrong by the page's own rules, in Vietnamese for the model, or ""."""
     if not vi.strip():
-        return "câu bị bỏ sót, phải dịch" if _JA.search(ja or "") else ""
-    if _JA.search(vi):
+        return "câu bị bỏ sót, phải dịch" if JA_CHARS.search(ja or "") else ""
+    if JA_CHARS.search(vi):
         return "còn sót chữ Nhật/Trung, phải dịch hết sang tiếng Việt"
-    if _JA.search(ja or "") and not _VI_MARK.search(vi) and len(re.findall(r"[a-zA-Z]+", vi)) >= 3 \
+    if JA_CHARS.search(ja or "") and not _VI_MARK.search(vi) and len(re.findall(r"[a-zA-Z]+", vi)) >= 3 \
             and not re.search(r"\b(?:em|anh|tao|toi)\b", vi.lower()):  # "Em tin anh!" without marks is Vietnamese
         return "câu bị dịch sang tiếng Anh, phải dịch sang tiếng Việt"
     if not pair:  # without a pair (the run without the ledger, a narrator) there is no term to ask for
