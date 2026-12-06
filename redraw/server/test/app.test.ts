@@ -1,6 +1,6 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { app } from "../src/app";
+import { app, clipBox } from "../src/app";
 import { env } from "../src/env";
 
 const post = (path: string, body: unknown) => app.request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -44,5 +44,17 @@ describe("sidecar routes", () => {
     } finally {
       env.detectorModel = saved;
     }
+  });
+
+  it("read checks the drawn box before any model runs", async () => {
+    expect((await post("/read", { image: png })).status).toBe(400);
+    expect((await post("/read", { image: png, box: { x: 0, y: 0, w: "8", h: 8 } })).status).toBe(400);
+    expect((await post("/read", { image: png, box: { x: 40, y: 40, w: 8, h: 8 } })).status).toBe(400); // off the page
+  });
+
+  it("clipBox keeps the part of a box that is on the page", () => {
+    expect(clipBox({ x: -5, y: 10, w: 20, h: 30 }, 32, 32)).toEqual({ x: 0, y: 10, w: 15, h: 22 });
+    expect(() => clipBox({ x: 0, y: 0, w: 3, h: 30 }, 32, 32)).toThrow();
+    expect(() => clipBox({ x: 0, y: 0, w: Infinity, h: 30 }, 32, 32)).toThrow();
   });
 });

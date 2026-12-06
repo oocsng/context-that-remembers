@@ -197,11 +197,34 @@ def test_lock_is_applied_and_replayed(session):
     assert original and not any(line.startswith("[tao - mày]") for line in original)
     assert session.add_lock(TOJ, "Lene", "Siora", "tao", "mày", "present").kind == "replay"
     assert session.wait().state == "done"
-    assert session.locks(TOJ) == {("Lene", "Siora", "present"): ("tao", "mày")}
+    assert session.locks(TOJ) == {("Lene", "Siora", "present", ""): ("tao", "mày")}
     assert all(line.startswith("[tao - mày]") for line in lene_siora_lines(session))
     session.remove_lock(TOJ, "Lene", "Siora", "present")
     session.wait()
     assert lene_siora_lines(session) == original
+
+
+def test_a_lock_from_a_later_page_is_a_new_stage_and_earlier_pages_cost_nothing(make_session, stub, tmp_path):
+    session = make_session(stub, cache=True)
+    pages = [p.page_id for p in session.pages(TOJ)
+             if any((b.speaker, b.addressee) == ("Lene", "Siora") for b in p.bubbles)]
+    assert len(pages) >= 2, "Tojime must have the pair on two pages for this test"
+    start = pages[1]
+    session.start_translate(TOJ, start)
+    session.wait()
+    before = {pid: [t.vi_c1 for t in session.runners(TOJ)[0].results[pid].translations] for pid in pages[:2]}
+    calls = stub.calls
+    session.add_lock(TOJ, "Lene", "Siora", "tao", "mày", "present", from_page=start)
+    assert session.wait().state == "done"
+    runner = session.runners(TOJ)[0]
+    assert [t.vi_c1 for t in runner.results[pages[0]].translations] == before[pages[0]]  # the old stage holds
+    vi = {t.bubble_id: t.vi_c1 for t in runner.results[start].translations}
+    lines = [vi[d.bubble_id] for d in runner.results[start].decisions
+             if (d.speaker, d.addressee, d.time_label) == ("Lene", "Siora", "present")]
+    assert lines and all(line.startswith("[tao - mày]") for line in lines)
+    assert stub.calls - calls == 1  # only the start page asked the model again; the pages before were cached
+    with pytest.raises(ValueError):
+        session.add_lock(TOJ, "Lene", "Siora", "tao", "mày", "present", from_page="nope")
 
 
 def test_series_state_is_separate(session):
@@ -278,3 +301,25 @@ def test_published_pages_never_change_after_publishing(make_session):
     for runner, before in zip(old, kept):
         assert list(runner.results) == seq[:2]
         assert runner.results == before
+
+
+def test_a_confirmed_speaker_beats_the_label_and_earlier_pages_cost_nothing(make_session, stub):
+    session = make_session(stub, cache=True)
+    ids = [p.page_id for p in session.pages(TOJ)]
+    session.start_translate(TOJ, ids[3])
+    session.wait()
+    page = next(p for p in session.pages(TOJ) if p.page_id == ids[3])
+    bid = next(b.bubble_id for b in page.bubbles if b.speaker not in (None, "narrator"))
+    calls = stub.calls
+    assert session.confirm_speaker(TOJ, ids[3], bid, "Lene", "Siora").kind == "replay"
+    assert session.wait().state == "done"
+    [a] = [a for a in session.runners(TOJ)[0].results[ids[3]].speakers if a.bubble_id == bid]
+    assert (a.speaker, a.addressee, a.source, a.confidence) == ("Lene", "Siora", "reader", 1.0)
+    assert stub.calls - calls == 1  # only the confirmed page asked again
+    assert session.speakers(TOJ) == {(ids[3], bid): ("Lene", "Siora")}
+    session.remove_speaker(TOJ, ids[3], bid)
+    session.wait()
+    [a] = [a for a in session.runners(TOJ)[0].results[ids[3]].speakers if a.bubble_id == bid]
+    assert a.source != "reader"
+    with pytest.raises(ValueError):
+        session.confirm_speaker(TOJ, ids[3], "nope", "Lene", None)

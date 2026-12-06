@@ -99,7 +99,12 @@ class ChapterRunner:
         for prof in self.data["entities"]:
             self.drpg.add_seed(prof)
         for rel in self.data["relations"]:
-            self.drpg.seed_edge(rel)
+            start = rel.get("from_page")  # a relationship that changes at this page of the chapter
+            if start is None:
+                self.drpg.seed_edge(rel)
+            elif start in self.sequence:
+                self.drpg.seed_edge(rel, self.sequence.index(start))
+            # a start page outside this chapter cannot be placed: never applied, so it cannot leak a later stage
         self.tier4 = Tier4Buffer(k=k, isolate_flashback=timeline_gate)
 
         self.flashback_active = False
@@ -110,13 +115,29 @@ class ChapterRunner:
         self.results: dict[str, PageResult] = {}
         self.prefetch_cache: dict[str, dict] = {}
 
-    def lock_pair(self, speaker, addressee, self_p, target_p, time_scope="present", from_page=None):
-        """Khóa cặp xưng hô; from_page = id trang bắt đầu có hiệu lực (các trang trước giữ nguyên), None = cả chương."""
+    def lock_pair(self, speaker, addressee, self_p, target_p, time_scope="present", from_page=None, relation=None):
+        """Khóa cặp xưng hô; from_page = id trang bắt đầu có hiệu lực (các trang trước giữ nguyên), None = cả chương.
+        Khóa từ một trang khác là một giai đoạn mới của quan hệ: giai đoạn trước vẫn giữ cho các trang trước."""
         from_index = self.sequence.index(from_page) if from_page is not None else 0
-        self.drpg.lock_pair(speaker, addressee, self_p, target_p, time_scope, from_index)
+        self.drpg.lock_pair(speaker, addressee, self_p, target_p, time_scope, from_index, relation)
 
-    def unlock_pair(self, speaker, addressee, time_scope="present"):
-        self.drpg.unlock_pair(speaker, addressee, time_scope)
+    def unlock_pair(self, speaker, addressee, time_scope="present", from_page=None, every=True):
+        """every=True: bỏ mọi giai đoạn khóa của cặp; every=False: chỉ giai đoạn bắt đầu ở from_page (None = đầu chương)."""
+        from_index = None if every else (self.sequence.index(from_page) if from_page is not None else 0)
+        self.drpg.unlock_pair(speaker, addressee, time_scope, from_index)
+
+    def confirm_speaker(self, page_id: str, bubble_id: str, speaker: str | None, addressee: str | None) -> None:
+        """Người đọc xác nhận ai nói và nói với ai ở một bóng: thắng nhãn và đề xuất của model đọc ảnh."""
+        for b in self.page_by_id[page_id].bubbles:
+            if b.bubble_id == bubble_id:
+                b.speaker, b.addressee = speaker or None, addressee or None
+                b.speaker_confidence, b.speaker_source = 1.0, "reader"
+                return
+        raise KeyError(bubble_id)
+
+    def proposals(self) -> list[dict]:
+        """Quan hệ có thể đã đổi (gợi ý từ dấu hiệu trong lời thoại, chưa áp dụng): người đọc xác nhận bằng khóa."""
+        return self.drpg.proposals(self.sequence)
 
     def add_pages(self, pages: list[PageInput]) -> None:
         """Pages that arrived after this runner was built (an upload still running)."""

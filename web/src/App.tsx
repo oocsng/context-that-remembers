@@ -8,6 +8,7 @@ import { Inspector } from './components/Inspector'
 import { MetricsView } from './components/MetricsView'
 import { PageCanvas } from './components/PageCanvas'
 import { PageStrip } from './components/PageStrip'
+import { useReaderTools } from './components/ReaderTools'
 import { RedrawCanvas } from './components/RedrawCanvas'
 import { SettingsSheet } from './components/SettingsSheet'
 import { Sidebar } from './components/Sidebar'
@@ -251,7 +252,17 @@ export default function App() {
     return () => removeEventListener('keydown', onKey)
   })
 
-  const select = (id: string) => setSt((s) => ({ ...s, selected: id }))
+  const select = (id: string | null) => setSt((s) => ({ ...s, selected: id }))
+  const tools = useReaderTools({
+    sid, page, on: mode === 'read' && !peek, selected: st.selected, explore: st.explore, busy: running,
+    translated: state.data?.translated ?? 0, price: priceOf(status.data), onSelect: select,
+    onChanged: () => {
+      loaded.reload()
+      state.reload()
+    },
+    onLocked: jobs.refresh,
+    onRedoPage: () => act('redo-page'),
+  })
   return (
     <div className={'app' + (inspectorOpen ? '' : ' no-inspector') + (wide && collapsed ? ' side-off' : '') + (oneRow ? '' : ' two-row')}>
       <Sidebar
@@ -344,7 +355,7 @@ export default function App() {
             />
           )}
           {sid && mode === 'context' && page && (
-            <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} busy={running} />
+            <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} proposals={state.data?.id === sid ? state.data.proposals ?? [] : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} busy={running} />
           )}
           {sid && mode === 'read' && page && (readSurface(!!page.lines, st.showJa) === 'redraw' ? (
             <RedrawCanvas
@@ -358,14 +369,16 @@ export default function App() {
                 setNotice(message)
                 setSt((s) => ({ ...s, showJa: true }))
               }}
+              overlay={tools.overlay}
+              dock={tools.dock}
             />
           ) : (
-            <PageCanvas sid={sid} page={page} hues={hues} selected={st.selected} view={view} onSelect={select} plain={!st.explore} />
+            <PageCanvas sid={sid} page={page} hues={hues} selected={st.selected} view={view} onSelect={select} plain={!st.explore} overlay={tools.overlay} dock={tools.dock} />
           ))}
           {sid && mode === 'read' && strip && <PageStrip strip={strip} index={index} labels={st.explore && !!info?.flashback_labels} onJump={goto} />}
         </main>
       </div>
-      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={showLedger} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} onSelect={select} onLocked={jobs.refresh} busy={running} />
+      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={showLedger} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} people={state.data?.id === sid ? state.data.people ?? [] : []} onSelect={select} onLocked={jobs.refresh} busy={running} />
       <ConfirmDialog ref={deleteDialog} title="Xoá bộ đã tải lên?" ok="Xoá" danger onOk={() => doomed && remove(doomed.id)}>
         Xoá "{doomed?.title}" cùng các ảnh đã tải lên khỏi máy này. Không hoàn tác được.
       </ConfirmDialog>

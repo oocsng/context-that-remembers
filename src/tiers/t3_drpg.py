@@ -82,6 +82,31 @@ class RelationEdge:
         return " ".join(parts)
 
 
+@dataclass
+class Stage:
+    """One stretch of a directed relationship: from this page of the chapter on, until a later stage.
+
+    Friends who become lovers, rivals who marry: the pair changes at one page and only from there; the pages
+    before it keep the old stage, so a reader at page N gets the stage known at page N, never a later one.
+    """
+    from_index: int              # index in the chapter's reading sequence; 0 = from the start
+    pair: tuple[str, str]
+    source: str                  # "reader" (a lock) or "table" (a character-table row with a start page)
+    evidence: str                # where it comes from: the page it starts on, the table row
+    relation: str | None = None  # e.g. "lovers", shown to the reader; the model only gets the pair
+
+
+def stage_at(stages: list[Stage] | None, index: int) -> Stage | None:
+    """The stage in effect at this page: the last one that has started."""
+    started = [s for s in stages or [] if s.from_index <= index]
+    return max(started, key=lambda s: s.from_index) if started else None
+
+
+# Contradictions on this many different pages before the app asks the reader whether a relationship changed;
+# one page can be a mood (anger, a joke), which the ledger already keeps as transient_mood.
+PROPOSAL_PAGES = 2
+
+
 class DRPG:
     def __init__(self, timeline_gate: bool = True) -> None:
         self.nodes: dict[str, EntityProfile] = {}
@@ -90,10 +115,15 @@ class DRPG:
         self.events: list[str] = []
         self.timeline_gate = timeline_gate
         self.seed_relations: list[dict] = []
-        self.locks: dict[tuple[str, str, str], tuple[str, str]] = {}
-        # Khóa có hiệu lực từ trang thứ mấy của chương (0 = cả chương); page_index do ChapterRunner đặt cho từng trang.
-        self.lock_from: dict[tuple[str, str, str], int] = {}
-        self.page_index = 0
+        # Reader locks per (speaker, addressee, scope): one stage each, sorted by start page. A new lock from a
+        # later page adds a stage and keeps the earlier one; every change also goes to lock_history.
+        self.lock_stages: dict[tuple[str, str, str], list[Stage]] = {}
+        self.lock_history: list[dict] = []
+        # Character-table rows that start at a later page (a relationship that changes in the story).
+        self.table_stages: dict[tuple[str, str, str], list[Stage]] = {}
+        # Cues that disagree with the ledger, per (speaker, addressee, scope, pair): page -> first bubble seen.
+        self.contradictions: dict[tuple[str, str, str, tuple[str, str]], dict[str, str]] = {}
+        self.page_index = 0  # set by ChapterRunner for every page: which stages have started
 
     # ----- nút -------------------------------------------------------------
     def ensure_node(self, entity_id: str, page_id: str, evidence: str) -> tuple[EntityProfile, bool]:
@@ -133,7 +163,20 @@ class DRPG:
             time_scope=rel.get("time", "present"), ja_terms=list(rel.get("ja_terms", [])),
             evidence=["seed: annotation nhóm"])
 
-    def seed_edge(self, rel: dict) -> None:
+    def seed_edge(self, rel: dict, from_index: int = 0) -> None:
+        """A character-table row. from_index > 0: the row starts later in the chapter (the relationship changes
+        there), so it is a stage, not part of the ledger the chapter starts with."""
+        if from_index > 0:
+            if not (rel.get("self") and rel.get("target")):
+                return  # a stage is a pair; a row without one says nothing about when it changes
+            time = rel.get("time", "present")
+            for scope in ("present", "flashback") if time == "any" else (time,):
+                stages = self.table_stages.setdefault((rel["speaker"], rel["addressee"], scope), [])
+                stages.append(Stage(from_index, (rel["self"], rel["target"]), "table",
+                                    f"bảng nhân vật: từ trang {rel.get('from_page', from_index)}",
+                                    rel.get("relation")))
+                stages.sort(key=lambda s: s.from_index)
+            return
         self.seed_relations.append(rel)
         key = (rel["speaker"], rel["addressee"])
         if self.timeline_gate:
@@ -196,20 +239,56 @@ class DRPG:
         edge.time_scope = "flashback" if time_label == "flashback" else "present"
 
     def lock_pair(self, speaker: str, addressee: str, self_p: str, target_p: str,
-                  time_scope: str = "present", from_index: int = 0) -> None:
-        self.locks[(speaker, addressee, time_scope)] = (self_p, target_p)
-        self.lock_from[(speaker, addressee, time_scope)] = from_index
+                  time_scope: str = "present", from_index: int = 0, relation: str | None = None) -> None:
+        """A reader lock from this page on. A lock from another page adds a stage; the same page replaces it."""
+        key = (speaker, addressee, time_scope)
+        stages = [s for s in self.lock_stages.get(key, []) if s.from_index != from_index]
+        stages.append(Stage(from_index, (self_p, target_p), "reader",
+                            "khoá của người đọc" + (f" từ trang thứ {from_index + 1}" if from_index else ""), relation))
+        self.lock_stages[key] = sorted(stages, key=lambda s: s.from_index)
+        self.lock_history.append({"action": "lock", "speaker": speaker, "addressee": addressee, "scope": time_scope,
+                                  "from_index": from_index, "pair": [self_p, target_p], "relation": relation})
 
-    def unlock_pair(self, speaker: str, addressee: str, time_scope: str = "present") -> None:
-        self.locks.pop((speaker, addressee, time_scope), None)
-        self.lock_from.pop((speaker, addressee, time_scope), None)
+    def unlock_pair(self, speaker: str, addressee: str, time_scope: str = "present",
+                    from_index: int | None = None) -> None:
+        """Remove one stage (from_index) or every stage of this pair (None)."""
+        key = (speaker, addressee, time_scope)
+        kept = [s for s in self.lock_stages.get(key, []) if from_index is not None and s.from_index != from_index]
+        if kept:
+            self.lock_stages[key] = kept
+        else:
+            self.lock_stages.pop(key, None)
+        self.lock_history.append({"action": "unlock", "speaker": speaker, "addressee": addressee,
+                                  "scope": time_scope, "from_index": from_index})
 
     def get_lock(self, speaker: str, addressee: str, time_label: str) -> tuple[str, str] | None:
         scope = "flashback" if time_label == "flashback" else "present"
-        key = (speaker, addressee, scope)
-        if key not in self.locks or self.page_index < self.lock_from.get(key, 0):
-            return None  # chưa tới trang mà khóa bắt đầu có hiệu lực
-        return self.locks[key]
+        stage = stage_at(self.lock_stages.get((speaker, addressee, scope)), self.page_index)
+        return stage.pair if stage else None  # None: no lock, or none has started by this page
+
+    def table_stage(self, speaker: str, addressee: str, time_label: str) -> Stage | None:
+        """The character table's later stage in effect at this page, if one has started."""
+        scope = "flashback" if time_label == "flashback" else "present"
+        return stage_at(self.table_stages.get((speaker, addressee, scope)), self.page_index)
+
+    # ----- đề xuất đổi quan hệ (người đọc xác nhận) ----------------------------
+    def note_contradiction(self, speaker: str, addressee: str, time_label: str, pair: tuple[str, str],
+                           page_id: str, bubble_id: str) -> None:
+        """A line's cues point to another pair than the ledger's. Never applied: counted until the reader is asked."""
+        scope = "flashback" if time_label == "flashback" else "present"
+        self.contradictions.setdefault((speaker, addressee, scope, pair), {}).setdefault(page_id, bubble_id)
+
+    def proposals(self, sequence: list[str] | None = None) -> list[dict]:
+        """Pairs whose cues disagreed with the ledger on PROPOSAL_PAGES pages or more, each with its evidence.
+        A proposal starts at its first page; the reader confirms it with a lock from that page, or ignores it."""
+        out = []
+        for (spk, adr, scope, pair), pages in self.contradictions.items():
+            if len(pages) < PROPOSAL_PAGES:
+                continue
+            ordered = sorted(pages, key=lambda p: sequence.index(p) if sequence and p in sequence else 0)
+            out.append({"speaker": spk, "addressee": adr, "scope": scope, "pair": list(pair),
+                        "from_page": ordered[0], "evidence": [f"{p}/{pages[p]}" for p in ordered]})
+        return out
 
     # ----- ngăn xếp ngữ cảnh ----------------------------------------------
     def push_snapshot(self, page_id: str) -> None:
@@ -312,6 +391,16 @@ class DRPG:
     def snapshot_edges_view(self) -> list[dict]:
         return self._edges_view(self.edges)
 
+    def stages_view(self) -> list[dict]:
+        """Every stage of every pair, table rows and reader locks, in page order: the relationship timeline."""
+        rows = [{"speaker": spk, "addressee": adr, "scope": scope, "from_index": s.from_index, "pair": list(s.pair),
+                 "source": s.source, "relation": s.relation, "evidence": s.evidence,
+                 "started": s.from_index <= self.page_index}
+                for table in (self.table_stages, self.lock_stages)
+                for (spk, adr, scope), stages in table.items() for s in stages]
+        return sorted(rows, key=lambda r: (r["speaker"], r["addressee"], r["scope"], r["from_index"]))
+
     def ledger_view(self) -> dict:
         frozen = self.present_ledger() if self.timeline_gate and self.context_stack else {}
-        return {"active": self.snapshot_edges_view(), "frozen_present": self._edges_view(frozen)}
+        return {"active": self.snapshot_edges_view(), "frozen_present": self._edges_view(frozen),
+                "stages": self.stages_view()}

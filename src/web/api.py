@@ -11,7 +11,7 @@ import requests
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from src.web import redraw_client, regions, uploads
 from src.web.serialize import (JobOut, MetricsOut, PageOut, SeriesOut, SeriesStateOut, SettingsIO, StatusOut,
@@ -47,12 +47,55 @@ class LockIn(BaseModel):
     self_term: str
     target_term: str
     scope: Literal["present", "flashback"]
+    from_page: str | None = None  # the relationship changes at this page; None = the whole series
+
+
+class BoxIn(BaseModel):
+    x: float
+    y: float
+    w: float = Field(gt=0)
+    h: float = Field(gt=0)
+
+
+class FoundIn(BaseModel):
+    """What /read found, with the Japanese as the reader confirmed it."""
+    ja: str = Field(min_length=1, max_length=500)
+    box: BoxIn
+    members: list[BoxIn] = Field(max_length=50)
+    bubble: BoxIn | None = None
+
+
+class FoundOut(BaseModel):
+    ja: str
+    box: dict
+    members: list[dict]
+    bubble: dict | None
 
 
 class UnlockIn(BaseModel):
     speaker: str
     addressee: str
     scope: Literal["present", "flashback"]
+    from_page: str | None = None
+
+
+class SpeakerIn(BaseModel):
+    page_id: str
+    bubble_id: str
+    speaker: str | None = None    # a person's id, or a new name; None = nobody / unknown
+    addressee: str | None = None
+
+
+class SpeakerRemoveIn(BaseModel):
+    page_id: str
+    bubble_id: str
+
+
+class DismissIn(BaseModel):
+    speaker: str
+    addressee: str
+    scope: Literal["present", "flashback"]
+    pair: list[str]
 
 
 def create_app(session: Session | None = None) -> FastAPI:
@@ -167,6 +210,40 @@ def create_app(session: Session | None = None) -> FastAPI:
         with redrawing():
             return regions.page_patches(session.registry[sid], found, body.ids, redraw_client.call)
 
+    @contextmanager
+    def editing():
+        try:
+            yield
+        except PermissionError as e:
+            raise HTTPException(403, str(e)) from None
+        except KeyError:
+            raise HTTPException(404, "Không có vùng chữ này.") from None
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+
+    @app.post("/api/series/{sid}/pages/{pid}/read")
+    def read_box(sid: str, pid: str, body: BoxIn) -> FoundOut:
+        """The Japanese in a box the reader drew around text the page pass missed. Local OCR, nothing is stored."""
+        found = page_or_404(sid, pid)
+        if session.registry[sid].group != "Tải lên":
+            raise HTTPException(403, "Chỉ thêm chữ được ở bộ đã tải lên.")
+        with redrawing():
+            return FoundOut(**uploads.read_box(regions.page_jpeg(found), body.model_dump()))
+
+    @app.post("/api/series/{sid}/pages/{pid}/regions")
+    def add_region(sid: str, pid: str, body: FoundIn) -> PageOut:
+        page_or_404(sid, pid)
+        with editing():
+            session.edit_upload(sid, lambda path: uploads.add_region(path, pid, body.model_dump()))
+        return page_out(session, sid, pid)
+
+    @app.post("/api/series/{sid}/pages/{pid}/regions/{rid}/include")
+    def include_region(sid: str, pid: str, rid: str) -> PageOut:
+        page_or_404(sid, pid)
+        with editing():
+            session.edit_upload(sid, lambda path: uploads.include_region(path, pid, rid))
+        return page_out(session, sid, pid)
+
     @app.get("/api/series/{sid}/metrics")
     def metrics(sid: str) -> MetricsOut:
         return metrics_out(session, known(sid))
@@ -185,14 +262,36 @@ def create_app(session: Session | None = None) -> FastAPI:
 
     @app.post("/api/series/{sid}/locks")
     def add_lock(sid: str, body: LockIn) -> JobOut | None:
-        started = session.add_lock(known(sid), body.speaker, body.addressee, body.self_term, body.target_term,
-                                   body.scope)
+        try:
+            started = session.add_lock(known(sid), body.speaker, body.addressee, body.self_term, body.target_term,
+                                       body.scope, body.from_page)
+        except ValueError as e:
+            raise HTTPException(404, str(e)) from e
         return JobOut.model_validate(started) if started else None
 
     @app.post("/api/series/{sid}/locks/remove")
     def remove_lock(sid: str, body: UnlockIn) -> JobOut | None:
-        started = session.remove_lock(known(sid), body.speaker, body.addressee, body.scope)
+        started = session.remove_lock(known(sid), body.speaker, body.addressee, body.scope, body.from_page)
         return JobOut.model_validate(started) if started else None
+
+    @app.post("/api/series/{sid}/speakers")
+    def confirm_speaker(sid: str, body: SpeakerIn) -> JobOut | None:
+        clean = lambda v: v.strip() if v and v.strip() else None  # noqa: E731
+        try:
+            started = session.confirm_speaker(known(sid), body.page_id, body.bubble_id,
+                                              clean(body.speaker), clean(body.addressee))
+        except ValueError as e:
+            raise HTTPException(404, str(e)) from e
+        return JobOut.model_validate(started) if started else None
+
+    @app.post("/api/series/{sid}/speakers/remove")
+    def remove_speaker(sid: str, body: SpeakerRemoveIn) -> JobOut | None:
+        started = session.remove_speaker(known(sid), body.page_id, body.bubble_id)
+        return JobOut.model_validate(started) if started else None
+
+    @app.post("/api/series/{sid}/proposals/dismiss", status_code=204)
+    def dismiss_proposal(sid: str, body: DismissIn) -> None:
+        session.dismiss_proposal(known(sid), body.speaker, body.addressee, body.scope, body.pair)
 
     @app.post("/api/cache/clear", status_code=204)
     def clear_cache(request: Request) -> None:

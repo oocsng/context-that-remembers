@@ -115,6 +115,14 @@ def test_lock_scope_is_validated_and_lock_round_trips(client):
     assert client.post(f"/api/series/{TOJ}/locks/remove",
                        json=dict(speaker="a", addressee="b", scope="present")).status_code == 200
     assert client.get(f"/api/series/{TOJ}").json()["locks"] == []
+    assert client.post(f"/api/series/{TOJ}/locks", json={**lock, "scope": "present",
+                                                         "from_page": "nope"}).status_code == 404
+    start = client.get(f"/api/series/{TOJ}").json()["strip"][3]["page_id"]
+    assert client.post(f"/api/series/{TOJ}/locks", json={**lock, "scope": "present", "from_page": start}).status_code == 200
+    [staged] = client.get(f"/api/series/{TOJ}").json()["locks"]
+    assert (staged["from_page"], staged["from_number"]) == (start, 4)
+    assert client.post(f"/api/series/{TOJ}/proposals/dismiss",
+                       json=dict(speaker="a", addressee="b", scope="present", pair=["em", "anh"])).status_code == 204
     assert client.post(f"/api/series/{TOJ}/reset").status_code == 204
 
 
@@ -134,3 +142,13 @@ def test_root_serves_built_index(session, monkeypatch, tmp_path):
     (tmp_path / "index.html").write_text("<p>built</p>", encoding="utf-8")
     r = app_client(session, monkeypatch, tmp_path).get("/")
     assert r.status_code == 200 and r.text == "<p>built</p>"
+
+
+def test_confirm_speaker_round_trips_and_checks_the_line(client):
+    pid = client.get(f"/api/series/{TOJ}").json()["strip"][0]["page_id"]
+    bad = dict(page_id=pid, bubble_id="nope", speaker="Lene", addressee="Siora")
+    assert client.post(f"/api/series/{TOJ}/speakers", json=bad).status_code == 404
+    bid = client.get(f"/api/series/{TOJ}/pages/{pid}").json()["bubbles"][0]["id"]
+    ok = dict(page_id=pid, bubble_id=bid, speaker=" Lene ", addressee="")
+    assert client.post(f"/api/series/{TOJ}/speakers", json=ok).status_code == 200
+    assert client.post(f"/api/series/{TOJ}/speakers/remove", json=dict(page_id=pid, bubble_id=bid)).status_code == 200

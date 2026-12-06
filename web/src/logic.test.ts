@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stepZoom, allButton, byPageNumber, compareLabel, duration, priceOf, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { canFixAddress, dragBox, lockCostLabel, redoPageLabel, skippedCount, skippedReason, stepZoom, allButton, byPageNumber, compareLabel, duration, priceOf, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -361,5 +361,37 @@ describe('byPageNumber', () => {
   it('orders file names like the server does', () => {
     expect(['10.png', 'b.png', '2.png', 'A.jpg'].sort(byPageNumber)).toEqual(['2.png', '10.png', 'A.jpg', 'b.png'])
     expect(['p10.jpg', 'p9.jpg', 'p1.jpg'].sort(byPageNumber)).toEqual(['p1.jpg', 'p9.jpg', 'p10.jpg'])
+  })
+})
+
+describe('reader tools', () => {
+  it('says why a word was left, in plain words', () => {
+    expect(skippedReason('sfx')).toMatch(/hiệu ứng âm thanh/)
+    expect(skippedReason('decorative')).toMatch(/tên truyện/)
+    expect(skippedReason('weird')).toBe('Chữ này đang để nguyên, chưa dịch.')
+    expect(skippedCount(2)).toBe('2 chữ để nguyên')
+  })
+
+  it('turns a drag into a box on the page, whichever way it went', () => {
+    expect(dragBox({ x: 50, y: 80 }, { x: 10.4, y: 20.6 }, 100, 100)).toEqual({ x: 10, y: 21, w: 40, h: 59 })
+    expect(dragBox({ x: -20, y: 10 }, { x: 30, y: 140 }, 100, 100)).toEqual({ x: 0, y: 10, w: 30, h: 90 })
+    expect(dragBox({ x: 5, y: 5 }, { x: 9, y: 40 }, 100, 100)).toBeNull() // a click, not a box
+  })
+
+  it('shows the cost of translating the page again before the reader asks', () => {
+    expect(redoPageLabel({ perPage: 1, pageCost: 0.0004 })).toBe('Dịch lại trang này · ≈ 1 lượt gọi · ~<$0.001')
+    expect(redoPageLabel({ perPage: 2, pageCost: 0.003 })).toBe('Dịch lại trang này · ≈ 2 lượt gọi · ~$0.006')
+    expect(redoPageLabel()).toBe('Dịch lại trang này · ≈ 1 lượt gọi') // no measured cost yet: the calls still show
+  })
+
+  it('fixes address terms only between two known people', () => {
+    expect(canFixAddress({ speaker: 'a', addressee: 'b', narration: false })).toBe(true)
+    expect(canFixAddress({ speaker: 'a', addressee: null, narration: false })).toBe(false)
+    expect(canFixAddress({ speaker: 'narrator', addressee: 'b', narration: true })).toBe(false)
+  })
+
+  it('bounds what a lock may cost', () => {
+    expect(lockCostLabel(0)).toBeNull()
+    expect(lockCostLabel(3, { perPage: 1, pageCost: 0.002 })).toBe('Dịch lại 3 trang đã đọc, tối đa 3 lượt gọi · ~$0.006')
   })
 })

@@ -15,6 +15,7 @@ from src.mt import usage
 from src.openmantra import GOLD as OPENMANTRA_GOLD, NAMES as OPENMANTRA_NAMES
 from src.page_image import open_page_image
 from src.tiers.t1_layout import compute_reading_order
+from src.web import regions, uploads
 from src.web.series import IMG_DIR
 
 Scene = Literal["present", "flashback", "return"]
@@ -107,6 +108,22 @@ class LockOut(BaseModel):
     self_term: str
     target_term: str
     scope: str
+    from_page: str | None = None    # this stage starts here; None = the whole series
+    from_number: int | None = None  # its 1-based page number
+
+
+class ProposalOut(BaseModel):
+    """Cues on several pages say the relationship may have changed. Nothing is applied until the reader locks it."""
+    speaker: str
+    addressee: str
+    speaker_name: str
+    addressee_name: str
+    scope: str
+    pair: list[str]                 # what the cues suggest
+    current: list[str] | None       # what the ledger uses now
+    from_page: str
+    from_number: int
+    evidence: list[str]             # page/bubble of each cue
 
 
 class SeriesStateOut(BaseModel):
@@ -114,6 +131,8 @@ class SeriesStateOut(BaseModel):
     strip: list[StripItem]
     translated: int
     locks: list[LockOut]
+    proposals: list[ProposalOut] = []
+    people: list[PersonOut] = []  # who the reader can pick when confirming a speaker
 
 
 class BubbleOut(BaseModel):
@@ -124,6 +143,17 @@ class BubbleOut(BaseModel):
     w: int
     h: int
     ja: str
+
+
+class SkippedOut(BaseModel):
+    """Words on an uploaded page that are not translated; their art stays as drawn."""
+    id: str
+    x: int
+    y: int
+    w: int
+    h: int
+    ja: str
+    role: str  # what the vision model took it for: sfx, decorative, none
 
 
 class LineOut(BaseModel):
@@ -143,6 +173,13 @@ class LineOut(BaseModel):
     missing: bool
     tokens: list[str]
     warnings: list[str]
+    speaker_unsure: bool = False      # the app does not know who says it or to whom: the reader is asked
+    speaker_confirmed: bool = False   # the reader said who speaks to whom here
+
+
+class PersonOut(BaseModel):
+    id: str
+    name: str
 
 
 class EdgeOut(BaseModel):
@@ -152,6 +189,17 @@ class EdgeOut(BaseModel):
     target_term: str | None
     source: str
     flashback: bool
+
+
+class StageOut(BaseModel):
+    speaker_name: str
+    addressee_name: str
+    scope: str
+    from_number: int  # 1-based page number the stage starts on
+    pair: list[str]
+    source: str       # "table" or "reader"
+    relation: str | None
+    started: bool     # in effect on the page shown (later stages are never used before their page)
 
 
 class TiersOut(BaseModel):
@@ -165,6 +213,7 @@ class TiersOut(BaseModel):
     stack_depth: int
     relation_lines: list[str]
     entities: list[dict]
+    stages: list[StageOut] = []  # the relationship timeline: table rows and reader locks with a start page
     events: list[str]
     k: int
     fill: int
@@ -186,6 +235,9 @@ class PageOut(BaseModel):
     tiers: TiersOut | None
     prefetched: str | None
     compared: bool = False  # the page was also translated without the ledger: lines[].vi_base is that version
+    editable: bool = False  # an uploaded page: the reader can add text the detector missed, or ask for a skipped one
+    skipped: list[SkippedOut] = []
+    untranslated: int = 0  # lines added after the page was translated: they wait for the page to be translated again
 
 
 class BubbleLengthComparison(BaseModel):
@@ -236,7 +288,8 @@ def page_out(session, sid, pid) -> PageOut:
     runner, base = pub if pub else (None, None)
     res = runner.results.get(pid) if runner else None
     order = res.order if res else compute_reading_order(page)
-    n = {bid: i + 1 for i, bid in enumerate(order)}
+    added = [b.bubble_id for b in page.bubbles if b.bubble_id not in order]  # by the reader, after translating
+    n = {bid: i + 1 for i, bid in enumerate([*order, *added])}
     width, height = _size(sid, page)
     index = list(by_id).index(pid)
     out = dict(page_id=pid, index=index, total=len(by_id), image_file=page.image_file, width=width, height=height,
@@ -244,7 +297,14 @@ def page_out(session, sid, pid) -> PageOut:
                truth=page.is_flashback_truth if series.flashback_labels else None,
                bubbles=[BubbleOut(id=b.bubble_id, n=n[b.bubble_id], x=b.x, y=b.y, w=b.w, h=b.h, ja=b.text_ja)
                         for b in page.bubbles],
-               lines=None, tiers=None, prefetched=None)
+               lines=None, tiers=None, prefetched=None, untranslated=len(added) if res else 0)
+    if series.group == "Tải lên":
+        out["editable"] = True
+        saved = regions.page_regions(series, page)
+        out["skipped"] = [SkippedOut(id=r["id"], **{k: round((r.get("bubble") or r["box"])[k]) for k in "xywh"},
+                                     ja=r["ja"], role=r.get("vision_role", r["role"]))
+                          for r in uploads.skipped_regions({"regions": saved, "bubbles": [
+                              {"bubble_id": b.bubble_id} for b in page.bubbles]})]
     if not res:
         return PageOut(**out)
 
@@ -265,7 +325,9 @@ def page_out(session, sid, pid) -> PageOut:
             narration=is_narration(b), pair=list(d.pair) if d and d.pair else None,
             source=source_kind(d.source) if d else None, needs_review=bool(t and t.needs_review),
             vi=t.vi_c1 if t else "", vi_base=bt.vi_c1 if bt else "", missing=bool(t and t.source == "missing"),
-            tokens=res.pronoun_tokens.get(bid, []), warnings=g.warnings if g else []))
+            tokens=res.pronoun_tokens.get(bid, []), warnings=g.warnings if g else [],
+            speaker_unsure=speaker_unsure(a, is_narration(b), runner.theta),
+            speaker_confirmed=bool(a and a.source == "reader")))
 
     view = runner.drpg.ledger_view()
     pack = res.context_pack
@@ -284,6 +346,10 @@ def page_out(session, sid, pid) -> PageOut:
         score=asdict(res.flashback_score) if res.flashback_score else None,
         stack_depth=len(runner.drpg.context_stack), relation_lines=pack.relation_lines if pack else [],
         entities=[dict(id=i, name=n_.name_vi, provisional=n_.provisional) for i, n_ in runner.drpg.nodes.items()],
+        stages=[StageOut(speaker_name=_name(runner, s["speaker"]), addressee_name=_name(runner, s["addressee"]),
+                         scope=s["scope"], from_number=s["from_index"] + 1, pair=s["pair"], source=s["source"],
+                         relation=s["relation"], started=s["from_index"] <= index)
+                for s in view["stages"]],
         events=res.events, k=runner.k, fill=len(runner.tier4.buffer), summary=runner.tier4.summary,
         prompt=pack.render_prompt_block() if pack else "")
     return PageOut(**out)
@@ -298,10 +364,48 @@ def series_state_out(session, sid) -> SeriesStateOut:
                        scene=runner.results[p.page_id].scene_label if p.page_id in done else None,
                        truth=p.is_flashback_truth if series.flashback_labels else None)
              for p in session.pages(sid)]
+    number = {p.page_id: i + 1 for i, p in enumerate(session.pages(sid))}
     locks = [LockOut(speaker=s, addressee=a, speaker_name=_name(runner, s), addressee_name=_name(runner, a),
-                     self_term=self_p, target_term=target_p, scope=scope)
-             for (s, a, scope), (self_p, target_p) in session.locks(sid).items()]
-    return SeriesStateOut(id=sid, strip=strip, translated=len(done), locks=locks)
+                     self_term=self_p, target_term=target_p, scope=scope,
+                     from_page=start or None, from_number=number.get(start) if start else None)
+             for (s, a, scope, start), (self_p, target_p) in sorted(session.locks(sid).items())]
+    people = [PersonOut(id=i, name=n.name_vi) for i, n in (runner.drpg.nodes.items() if runner else [])
+              if i != "narrator"]
+    return SeriesStateOut(id=sid, strip=strip, translated=len(done), locks=locks,
+                          proposals=_proposals(session, sid, runner, number), people=people)
+
+
+def speaker_unsure(a, narration: bool, theta: float) -> bool:
+    """Ask the reader who speaks: nobody named, a guess below θ, or a guessed speaker with no listener. A labelled
+    line with no listener (a monologue in the annotation) is not a question, and neither is the narrator (a title or
+    caption labelled "narrator" on a speech bubble)."""
+    if narration or a is None or a.source == "reader" or a.speaker == "narrator":
+        return False
+    if a.speaker is None or a.confidence < theta:
+        return True
+    return a.addressee is None and a.source in ("vision", "heuristic", "none")
+
+
+def _proposals(session, sid, runner, number) -> list[ProposalOut]:
+    """Open questions: not answered "no", and not already answered by a lock of that pair from that page on."""
+    if runner is None:
+        return []
+    locked = {(s, a, scope, start) for (s, a, scope, start) in session.locks(sid)}
+    dismissed = session.dismissed(sid)
+    ledger = runner.drpg.present_ledger()
+    out = []
+    for q in runner.proposals():
+        key = (q["speaker"], q["addressee"], q["scope"])
+        if (*key, tuple(q["pair"])) in dismissed or (*key, q["from_page"]) in locked:
+            continue
+        edge = ledger.get((q["speaker"], q["addressee"]))
+        current = [edge.self_pronoun, edge.target_pronoun] if edge and edge.self_pronoun and edge.target_pronoun \
+            else None
+        out.append(ProposalOut(speaker=q["speaker"], addressee=q["addressee"],
+                               speaker_name=_name(runner, q["speaker"]), addressee_name=_name(runner, q["addressee"]),
+                               scope=q["scope"], pair=q["pair"], current=current, from_page=q["from_page"],
+                               from_number=number.get(q["from_page"], 0), evidence=q["evidence"]))
+    return out
 
 
 @functools.cache

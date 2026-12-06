@@ -312,7 +312,7 @@ def test_lock_from_page_leaves_earlier_pages_untouched():
 def test_lock_without_from_page_still_covers_the_whole_chapter():
     runner = ChapterRunner(DEMO, "dataset")
     runner.lock_pair("kenta", "haru", "thầy", "Haru")  # existing call: from_page is not given
-    assert runner.drpg.lock_from[("kenta", "haru", "present")] == 0
+    assert [s.from_index for s in runner.drpg.lock_stages[("kenta", "haru", "present")]] == [0]
     for pid in runner.sequence:
         runner.process_page(pid)
         assert all(d.source == "locked" for d in _decisions(runner, pid))
@@ -322,7 +322,7 @@ def test_unlock_forgets_the_start_page():
     runner = ChapterRunner(DEMO, "dataset")
     runner.lock_pair("kenta", "haru", "thầy", "Haru", from_page=runner.sequence[3])
     runner.unlock_pair("kenta", "haru")
-    assert ("kenta", "haru", "present") not in runner.drpg.lock_from
+    assert ("kenta", "haru", "present") not in runner.drpg.lock_stages
 
 
 def test_post_retries_dropped_connection_and_5xx_but_not_4xx(monkeypatch):
