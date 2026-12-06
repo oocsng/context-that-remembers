@@ -22,6 +22,7 @@
 #show raw.where(block: true): it => block(fill: luma(246), inset: 9pt, radius: 4pt, width: 100%, breakable: false, align(left, it))
 #let ja(t) = text(font: "Yu Gothic", lang: "ja", t)
 #let note(body) = block(fill: tint, inset: 9pt, radius: 4pt, width: 100%, body)
+#let tname(s) = text(size: 7.5pt, font: ("Consolas", "DejaVu Sans Mono"), s.replace("_", "_\u{200B}"))
 #let todo(body) = block(stroke: 1pt + warn, inset: 9pt, radius: 4pt, width: 100%)[#text(fill: warn, weight: "bold")[TODO (team):] #body]
 
 // ---------- result charts ----------
@@ -73,7 +74,7 @@
 
 Japanese manga dialogue often leaves out who is speaking to whom. Vietnamese needs a pair of address terms that depends on that relationship. Flashbacks add a second difficulty, because two characters may have addressed each other differently in the past. This report applies the seven problem-solving steps of CSC10014 to both problems. The design keeps a directed ledger of address pairs, one for each speaker and listener, and scores every page to decide when a flashback starts and ends. During a flashback the present ledger is set aside and a temporary one is used. The system is implemented in Python with a web reader.
 
-On 200 hand-labelled Manga109 pages, with narration boxes and Japanese text taken from the labels, the flashback score reaches precision 0.47, recall 0.55 and F1 0.50 under leave-one-series-out tuning (0.65, 0.55 and 0.59 on the pages it was tuned on); the held-out figure is likely still optimistic. On 673 OpenMantra lines with speaker and listener taken from the labels, an accepted address term appears in 44.3% of translations when the model receives the ledger, which is filled mainly from character tables drafted by an AI assistant and approved by team members. It appears in 9.1% when the context built from earlier analysis is removed and the model is told to use the neutral pair. With a 4-billion-parameter model run locally and a prompt rule, added after the error analysis, that turns Japanese honorifics into Vietnamese address terms, the figures are 39.7% and 13.2%. Later speed and repair changes raised the local figure to 40.5 to 41.1% (93.5 to 94.4% on the lines that address the listener) and cut the run on three series from 885 s to 472 s. Neither of the two numeric targets that we measured is met. We report where the method fails and what these measurements do not cover.
+On 200 hand-labelled Manga109 pages, with narration boxes and Japanese text taken from the labels, the flashback score reaches precision 0.47, recall 0.55 and F1 0.50 under leave-one-series-out tuning (0.65, 0.55 and 0.59 on the pages it was tuned on); the held-out figure is likely still optimistic. On 673 OpenMantra lines with speaker and listener taken from the labels, an accepted address term appears in 44.3% of translations when the model receives the ledger, which is filled mainly from character tables drafted by an AI assistant and approved by team members. It appears in 9.1% when the context built from earlier analysis is removed and the model is told to use the neutral pair. With a 4-billion-parameter model run locally and a prompt rule, added after the error analysis, that turns Japanese honorifics into Vietnamese address terms, the figures are 39.7% and 13.2%. Later speed and repair changes raised the local figure to 40.5 to 41.1% (93.5 to 94.4% on the lines that address the listener) and cut the run on three series from 885 s to 472 s. None of the three numeric targets that we measured is met. We report where the method fails and what these measurements do not cover.
 
 #pagebreak()
 
@@ -476,6 +477,24 @@ An optional gateway in #raw("src/localai/") sends requests to a local model firs
 
 On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interface tests and 73 image service tests. After the changes of 2 December and the fixes of 3 December, 366 Python tests, 48 web interface tests and 74 image service tests passed; after the changes of 5 December, 369 Python tests passed (the web interface and image service tests were not run again). A GitHub Actions workflow runs on every pull request and on the main branch. It runs the Python tests; lints, tests and builds the web interface and checks that the committed build matches; and type-checks and tests the image service. The workflow reports failures but cannot block a merge on the repository's plan.
 
+@tab-tests lists nine of these tests, chosen to cover Algorithms 1 to 3, the dark-gutter measurement and the length check. Each runs on a small hand-made input with a known answer; all nine pass on the code of 6 December 2026.
+
+#figure(
+  table(columns: (auto, 1.4fr, 1.5fr, 1.25fr), align: (left, left, left, left),
+    [Part], [Input], [Expected result], [Test],
+    [Algorithm 1], [Dark gutter, no past word on the page], [Entry score 1 (+2 −1); no flashback], [#tname("test_black_only_no_text_cues_not_fired")],
+    [Algorithm 1], [Dark gutter and the narration #ja[十年前]], [Score 5; the flashback starts], [#tname("test_black_plus_narration_lookback_fired")],
+    [Algorithm 1], [White page, #ja[子供の頃] only in a speech bubble], [Score −2; no flashback], [#tname("test_white_plus_speech_lookback_not_fired")],
+    [Algorithm 1], [Narration #ja[昔] on a white page, then on a dark page], [Score 2, no flashback; score 4, flashback], [#tname("test_vague_narration_lookback_needs_another_signal")],
+    [Dark gutter], [Synthetic page with black margins and gutters], [A > 0.30, C > 0.50, gutter flag set], [#tname("test_gutter_detector_fires_on_black_margin")],
+    [Algorithm 2], [Ledger holds tao/mày; PUSH, em/chị written, POP], [tao/mày hidden during the flashback and restored after; em/chị discarded], [#tname("test_flashback_freeze_and_pop_restores_edge")],
+    [Algorithm 3], [Ledger tớ/cậu; reader locks tôi/anh (present) and em/anh (flashback); speaker confidence 0.1], [The lock wins with confidence 1.0; em/anh inside the flashback; the ledger again after unlocking], [#tname("test_locks_override_ledger_persist_and_respect_scope")],
+    [Algorithm 3], [#ja[姉ちゃん] with speaker confidence 0.5, or an empty line with 0.95], [tôi/bạn flagged Needs Review; nothing written to the ledger], [#tname("test_uncertain_inference_never_writes")],
+    [Length check], [Box of 100 × 100 pixels (limit 33 characters); a short line and a line of 60 characters], [The first fits, the second overflows], [#tname("test_length_guardrail")],
+  ),
+  caption: [Selected test cases from the Python test suite.],
+) <tab-tests>
+
 == Running time
 
 Over the 200 flashback pages, run offline on one development machine with no translation request, the whole analysis took a median of 15.7 ms per page (95th percentile 17.6 ms). Loading the image, measured separately, took a median of 9.4 ms. The proposal reported about 1 ms per page for the dark-gutter flag. Our dark-border measurement alone has a median of 1.1 ms after the image is loaded, but the full step is much slower than 1 ms. The project notes record that a change including turning off the model's reasoning mode reduced the two evaluation passes over OpenMantra from about 80 minutes to 5.4 minutes; we did not repeat that timing. The same change also asked for notes only on lines needing review and ran the five series in parallel, so the reduction cannot be credited to one of the three. With the local 4-billion-parameter model on one consumer GPU, the two passes over OpenMantra took about 100 minutes with ten series running at once.
@@ -654,6 +673,10 @@ On the same three series the 4B model took 472 s instead of 885 s. The self term
 
 The code of 3 December makes four changes: the table fallback applies only to pages in the present, so a present-time row can no longer replace a cue-based guess inside a flashback; the summary of earlier pages is built once per page, with the translation of each line and cut on entry boundaries (units pushed out by a page longer than the buffer wait for their translation, and half a header at the start of the summary is gone); the gateway checks that a name in the Japanese appears in the translation (one word of the Vietnamese name is enough); and the guardrail vocabulary gains cô, cháu, mẹ and bố and flags a line that mixes the expected pair with another pair. An offline replay of all five series with a stub translator, before and after, shows what the benchmark can see of this. No address decision of the 428 page runs changes, so the benchmark does not exercise the timeline fix. The prompts of 205 of the 214 pages of the ledger run change, only in the summary block (15 pages had an empty quoted line in the summary before and none now), and the prompts of the comparison run, which has no summary, are identical. The guardrail change only affects warnings. The name check marked 152 of 1,372 gateway calls as failing, 96 of them for that reason alone; the runs used a gateway without the paid fallback, so the answers were kept, and with the fallback on those calls would go to it. The six 4B runs show no change in the scores that exceeds the spread between runs (@tab-speed), so these changes are neither shown to help nor to hurt on this benchmark.
 
+== Bubble fit <sec-fit>
+
+The length check of Section 4 (300 square pixels of the labelled text box per character, at least 8 characters) was applied to the saved outputs of the two final DeepSeek runs with #raw("scripts/score_bubble_length.py"), without calling the model again. Of the 1,592 lines, 6 came back empty in both runs and are left out. With the ledger, 1,327 of the remaining 1,586 lines fit (83.7%) and 259 are too long; in the comparison run, 1,326 fit (83.6%) and 260 are too long. The target of more than 98% is not met, and the ledger makes no difference to length. The check is an estimate from the area of the box; it does not measure the text as drawn on the page.
+
 == Evaluation criteria of the course
 
 #figure(
@@ -677,10 +700,10 @@ The code of 3 December makes four changes: the table fallback applies only to pa
     [Target], [Status], [Evidence],
     [Correct address pair above 90%], [Not met], [Listener term: 44.3% on all rows; 98.6% on the subset defined afterwards (deepseek, 5 December). Local model with rule 8: 39.7% and 83.3%; after @sec-speed: 41.1% and 93.5% (2 December code), 40.5% and 94.4% (3 December code)],
     [Detect above 95% of past scenes], [Not met], [Recall 0.55],
-    [Above 98% of lines fit their bubbles], [Not measured], [The length check was not scored on the evaluation outputs],
+    [Above 98% of lines fit their bubbles], [Not met], [83.7% of 1,586 translated lines with the ledger, 83.6% without (@sec-fit)],
     [Natural reading], [Not measured], [Only the 30-line check by an AI assistant],
     [Correct address terms (proposal)], [Measured], [@tab-address],
-    [Names and titles kept (proposal)], [Names measured, titles not], [91.4% of 58 names],
+    [Names and titles kept (proposal)], [Names measured, titles not], [93.1% of 58 names (deepseek, 5 December)],
     [Consistent address across lines (proposal)], [Measured], [92.9% of 28 pairs (5.6% of 36 under the scorer used until 2 December)],
     [Flashback precision and recall on 200 pages (proposal)], [Measured], [@tab-flash and @tab-series],
     [Reader edit effort (proposal)], [Not measured], [No user study],
