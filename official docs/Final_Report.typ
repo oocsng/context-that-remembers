@@ -621,9 +621,9 @@ To see what the 44.3% measures, we replayed the resolver offline on the same lab
 
 For 658 of the 673 rows the pair came from the character table, and the listener term in that table is accepted by the labels 99.2% of the time. The tables were drafted by an AI assistant from the English text and page art and then approved by team members, all of whom had seen the labels. At least one entry (how two characters address Don) was changed after that check to a term the labels accept, so the 99.2% is not independent evidence. The result therefore does not show that the system can work out relationships by itself, and the inference rules decided only 3 scored rows. The accuracy mostly reflects how often the translator puts the supplied listener term into its line.
 
-=== Error analysis
+=== Error analysis <sec-errors>
 
-Most of the 673 lines do not address the listener in Japanese. In #ja[うちの父親も目が悪かったんだ] ("my father had bad eyes too") the speaker talks about their own family, so a natural translation, "Bố chị cũng bị yếu mắt", uses the correct self term and no term for the listener, and the metric counts it as a miss. In a check of 30 misses that the scorer counted as a wrong term, 27 used a correct self term and contained no term for the listener. Of 30 lines that dropped the pronoun, about 27 read naturally. An AI assistant performed both checks, not the annotators. The checked lines come from the Haiku ledger run with reasoning off, not from the deepseek run.
+Most of the 673 lines do not address the listener in Japanese. In #ja[うちの父親も目が悪かったんだ] ("my father had bad eyes too") the speaker talks about their own family, so a natural translation, "Bố chị cũng bị yếu mắt", uses the correct self term and no term for the listener, and the metric counts it as a miss. Ao Trường Giang checked two random samples from the deepseek ledger run by hand (#raw("manual-check/"), drawn with a fixed seed). Of 30 of the 375 lines that the scorer counted as a miss, 25 used a correct self term and 23 contained no term for the listener; 22 did both. Of 30 of the 177 lines that use neither a self term nor a listener term, 28 read naturally. One person marked each line, so the samples show what kind of error the metric counts rather than give an exact rate.
 
 On the 72 rows that do address the listener, the Haiku ledger run missed 10, and 8 of them keep the Japanese honorific, for example "Aikawa-san" where the labels expect "anh Aikawa"; the deepseek ledger run misses 1 of the 72. @sec-local tests a prompt rule aimed at these errors.
 
@@ -716,7 +716,7 @@ An earlier measurement with the same script used translations saved on 20 Novemb
     [Correct address pair above 90%], [Not met], [Listener term: 44.3% on all rows; 98.6% on the subset defined afterwards (deepseek, 5 December). Local model with rule 8: 39.7% and 83.3%; after @sec-speed: 41.1% and 93.5% (2 December code), 40.5% and 94.4% (3 December code)],
     [Detect above 95% of past scenes], [Not met], [Recall 0.55],
     [Above 98% of lines fit their bubbles], [Not met], [83.7% of 1,586 translated lines with the ledger, 83.6% without (@sec-fit)],
-    [Natural reading], [Not measured], [Only the 30-line check by an AI assistant],
+    [Natural reading], [Sample only], [28 of 30 sampled lines without a pronoun read naturally, one checker (@sec-errors)],
     [Correct address terms (proposal)], [Measured], [@tab-address],
     [Names and titles kept (proposal)], [Names measured, titles not], [93.1% of 58 names (deepseek, 5 December)],
     [Consistent address across lines (proposal)], [Measured], [92.9% of 28 pairs (5.6% of 36 under the scorer used until 2 December)],
@@ -848,7 +848,6 @@ AI tools were used in the following ways.
 - A Claude model drafted all address labels, which team members then verified.
 - An AI assistant drafted the narration and time labels of the flashback set, checked by one team member.
 - An AI assistant drafted the character tables, which team members approved.
-- An AI assistant performed the two 30-line error checks in Section 7.
 - An AI assistant wrote prompt rule 8, ran the local-model evaluation and tested the vision-language model as a flashback signal.
 - Pilot test cases in the proposal were written with AI help.
 - AI coding assistants, mainly Claude Code, wrote most of the code. Team members decided each change, read the code, ran the tests and corrected it.
