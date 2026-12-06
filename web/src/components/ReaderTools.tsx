@@ -205,7 +205,7 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
             {close('Bỏ chọn câu', () => { set({ fixing: false }); p.onSelect(null) })}
           </div>
           {s.fixing ? (
-            <LockForm key={line!.bubble_id} sid={sid} line={line!} scene={page.scene} translated={p.translated} busy={p.busy} heading={false}
+            <LockForm key={line!.bubble_id} sid={sid} line={line!} scene={page.scene} pageId={page.page_id} pageIndex={page.index} translated={p.translated} busy={p.busy} heading={false}
               note={lockCostLabel(p.translated, p.price)}
               onCancel={() => set({ fixing: false })}
               onLocked={() => {

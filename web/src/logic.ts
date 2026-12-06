@@ -153,7 +153,7 @@ export const callsLabel = (pages: number, price: Price = READING) => {
 export const compareLabel = (pages: number, price: Price) =>
   `Dịch đối chiếu ${pages} trang` + (price.pageCost && pages ? ` · ~${usd(pages * price.pageCost)}` : '')
 
-const withReplay = (verb: string, translatedPages: number) => (translatedPages ? `${verb} · dịch lại ${translatedPages} trang` : verb)
+export const withReplay = (verb: string, translatedPages: number) => (translatedPages ? `${verb} · dịch lại ${translatedPages} trang` : verb)
 export const applyLabel = (translatedPages: number) => withReplay('Áp dụng', translatedPages)
 export const lockLabel = (translatedPages: number) => withReplay('Khoá', translatedPages)
 export const unlockLabel = (translatedPages: number) => withReplay('Bỏ khoá', translatedPages)

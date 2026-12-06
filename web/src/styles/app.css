@@ -448,3 +448,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .chip-btn.ja { font-family: var(--font-ja); }
 .chip-btn:disabled { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .chip-btn:active:not(:disabled) { transform: none; } }
+
+/* "Ai nói?" and "Quan hệ có thể đã đổi": the app asks the reader instead of guessing */
+.chip.unsure { --d: var(--d-rev); --c: var(--c-rev); padding: 0 6px; }
+.chip.unsure::before { display: none; }
+.btn-quiet.ask { color: var(--c-rev); font-weight: 600; }
+.proposals { border: 1px solid var(--d-rev); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+.proposals li { margin: 8px 0; }
+.proposals .actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }

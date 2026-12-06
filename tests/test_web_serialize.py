@@ -124,6 +124,30 @@ def test_series_state_strip_and_locks(session):
     assert (lock.self_term, lock.target_term, lock.scope) == ("em", "chị", "present")
 
 
+def test_relationship_questions_until_answered(session):
+    ids = page_ids(session, TOJ)
+    translate(session, TOJ, ids[3])
+    drpg = session.runners(TOJ)[0].drpg
+    assert series_state_out(session, TOJ).proposals == []  # Tojime's cues raise none (scripts/probe_relationship_proposals.py)
+    for pid in ids[1:3]:  # as if お兄ちゃん had appeared on two pages
+        drpg.note_contradiction("Lene", "Siora", "present", ("em", "anh"), pid, "b1")
+    [q] = series_state_out(session, TOJ).proposals
+    assert (q.speaker_name, q.addressee_name, q.pair, q.from_page, q.from_number) == (
+        "Lene", "Siora", ["em", "anh"], ids[1], 2)
+    assert q.evidence == [f"{ids[1]}/b1", f"{ids[2]}/b1"]
+    session.dismiss_proposal(TOJ, "Lene", "Siora", "present", ["em", "anh"])
+    assert series_state_out(session, TOJ).proposals == []  # "no": nothing translated, the question goes away
+
+
+def test_a_lock_from_the_first_page_of_a_question_answers_it(session):
+    ids = page_ids(session, TOJ)
+    translate(session, TOJ, ids[3])
+    for pid in ids[1:3]:
+        session.runners(TOJ)[0].drpg.note_contradiction("Lene", "Siora", "present", ("em", "anh"), pid, "b1")
+    session._state[TOJ].locks[("Lene", "Siora", "present", ids[1])] = ("em", "anh")  # what "Áp dụng" sends
+    assert series_state_out(session, TOJ).proposals == []
+
+
 def test_reading_mode_has_no_version_without_the_ledger(session):
     pid = page_ids(session, TOJ)[1]  # the first two pages have rows in the address gold
     translate(session, TOJ, pid)
@@ -182,3 +206,26 @@ def test_status_has_settings_and_cache_counts(session):
     out = status_out(session)
     assert out.settings.k == 12 and out.model_error is None
     assert out.cache_calls is None and out.cache_hits is None
+
+
+def test_who_is_asked_who_speaks():
+    from src.data_model import SpeakerAssignment
+    from src.web.serialize import speaker_unsure
+
+    def a(spk, adr, conf, src):
+        return SpeakerAssignment(bubble_id="b", speaker=spk, addressee=adr, confidence=conf, source=src)
+    assert speaker_unsure(a(None, None, 0.0, "none"), False, 0.7)              # nobody named
+    assert speaker_unsure(a("(girl)", "Yuki", 0.5, "vision"), False, 0.7)      # a guess below θ
+    assert speaker_unsure(a("(girl)", None, 0.75, "vision"), False, 0.7)       # a guess with no listener
+    assert not speaker_unsure(a("(girl)", "Yuki", 0.75, "vision"), False, 0.7)
+    assert not speaker_unsure(a("Lene", None, 1.0, "annotation"), False, 0.7)  # a labelled monologue
+    assert not speaker_unsure(a("Lene", None, 1.0, "reader"), False, 0.7)      # the reader already said
+    assert not speaker_unsure(a(None, None, 0.0, "none"), True, 0.7)           # narration
+    assert not speaker_unsure(a("narrator", None, 0.5, "heuristic"), False, 0.7)  # a title the labels give the narrator
+    assert not speaker_unsure(None, False, 0.7)
+
+
+def test_series_state_lists_the_people_to_pick(session):
+    translate(session, TOJ, page_ids(session, TOJ)[2])
+    people = {p.id for p in series_state_out(session, TOJ).people}
+    assert {"Lene", "Siora"} <= people and "narrator" not in people

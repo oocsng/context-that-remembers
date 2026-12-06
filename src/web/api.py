@@ -47,6 +47,7 @@ class LockIn(BaseModel):
     self_term: str
     target_term: str
     scope: Literal["present", "flashback"]
+    from_page: str | None = None  # the relationship changes at this page; None = the whole series
 
 
 class BoxIn(BaseModel):
@@ -75,6 +76,26 @@ class UnlockIn(BaseModel):
     speaker: str
     addressee: str
     scope: Literal["present", "flashback"]
+    from_page: str | None = None
+
+
+class SpeakerIn(BaseModel):
+    page_id: str
+    bubble_id: str
+    speaker: str | None = None    # a person's id, or a new name; None = nobody / unknown
+    addressee: str | None = None
+
+
+class SpeakerRemoveIn(BaseModel):
+    page_id: str
+    bubble_id: str
+
+
+class DismissIn(BaseModel):
+    speaker: str
+    addressee: str
+    scope: Literal["present", "flashback"]
+    pair: list[str]
 
 
 def create_app(session: Session | None = None) -> FastAPI:
@@ -241,14 +262,36 @@ def create_app(session: Session | None = None) -> FastAPI:
 
     @app.post("/api/series/{sid}/locks")
     def add_lock(sid: str, body: LockIn) -> JobOut | None:
-        started = session.add_lock(known(sid), body.speaker, body.addressee, body.self_term, body.target_term,
-                                   body.scope)
+        try:
+            started = session.add_lock(known(sid), body.speaker, body.addressee, body.self_term, body.target_term,
+                                       body.scope, body.from_page)
+        except ValueError as e:
+            raise HTTPException(404, str(e)) from e
         return JobOut.model_validate(started) if started else None
 
     @app.post("/api/series/{sid}/locks/remove")
     def remove_lock(sid: str, body: UnlockIn) -> JobOut | None:
-        started = session.remove_lock(known(sid), body.speaker, body.addressee, body.scope)
+        started = session.remove_lock(known(sid), body.speaker, body.addressee, body.scope, body.from_page)
         return JobOut.model_validate(started) if started else None
+
+    @app.post("/api/series/{sid}/speakers")
+    def confirm_speaker(sid: str, body: SpeakerIn) -> JobOut | None:
+        clean = lambda v: v.strip() if v and v.strip() else None  # noqa: E731
+        try:
+            started = session.confirm_speaker(known(sid), body.page_id, body.bubble_id,
+                                              clean(body.speaker), clean(body.addressee))
+        except ValueError as e:
+            raise HTTPException(404, str(e)) from e
+        return JobOut.model_validate(started) if started else None
+
+    @app.post("/api/series/{sid}/speakers/remove")
+    def remove_speaker(sid: str, body: SpeakerRemoveIn) -> JobOut | None:
+        started = session.remove_speaker(known(sid), body.page_id, body.bubble_id)
+        return JobOut.model_validate(started) if started else None
+
+    @app.post("/api/series/{sid}/proposals/dismiss", status_code=204)
+    def dismiss_proposal(sid: str, body: DismissIn) -> None:
+        session.dismiss_proposal(known(sid), body.speaker, body.addressee, body.scope, body.pair)
 
     @app.post("/api/cache/clear", status_code=204)
     def clear_cache(request: Request) -> None:

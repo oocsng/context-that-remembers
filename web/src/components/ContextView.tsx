@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Hint } from './Hint'
 import { LedgerGraph } from './LedgerGraph'
 import { api, unwrap } from '../api'
-import { UNTRANSLATED, sourceLabel, speakerSourceLabel, unlockLabel } from '../logic'
+import { UNTRANSLATED, sourceLabel, speakerSourceLabel, unlockLabel, withReplay } from '../logic'
 import type { components } from '../schema'
 
 type Page = components['schemas']['PageOut']
 type Edge = components['schemas']['EdgeOut']
 type Lock = components['schemas']['LockOut']
+type Proposal = components['schemas']['ProposalOut']
+type Stage = components['schemas']['StageOut']
 type Source = Parameters<typeof sourceLabel>[0]
 // the generated schema types these as free-form dicts
 type Speaker = { bubble_id: string; speaker_name: string | null; addressee_name: string | null; source: string; confidence: number | null; yakuwarigo: string[] }
@@ -48,12 +50,16 @@ interface Props {
   page: Page
   sid: string
   locks: Lock[]
+  proposals: Proposal[] // "did this relationship change?": cues on several pages, nothing applied yet
   translated: number // pages a removed lock replays
   onChanged(): void
   busy: boolean // a job is running: the server would refuse
 }
 
-export function ContextView({ page, sid, locks, translated, onChanged, busy }: Props) {
+const pairText = (p: readonly string[] | null | undefined) => (p && p.length === 2 ? `${p[0]} – ${p[1]}` : '—')
+const stageSource = (s: string) => (s === 'reader' ? 'khoá của người đọc' : 'bảng nhân vật')
+
+export function ContextView({ page, sid, locks, proposals, translated, onChanged, busy }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const t = page.tiers
@@ -63,11 +69,11 @@ export function ContextView({ page, sid, locks, translated, onChanged, busy }: P
   const score = t.score as Score | null
   const entities = t.entities as unknown as Entity[]
   const n = new Map(page.bubbles.map((b) => [b.id, b.n]))
-  const unlock = async (l: Lock) => {
+  const send = async (call: () => Promise<unknown>) => {
     setError(null)
     setSending(true)
     try {
-      await unwrap(api.POST('/api/series/{sid}/locks/remove', { params: { path: { sid } }, body: { speaker: l.speaker, addressee: l.addressee, scope: l.scope as 'present' | 'flashback' } }))
+      await call()
       onChanged()
     } catch (e) {
       setError((e as Error).message)
@@ -75,6 +81,19 @@ export function ContextView({ page, sid, locks, translated, onChanged, busy }: P
       setSending(false)
     }
   }
+  const scopeOf = (s: string) => s as 'present' | 'flashback'
+  const unlock = (l: Lock) => send(() => unwrap(api.POST('/api/series/{sid}/locks/remove', {
+    params: { path: { sid } }, body: { speaker: l.speaker, addressee: l.addressee, scope: scopeOf(l.scope), from_page: l.from_page ?? null },
+  })))
+  // "yes": a reader lock of the suggested pair from the question's first page; the pages before keep theirs
+  const accept = (q: Proposal) => send(() => unwrap(api.POST('/api/series/{sid}/locks', {
+    params: { path: { sid } },
+    body: { speaker: q.speaker, addressee: q.addressee, self_term: q.pair[0], target_term: q.pair[1], scope: scopeOf(q.scope), from_page: q.from_page },
+  })))
+  const dismiss = (q: Proposal) => send(() => unwrap(api.POST('/api/series/{sid}/proposals/dismiss', {
+    params: { path: { sid } }, body: { speaker: q.speaker, addressee: q.addressee, scope: scopeOf(q.scope), pair: q.pair },
+  })))
+  const stages = (t.stages ?? []) as Stage[]
   return (
     <div className="pane ctx">
       <nav aria-label="Các tầng">
@@ -132,18 +151,53 @@ export function ContextView({ page, sid, locks, translated, onChanged, busy }: P
             {score.signals.length > 0 && <ul className="plain num">{score.signals.map(([k, v]) => <li key={k}>{k}: {v}</li>)}</ul>}
           </>
         )}
+        {proposals.length > 0 && (
+          <div className="proposals" role="region" aria-labelledby="h-proposals">
+            <h3 id="h-proposals">Quan hệ có thể đã đổi</h3>
+            <p className="empty">Lời thoại ở nhiều trang gợi ý một cặp khác với sổ. Chưa áp dụng gì: bạn xác nhận thì cặp mới dùng từ trang đó, các trang trước giữ cặp cũ.</p>
+            <ul className="plain">
+              {proposals.map((q) => (
+                <li key={[q.speaker, q.addressee, q.scope, ...q.pair].join('|')}>
+                  <b>{q.speaker_name} → {q.addressee_name}</b>: đang <b>{pairText(q.current)}</b>, từ trang {q.from_number} lời thoại gợi ý <b>{pairText(q.pair)}</b>
+                  <span className="empty"> · bằng chứng: {q.evidence.join(', ')}</span>
+                  <div className="actions">
+                    <button className="btn-primary" disabled={busy || sending} onClick={() => accept(q)}>{withReplay(`Áp dụng từ trang ${q.from_number}`, Math.max(0, translated - q.from_number + 1))}</button>
+                    <button className="btn-quiet" disabled={busy || sending} onClick={() => dismiss(q)}>Không đổi</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <h3>Khoá của người đọc</h3>
         {locks.length ? (
-          <Table head={['Người nói', 'Người nghe', 'Tự xưng', 'Gọi người nghe', 'Phạm vi', '']}>
-            {locks.map((l) => (
-              <tr key={l.speaker + '|' + l.addressee + '|' + l.scope}>
+          <Table head={['Người nói', 'Người nghe', 'Tự xưng', 'Gọi người nghe', 'Phạm vi', 'Từ trang', '']}>
+            {locks.map((l) => {
+              const label = unlockLabel(Math.max(0, translated - (l.from_number ?? 1) + 1)) // pages before the lock's start are not asked again
+              return (
+              <tr key={[l.speaker, l.addressee, l.scope, l.from_page ?? ''].join('|')}>
                 <td>{l.speaker_name}</td><td>{l.addressee_name}</td><td>{l.self_term}</td><td>{l.target_term}</td><td>{scopeLabel(l.scope)}</td>
-                <td><button className="btn-quiet" disabled={busy || sending} onClick={() => unlock(l)} aria-label={`${unlockLabel(translated)}: ${l.speaker_name} → ${l.addressee_name}, ${scopeLabel(l.scope)}`}>{unlockLabel(translated)}</button></td>
+                <td className="num">{l.from_number ?? 'cả bộ'}</td>
+                <td><button className="btn-quiet" disabled={busy || sending} onClick={() => unlock(l)} aria-label={`${label}: ${l.speaker_name} → ${l.addressee_name}, ${scopeLabel(l.scope)}`}>{label}</button></td>
               </tr>
-            ))}
+              )
+            })}
           </Table>
         ) : <p className="empty">Chưa khoá cặp nào.</p>}
         {error && <p className="err" role="alert">{error}</p>}
+        {stages.length > 0 && (
+          <>
+            <h3>Quan hệ theo trang</h3>
+            <Table head={['Từ trang', 'Người nói', 'Người nghe', 'Cặp', 'Quan hệ', 'Nguồn', 'Ở trang này']}>
+              {stages.map((s, i) => (
+                <tr key={i}>
+                  <td className="num">{s.from_number}</td><td>{s.speaker_name}</td><td>{s.addressee_name}</td><td>{pairText(s.pair)}</td>
+                  <td>{s.relation ?? '—'}</td><td>{stageSource(s.source)}</td><td>{s.started ? 'đang dùng' : 'chưa tới'}</td>
+                </tr>
+              ))}
+            </Table>
+          </>
+        )}
         <h3>Nhân vật trong sổ</h3>
         <ul className="plain ents">{entities.map((e) => <li key={e.id}>{e.name}{e.provisional && '*'}</li>)}</ul>
         <p className="legend">* tạm thời: nhân vật lạ, chưa đủ bằng chứng.</p>
