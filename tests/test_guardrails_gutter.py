@@ -4,6 +4,7 @@ from PIL import Image
 
 from src.data_model import Bubble, PageInput, TranslationResult
 from src.guardrails import check_bubble, contains_token, uses_any_pronoun
+from src.metrics import BubbleLengthScore, score_bubble_lengths
 from src.tiers.t3_drpg import RelationEdge
 from src.tiers.gutter import detect_flashback
 
@@ -22,6 +23,15 @@ def test_length_guardrail():
     ok = check_bubble(small, translation("Câu ngắn."), None, {})
     long = check_bubble(small, translation("X" * 60), None, {})
     assert ok.length_ok and not long.length_ok
+
+
+def test_bubble_length_score_uses_guardrail_limit_and_excludes_blank_lines():
+    small = bubble(w=100, h=100)
+    lines = ["Có.", "a" * 33, "b" * 34, "", " " * 34]
+    checked = [(text, check_bubble(small, translation(text), None, {}).length_ok) for text in lines]
+    assert [ok for _, ok in checked] == [True, True, False, True, False]
+    assert score_bubble_lengths(checked) == BubbleLengthScore(5, 3, 2, 1, 2, 2 / 3)
+    assert score_bubble_lengths(checked[-2:]) == BubbleLengthScore(2, 0, 0, 0, 2, None)
 
 
 def test_guardrail_flags_japanese_left_in_the_translation():

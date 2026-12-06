@@ -64,6 +64,7 @@ export function MetricsView({ sid, strip, version }: { sid: string; strip: compo
   const d = q.data?.sid === sid ? q.data : undefined
   const address = d?.metrics.address as unknown as Address | null | undefined // the schema types both blocks as open dicts
   const fb = d?.metrics.flashback as unknown as Flashback | null | undefined
+  const length = d?.metrics.bubble_length
   const { cache_calls: calls, cache_hits: hits } = d?.status ?? {}
   return (
     <div className="pane met">
@@ -113,6 +114,22 @@ export function MetricsView({ sid, strip, version }: { sid: string; strip: compo
             <summary>Dữ liệu thô</summary>
             <pre className="prompt">{JSON.stringify(address, null, 2)}</pre>
           </details>
+        </section>
+      )}
+      {length && (
+        <section aria-labelledby="m-length">
+          <h2 id="m-length">Tỷ lệ câu vừa bóng</h2>
+          <Heads
+            items={([
+              ['Có sổ (C1)', length.c1],
+              ['Không sổ (C0)', length.c0],
+            ] as const).map(([label, row]) => ({
+              label,
+              value: row.fit_rate === null ? '—' : `${(row.fit_rate * 100).toFixed(1)}%`,
+              sub: `${row.fit}/${row.checked} vừa bóng · ${row.overflow} tràn · ${row.blank} trống`,
+            }))}
+          />
+          <p className="empty">Ước lượng theo số ký tự và diện tích bóng thoại. Tỷ lệ chỉ tính các câu có bản dịch.</p>
         </section>
       )}
       {fb && (

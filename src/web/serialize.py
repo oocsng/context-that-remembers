@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from scripts.score_address import score as score_address
 from src.data_model import is_narration
-from src.metrics import summarize_run
+from src.metrics import BubbleLengthScore, bubble_length_metrics, summarize_run
 from src.openmantra import GOLD as OPENMANTRA_GOLD, NAMES as OPENMANTRA_NAMES
 from src.page_image import open_page_image
 from src.tiers.t1_layout import compute_reading_order
@@ -182,11 +182,17 @@ class PageOut(BaseModel):
     prefetched: str | None
 
 
+class BubbleLengthComparison(BaseModel):
+    c0: BubbleLengthScore
+    c1: BubbleLengthScore
+
+
 class MetricsOut(BaseModel):
     pages_done: int
     pages_total: int
     address: dict | None
     flashback: dict | None
+    bubble_length: BubbleLengthComparison | None
 
 
 def _name(runner, node_id):
@@ -298,6 +304,13 @@ def metrics_out(session, sid) -> MetricsOut:
     series, pub = session.registry[sid], session.runners(sid)
     done = [p for p in session.pages(sid) if pub and p.page_id in pub[0].results]  # same snapshot as `pub`
     address = flashback = None
+    bubble_length = None
+    if pub and done:
+        c1, c0 = pub
+        bubble_length = BubbleLengthComparison(
+            c0=bubble_length_metrics(c0.results.values()),
+            c1=bubble_length_metrics(c1.results.values()),
+        )
     if series.address_gold and done:
         scores = []
         for rn in pub:  # ledger run, then the no-ledger run
@@ -312,7 +325,8 @@ def metrics_out(session, sid) -> MetricsOut:
         fb, kt, lat = s["flashback_detection"], s["kendall_tau"], s["latency_ms"]["total_ms"]
         flashback = {**fb, "tau_mean": kt["mean_ours"], "tau_naive": kt["mean_naive_baseline"],
                      "p50_ms": lat["p50"], "p95_ms": lat["p95"]}
-    return MetricsOut(pages_done=len(done), pages_total=series.pages, address=address, flashback=flashback)
+    return MetricsOut(pages_done=len(done), pages_total=series.pages, address=address,
+                      flashback=flashback, bubble_length=bubble_length)
 
 
 def status_out(session) -> StatusOut:
