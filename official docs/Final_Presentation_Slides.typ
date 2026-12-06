@@ -317,7 +317,7 @@
   #v(-0.2em)
   #grid(columns: (1fr, 1fr, 1fr), column-gutter: 0.8cm,
     block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Learn who speaks while reading*\ #text(size: 18pt, fill: muted)[no hand labels; ask the reader when unsure]],
-    block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Relationships that change*\ #text(size: 18pt, fill: muted)[rivals → lovers, applied from the page it happens]],
+    block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Relationships that change*\ #text(size: 18pt, fill: muted)[built: the translator flags rivals → lovers, the reader confirms; next: a real story]],
     block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Start mid-series*\ #text(size: 18pt, fill: muted)[a series sheet with sources, no spoilers]],
   )
   #v(0.6em)
