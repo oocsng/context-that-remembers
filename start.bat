@@ -1,5 +1,7 @@
 @echo off
 cd /d "%~dp0"
+set PYTHONIOENCODING=utf-8
+set OPENBLAS_NUM_THREADS=1
 if not exist .venv\Scripts\python.exe (
   echo Run setup.bat first.
   pause

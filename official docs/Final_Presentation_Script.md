@@ -72,7 +72,7 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 - **Bộ tải lên chưa dịch xong, hoặc mất mạng.** Làm cả phần demo trên Tojime no Siora: bộ này có trong cache và không cần mạng. Nói: "Bộ này đã dịch sẵn; bộ tải lên vẫn đang chạy."
 - **App không hiện trong 10 giây.** Quay lại slide 5. Hai trang trên slide do chính app vẽ; nói theo ba vòng tròn và hai câu bên phải.
 - **Model báo lỗi giữa chừng.** Không bấm dịch lại; chuyển sang Tojime.
-- **Chữ Nhật sót ở Tojime trang 5 (bóng 16, chữ 閉).** Lỗi bước xoá chữ: glyph nằm sát viền bóng nên bị coi là viền. Đã sửa ở nhánh `feat/reader-cost` (chưa vào main lúc viết dòng này); ảnh trên slide 5 vẽ bằng bản đã sửa. Nếu app trên máy chiếu chưa có bản sửa thì dùng So sánh và Ngữ cảnh, không dùng Đọc ở trang này. Có người hỏi thì nói thẳng.
+- **Chữ Nhật sót ở Tojime trang 5 (bóng 16, chữ 閉).** Lỗi bước xoá chữ: glyph nằm sát viền bóng nên bị coi là viền. Đã sửa và merge vào `main` (PR #46 và #50); ảnh trên slide 5 cũng vẽ bằng bản đã sửa. Nếu chạy nhầm bản cũ chưa có bản sửa thì dùng So sánh và Ngữ cảnh, không dùng Đọc ở trang này. Có người hỏi thì nói thẳng.
 
 ---
 
@@ -102,7 +102,7 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 [Slide 7] For flashbacks, tuning cut false alarms from 67 to 16 and raised F1 from 0.43 to 0.59, on the same pages. Tuned on four series and tested on the fifth, F1 is 0.50. Analysis takes 15.7 milliseconds per page. ✂ Twenty of the 25 misses carry no signal we compute.
 
-[Slide 8] We met none of our numeric targets. The main reason for the address target: on 658 of 673 lines the pair came from the character table we approved. So we showed the translator uses a pair well; finding the pair alone is the next step.
+[Slide 8] We met none of our numeric targets. All-row address accuracy is 44.3 percent because the metric penalises lines that naturally omit a pronoun — on the 72 lines that address the listener it is 98.6. Even so, on 658 of 673 lines the pair came from the character table we approved, so we showed the translator uses a pair well; finding the pair alone is the next step.
 
 **Châu Tiến Phát · slides 9–10**
 
@@ -138,7 +138,7 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 
 [Slide 7] Về hồi tưởng, tinh chỉnh giảm báo nhầm từ 67 xuống 16, F1 tăng từ 0,43 lên 0,59, đo trên chính các trang đã dùng để chỉnh. Chỉnh trên bốn bộ rồi thử trên bộ thứ năm thì F1 là 0,50. Phân tích mất 15,7 mili-giây mỗi trang. ✂ 20 trong 25 lần bỏ sót không có tín hiệu nào mà nhóm tính được.
 
-[Slide 8] So với mục tiêu tự đặt, nhóm không đạt mục tiêu số nào. Lý do chính ở mục tiêu xưng hô: ở 658 trên 673 câu, cặp xưng hô đến từ bảng nhân vật mà nhóm đã duyệt. Nên kết quả cho thấy trình dịch dùng đúng một cặp được cho sẵn, chứ chưa cho thấy hệ thống tự suy ra quan hệ.
+[Slide 8] So với mục tiêu tự đặt, nhóm không đạt mục tiêu số nào. Xưng hô toàn tập chỉ 44,3% vì thước đo phạt các câu dịch tự nhiên bỏ đại từ — còn trên 72 câu gọi người nghe đạt 98,6%. Dù vậy, ở 658 trên 673 câu, cặp xưng hô đến từ bảng nhân vật mà nhóm đã duyệt, nên kết quả cho thấy trình dịch dùng tốt cặp được cho sẵn, còn tự suy ra quan hệ là bước tiếp theo.
 
 **Châu Tiến Phát · slide 9–10**
 
@@ -164,3 +164,5 @@ Không commit ảnh Manga109 vào repo, không đăng lên mạng.
 | "Sao không dùng model thị giác để phát hiện hồi tưởng?" | Nhóm đã thử qwen3-vl-4b làm tín hiệu thêm. Nó báo nhầm 90 trên 145 trang hiện tại, và F1 giảm còn 0,49–0,51. Slide 7. |
 | "Nhóm không đọc được tiếng Nhật thì gán nhãn thế nào?" | Dùng bản tiếng Anh, dấu hiệu trong tranh và một bảng dấu hiệu. Mọi bản nháp của AI đều có người kiểm; 19 nhãn hồi tưởng được sửa khi duyệt. Slide 3 và slide 9. |
 | "Sao một số chữ trên tranh vẫn là tiếng Nhật?" | App chỉ xoá và vẽ lại chữ trong bóng thoại. Chữ hiệu ứng lớn vẽ trong tranh chưa được dịch, và nhóm ghi đây là giới hạn. |
+| "Tỉ lệ vừa bong bóng 83,7% cải thiện thế nào?" | 158 trên 259 câu tràn chỉ vượt nhẹ (≤ 25%, nhiều câu chỉ dư 1–2 ký tự) vì prompt hiện chưa truyền giới hạn ký tự `max_chars` của từng bóng. Bước tiếp theo là truyền `max_chars` vào từng bóng (không thêm lượt gọi API) và đo thêm độ vừa thực tế từ engine vẽ chữ. Slide 8. |
+| "Nhận diện hồi tưởng 0,50 còn nâng cấp được không?" | Phân tích lỗi cho thấy regex còn sót mốc năm tuyệt đối (`一八九八年`), chữ hiragana (`ころ`), và 20/25 ca thiếu tín hiệu thị giác. Bước tiếp theo là dùng ngữ cảnh hội thoại của trang so với tóm tắt T4 trang trước bằng LLM text (tránh nhầm bối cảnh cổ trang như VLM 4B) và đánh giá trên một tập chương liên tiếp mới hoàn toàn tách biệt. Slide 7. |

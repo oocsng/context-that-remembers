@@ -260,7 +260,7 @@
 ]
 
 // ---------- 7. Results: flashbacks ----------
-#slide[Tuning halved the false alarms][
+#slide[Tuning cut false alarms by 76%][
   #v(1fr)
   #grid(columns: (1fr, 1fr, 1fr), column-gutter: 1cm,
     card(fill: tint)[FALSE ALARMS, 200 SPREADS][#big([67 → 16], [after one round of tuning], size: 40pt)],
