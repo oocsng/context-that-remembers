@@ -1,6 +1,6 @@
 import createClient from 'openapi-fetch'
 import { useEffect, useState } from 'react'
-import type { paths } from './schema'
+import type { components, paths } from './schema'
 
 export const api = createClient<paths>({ baseUrl: '' })
 
@@ -13,6 +13,15 @@ export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response
     throw Object.assign(new Error(message), { status: r.response.status })
   }
   return r.data as T // undefined for an empty 204
+}
+
+/** "yes" locks the suggested pair from the question's first page (earlier pages keep theirs); "no" only drops it */
+export function answerProposal(sid: string, q: components['schemas']['ProposalOut'], yes: boolean) {
+  const who = { speaker: q.speaker, addressee: q.addressee, scope: q.scope as 'present' | 'flashback' }
+  const params = { path: { sid } }
+  return yes
+    ? unwrap(api.POST('/api/series/{sid}/locks', { params, body: { ...who, self_term: q.pair[0], target_term: q.pair[1], from_page: q.from_page } }))
+    : unwrap(api.POST('/api/series/{sid}/proposals/dismiss', { params, body: { ...who, pair: q.pair } }))
 }
 
 /** the server answers 503 only when the redraw sidecar or its models are missing */

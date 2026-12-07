@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canFixAddress, dragBox, lockCostLabel, redoPageLabel, skippedCount, skippedReason, stepZoom, allButton, byPageNumber, compareLabel, duration, priceOf, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { dueProposals, canFixAddress, dragBox, lockCostLabel, redoPageLabel, skippedCount, skippedReason, stepZoom, allButton, byPageNumber, compareLabel, duration, priceOf, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -393,5 +393,14 @@ describe('reader tools', () => {
   it('bounds what a lock may cost', () => {
     expect(lockCostLabel(0)).toBeNull()
     expect(lockCostLabel(3, { perPage: 1, pageCost: 0.002 })).toBe('Dịch lại 3 trang đã đọc, tối đa 3 lượt gọi · ~$0.006')
+  })
+})
+
+describe('dueProposals', () => {
+  it('asks only once the reader has reached the page, and never for an unknown page (0)', () => {
+    const qs = [{ from_number: 3 }, { from_number: 0 }]
+    expect(dueProposals(qs, 2)).toEqual([])
+    expect(dueProposals(qs, 3)).toEqual([{ from_number: 3 }])
+    expect(dueProposals(qs, 4)).toEqual([{ from_number: 3 }])
   })
 })

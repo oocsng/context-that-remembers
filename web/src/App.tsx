@@ -18,7 +18,7 @@ import { UploadDialog } from './components/UploadDialog'
 import { UploadPreview } from './components/UploadPreview'
 import type { ZoomView } from './components/Zoomable'
 import { api, unwrap, useApi } from './api'
-import { byPageNumber, inReadingOrder, keyAction, lineHues, oneRowWidth, openUpload, priceOf, readSurface, stepLine, stepZoom } from './logic'
+import { dueProposals, byPageNumber, inReadingOrder, keyAction, lineHues, oneRowWidth, openUpload, priceOf, readSurface, stepLine, stepZoom } from './logic'
 import type { components } from './schema'
 import { useJob } from './useJob'
 
@@ -252,10 +252,12 @@ export default function App() {
     return () => removeEventListener('keydown', onKey)
   })
 
+  // relationship questions, only about pages the reader has reached (no spoilers)
+  const proposals = dueProposals<components['schemas']['ProposalOut']>(state.data?.id === sid ? state.data?.proposals ?? [] : [], index + 1)
   const select = (id: string | null) => setSt((s) => ({ ...s, selected: id }))
   const tools = useReaderTools({
     sid, page, on: mode === 'read' && !peek, selected: st.selected, explore: st.explore, busy: running,
-    translated: state.data?.translated ?? 0, price: priceOf(status.data), onSelect: select,
+    translated: state.data?.translated ?? 0, price: priceOf(status.data), proposals, onSelect: select,
     onChanged: () => {
       loaded.reload()
       state.reload()
@@ -355,7 +357,7 @@ export default function App() {
             />
           )}
           {sid && mode === 'context' && page && (
-            <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} proposals={state.data?.id === sid ? state.data.proposals ?? [] : []} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} busy={running} />
+            <ContextView key={sid + page.page_id} page={page} sid={sid} locks={state.data?.id === sid ? state.data.locks : []} proposals={proposals} translated={state.data?.translated ?? 0} onChanged={jobs.refresh} busy={running} />
           )}
           {sid && mode === 'read' && page && (readSurface(!!page.lines, st.showJa) === 'redraw' ? (
             <RedrawCanvas

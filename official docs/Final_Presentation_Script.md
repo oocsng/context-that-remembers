@@ -194,7 +194,7 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
     - *Algorithms (Thuật toán):* chấm điểm ngưỡng `≥ 3` + ngăn xếp hồi tưởng + quy tắc ưu tiên "gặp trước thắng trước".
   - **3 hướng đi tiếp (giải quyết đúng 3 lỗ hổng vừa thừa nhận ở Slide 7–8):**
     1. *Tự học người nói trong lúc đọc* — không dùng nhãn tay; chỉ hỏi lại người đọc khi model chưa chắc (đã có mẫu `Ai nói?` trong app).
-    2. *Quan hệ thay đổi theo diễn biến truyện* — ví dụ đối thủ thành người yêu: **đã làm** phần phát hiện (mô hình dịch báo dòng tỏ tình / cầu hôn, kèm cặp mới; app hỏi người đọc ở mục `Quan hệ có thể đã đổi`, xác nhận thì áp dụng **từ trang N trở đi**, các trang trước giữ cặp cũ). Việc còn lại: đo trên một bộ truyện thật có quan hệ đổi (nhãn hiện chưa có trường hợp nào).
+    2. *Quan hệ thay đổi theo diễn biến truyện* — ví dụ đối thủ thành người yêu: **đã làm** phần phát hiện (mô hình dịch báo dòng tỏ tình / cầu hôn, kèm cặp mới; tới trang đó app hỏi người đọc ngay trên trang, xác nhận thì áp dụng **từ trang N trở đi**, các trang trước giữ cặp cũ). Việc còn lại: đo trên một bộ truyện thật có quan hệ đổi (nhãn hiện chưa có trường hợp nào).
     3. *Đọc ngang từ chương mới* — tự tạo hồ sơ bộ truyện từ nguồn có trích dẫn, lọc chống spoiler.
   - Chốt bằng bài học kỹ thuật: **sửa thước đo trước khi chạy, mỗi lần đổi một biến, và giữ riêng một tập kiểm tra không chạm tới**.
 - **Speaker note (Lý do đằng sau):**
