@@ -27,8 +27,6 @@
   v(0.3em)
   body
 }
-// Where a figure comes from: small, at the bottom of the slide.
-#let source(body) = place(bottom + left, dy: 1.15cm, block(width: 26cm, text(size: 12pt, fill: muted, body)))
 #let n(pos, body, hi: false, name: none, w: 5.2cm, fill: auto) = node(
   pos, align(center, body), width: w, inset: 10pt, corner-radius: 5pt,
   stroke: if hi { 1.8pt + accent } else { 0.9pt + grey },
@@ -58,8 +56,6 @@
 #set page(footer: none)
 #grid(columns: (1fr, auto), column-gutter: 1.2cm, align: horizon,
   [
-    #text(size: 16pt, fill: muted, tracking: 0.05em)[COMPUTATIONAL THINKING · CSC10014 · FINAL PRESENTATION]
-    #v(0.2em)
     #text(size: 52pt, weight: "bold", fill: accent)[Context that remembers]
     #v(-0.2em)
     #line(length: 45%, stroke: 1.5pt + accent)
@@ -71,7 +67,6 @@
   ],
   block(stroke: 0.6pt + grey, image("assets/final/p5-with.jpg", height: 15.6cm)),
 )
-#place(bottom + left, dy: 1.15cm, text(size: 12pt, fill: muted)[Right: our app's reading view. _Tojime no Siora_ © 朽鷹みつき, OpenMantra (Hinami et al., 2021), CC BY-NC 4.0.])
 #set page(footer: page-footer)
 
 // ---------- 2. Problem ----------
@@ -98,11 +93,8 @@
         n((0,1), [*Ten years ago*\ #text(size: 18pt)[the same two, classmates]\ #text(size: 26pt, fill: accent)[tớ – cậu]], w: 8cm, hi: true, name: <f>),
         edge(<p>, <f>, "->", label: text(size: 17pt)[flashback], label-side: left),
       ))
-      #v(0.4em)
-      #align(center, text(size: 20pt)[The pair has a *direction*\ and depends on *when*.])
     ],
   )
-  #source[Constructed example lines. The single translation is from our proposal pilot (NLLB-200, 24 situations).]
 ]
 
 // ---------- 3. Our part ----------
@@ -123,8 +115,8 @@
   ))
   #v(0.2em)
   #grid(columns: (2fr, 4.3fr, 1fr), align: center,
-    text(size: 17pt, fill: muted)[standard steps],
-    text(size: 18pt, fill: accent, weight: "bold")[our address layer: 9 small modules, each tested on its own],
+    [],
+    text(size: 18pt, fill: accent, weight: "bold")[our address layer: 9 modules],
     [],
   )
   #v(1fr)
@@ -134,7 +126,6 @@
     card[THE PRODUCT][#text(size: 30pt, weight: "bold")[A reader]\ #text(size: 17pt, fill: muted)[raw pages in, Vietnamese drawn into the balloons]],
   )
   #v(0.5em)
-  #source[OpenMantra: 5 series, 214 pages (Hinami et al., 2021). Manga109: Aizawa et al., 2020.]
 ]
 
 // ---------- 4. Two algorithms ----------
@@ -164,7 +155,6 @@
         edge((0,0), (1,0), "->", label: text(size: 17pt, weight: "bold")[push], label-side: left),
         edge((1,0), (2,0), "->", label: text(size: 17pt, weight: "bold")[pop], label-side: left),
       ))
-      #align(center, text(size: 17pt, fill: muted)[The past never writes into the present.])
     ],
     [
       #text(size: 20pt, weight: "bold", fill: accent)[2 · Which pair? First match wins]
@@ -178,11 +168,8 @@
         node((0,4), align(left)[*5* · Neutral "tôi – bạn" + #text(fill: warn)[Needs Review]], width: 13.5cm, inset: 9pt, corner-radius: 5pt, stroke: 1.8pt + accent, fill: tint, name: <r5>),
         edge(<r1>, <r2>, "->"), edge(<r2>, <r3>, "->"), edge(<r3>, <r4>, "->"), edge(<r4>, <r5>, "->"),
       )
-      #v(0.2em)
-      #text(size: 18pt, fill: muted)[A guess is never saved, so it cannot spread to later pages.]
     ],
   )
-  #source[Page: Manga109, _BurariTessenTorimonocho_, p. 91 (Aizawa et al., 2020). Weights tuned once on the 200 spreads (slide 7).]
 ]
 
 // ---------- 5. Demo ----------
@@ -210,16 +197,12 @@
         #set text(size: 21pt)
         Muốn *#text(fill: warn)[tôi]* bắn nát cái đầu điên của *#text(fill: warn)[bạn]*…?
       ]
-      #v(0.5em)
-      #text(size: 19pt)[The ledger keeps *tao – mày* on every line he says to her.]
       #v(1.2em)
       #block(width: 100%, stroke: 1.5pt + accent, inset: 12pt, radius: 6pt)[
-        #text(size: 20pt, weight: "bold", fill: accent)[Live demo →]\
-        #text(size: 17pt)[upload · read · compare · ledger · lock]
+        #text(size: 20pt, weight: "bold", fill: accent)[Live demo →]
       ]
     ],
   )
-  #source[_Tojime no Siora_ p. 5 © 朽鷹みつき, OpenMantra, CC BY-NC 4.0. Both pages drawn by our app; deepseek-v4.1-flash-1017. Ringed: balloons 4, 10, 14.]
 ]
 
 // ---------- 6. Results: address terms ----------
@@ -247,16 +230,15 @@
     [
       #block(width: 100%, fill: tint, inset: 16pt, radius: 6pt)[
         #align(center)[
-          #text(size: 17pt, fill: muted)[Line by line, only one run is right]\
+          #text(size: 17pt, fill: muted)[Only one run right]\
           #text(size: 54pt, weight: "bold", fill: accent)[241] #text(size: 30pt, fill: muted)[vs] #text(size: 54pt, weight: "bold", fill: muted)[4]\
-          #text(size: 16pt, fill: muted)[ledger wins · sign test p < 0.001]
+          #text(size: 16pt, fill: muted)[ledger vs without\ p < 0.001]
         ]
       ]
     ],
   )
   #v(0.6em)
   #text(size: 18pt, fill: muted)[Why only 44% overall: most lines call no one, and a natural translation drops the term.]
-  #source[deepseek-v4.1-flash-1017 via OpenRouter, reasoning off, one run per setting, 5 Dec 2026. Speakers and listeners from our labels. Source: Final_Report §7.3.]
 ]
 
 // ---------- 7. Results: flashbacks ----------
@@ -269,42 +251,12 @@
   )
   #v(1.4em)
   #block(width: 100%, fill: soft, inset: 14pt, radius: 6pt)[
-    #text(fill: warn)[*20 of 25 misses* show the past only through drawing style or what people talk about: no signal we compute can see it.]
+    #text(fill: warn)[*20 of 25 misses* show the past only through art style or talk.]
   ]
   #v(1fr)
-  #source[Manga109, 5 series × 40 spreads, labels by the team. Precision 0.33 → 0.65, recall 0.60 → 0.55. Source: Final_Report §7.2, Flashback_Algorithm_Changes.pdf.]
 ]
 
-// ---------- 8. Against our targets ----------
-#let miss = text(fill: warn, weight: "bold")[✗ not met]
-#slide[Against our own targets: honest results][
-  #grid(columns: (1.2fr, 0.8fr), column-gutter: 1cm,
-    [
-      #set text(size: 21pt)
-      #table(
-        columns: (1fr, auto, auto), stroke: (x, y) => if y > 0 { (top: 0.6pt + luma(200)) }, inset: (y: 11pt, x: 6pt),
-        align: (left + horizon, right + horizon, right + horizon),
-        text(fill: muted, size: 17pt)[TARGET], text(fill: muted, size: 17pt)[RESULT], [],
-        [Right address pair > 90%], [*44.3%*], miss,
-        [Past scenes found > 95%], [*recall 0.55*], miss,
-        [Lines fit their balloon > 98%], [*83.7%*], miss,
-        [Reads naturally], [*28 / 30*], text(fill: muted, size: 17pt)[sample],
-      )
-    ],
-    [
-      #block(width: 100%, fill: accent, inset: 16pt, radius: 6pt)[
-        #set text(fill: white)
-        #text(size: 50pt, weight: "bold")[658 / 673]\
-        #text(size: 20pt)[pairs came from the character table we approved.]
-        #v(0.4em)
-        #text(size: 19pt)[So we showed the translator *uses* a pair well. Finding the pair *alone* is the next step.]
-      ]
-    ],
-  )
-  #source[Bubble fit: 1,586 translated lines, estimated from the box area, 83.6% without the ledger. Reads naturally: 30 random lines with no pronoun, checked by hand. Source: Final_Report §7.]
-]
-
-// ---------- 9. Reflection and next ----------
+// ---------- 8. Reflection and next ----------
 #slide[What computational thinking gave us, and what is next][
   #grid(columns: (1fr, 1fr, 1fr, 1fr), column-gutter: 0.6cm,
     card[DECOMPOSITION][#text(size: 19pt)[9 modules: every decision replayed alone]],
@@ -317,28 +269,70 @@
   #v(-0.2em)
   #grid(columns: (1fr, 1fr, 1fr), column-gutter: 0.8cm,
     block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Learn who speaks while reading*\ #text(size: 18pt, fill: muted)[no hand labels; ask the reader when unsure]],
-    block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Relationships that change*\ #text(size: 18pt, fill: muted)[built: the translator flags rivals → lovers, the reader confirms; next: a real story]],
-    block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Start mid-series*\ #text(size: 18pt, fill: muted)[a series sheet with sources, no spoilers]],
+    block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Relationships that change*\ #text(size: 18pt, fill: muted)[built: app asks, reader confirms; next: a real story]],
+    block(width: 100%, stroke: 1.2pt + accent, inset: 14pt, radius: 6pt)[*Start mid-series*\ #text(size: 18pt, fill: muted)[a series sheet, no spoilers]],
   )
-  #v(0.6em)
-  #text(size: 18pt, fill: muted)[Lesson: fix the metric first, change one thing at a time, keep a test set apart.]
 ]
 
-// ---------- 10. Summary ----------
+// ---------- 9. Summary ----------
 #set page(footer: none)
 #grid(columns: (1.15fr, 0.85fr), column-gutter: 1cm, align: horizon,
   [
-    #text(size: 16pt, fill: muted, tracking: 0.05em)[SUMMARY]
-    #v(0.2em)
     #text(size: 40pt, weight: "bold", fill: accent)[A translator that remembers who speaks to whom, and when, and shows its evidence.]
     #v(1em)
     #text(size: 22pt)[Thank you. We welcome your questions.]
   ],
   block(stroke: 0.6pt + grey, inset: 8pt, radius: 6pt)[
     #image("assets/final/ledger-graph.png", width: 100%)
-    #align(center, text(size: 15pt, fill: muted)[The ledger of _Tojime no Siora_ in our app: each edge is a directed pair with its proof.])
   ],
 )
+
+// ---------- 10. References and licenses ----------
+#set page(footer: page-footer)
+#slide[References and licences][
+  #set text(size: 13.5pt)
+  #set par(leading: 0.45em, spacing: 0.55em)
+  #let head(t) = text(size: 16pt, weight: "bold", fill: accent, t)
+  #grid(columns: (1fr, 1fr), column-gutter: 1cm,
+    [
+      #head[References]
+
+      #set enum(numbering: "[1]", spacing: 0.65em)
+      + K. Aizawa et al., "Building a manga dataset 'Manga109' with annotations for multimedia applications," _IEEE MultiMedia_ 27(2), 2020.
+      + Y. Matsui et al., "Sketch-based manga retrieval using Manga109 dataset," _Multimedia Tools and Applications_ 76, 2017.
+      + Y. Li, K. Aizawa, Y. Matsui, "Manga109Dialog: a large-scale dialogue dataset for comics speaker detection," _ICME_, 2024.
+      + R. Hinami et al., "Towards fully automated manga translation," _AAAI_, 2021. arXiv:2012.14271.
+      + H. Kaino et al., "Utilizing longer context than speech bubbles in automated manga translation," _LREC-COLING_, 2024.
+      + P. Lippmann et al., "Context-informed machine translation of manga using multimodal large language models," _COLING_, 2025.
+      + K. Yoshimoto, "Identifying zero pronouns in Japanese dialogue," _COLING_, 1988.
+      + S. Kinsui, _Vācharu nihongo: yakuwarigo no nazo_. Iwanami Shoten, 2003.
+      + J. M. Wing, "Computational thinking," _Communications of the ACM_ 49(3), 2006.
+      + S. de Jesús, D. Martinez, _Applied computational thinking with Python_. Packt, 2020.
+
+    ],
+    [
+      #head[Data and images]
+
+      - *OpenMantra* (github.com/mantra-inc/open-mantra-dataset), CC BY-NC 4.0 (creativecommons.org/licenses/by-nc/4.0). _Tojime no Siora_ © 朽鷹みつき: pages translated and redrawn by our app.
+      - *Manga109*, academic use only; pages courtesy of the authors (manga109.org): _BurariTessenTorimonocho_, _PrismHeart_.
+      - *Manga109Dialog* speaker annotations, CC BY 4.0 (creativecommons.org/licenses/by/4.0).
+
+      #v(0.5em)
+      #head[Models]
+
+      - comic-text-and-bubble-detector (ogkalu), Baberu OCR v1.2: Apache-2.0. Baberu was trained with Manga109-s (courtesy of the authors).
+      - MI-GAN: MIT. LaMa (optional GPU eraser): Apache-2.0.
+      - DeepSeek V4.1 Flash, Claude Haiku: hosted APIs, provider terms.
+      - NLLB-200 (proposal pilot): CC BY-NC 4.0. Local runs, Qwen3-VL 4B/8B: Apache-2.0. Ollama setup default, Qwen2.5 3B: Qwen Research License (non-commercial).
+
+      #v(0.5em)
+      #head[Software and fonts]
+
+      - FastAPI, React, Vite, Hono, ONNX Runtime: MIT. Uvicorn, NumPy: BSD-3-Clause (NumPy bundles other permissive parts). Pillow: MIT-CMU.
+      - Patrick Hand, Inter: SIL Open Font License 1.1.
+    ],
+  )
+]
 
 // ---------- Backup ----------
 #set page(footer: context [
@@ -356,8 +350,8 @@
     [*Page*], [coloured boxes], [Vietnamese drawn into the balloons (OCR, erase, lettering)],
     [*Input*], [labelled pages only], [raw page upload; speakers guessed by a vision model],
     [*Model*], [Claude Haiku], [DeepSeek V4.1 Flash; local models (LM Studio, Ollama)],
-    [*Data*], [24 simulated situations], [200 labelled spreads + 717 labelled lines],
-    [*Tests*], [manual checks], [Python, web and image-service tests; CI on every pull request],
+    [*Data*], [200 labelled spreads + 310 labelled lines], [200 labelled spreads + 717 labelled lines],
+    [*Tests*], [Python tests, run by hand], [Python, web and image-service tests; CI on every pull request],
   )
 ]
 
@@ -384,7 +378,7 @@
     card[3 · READ][#text(size: 19pt)[10 bundled series open from the cache with no model call; uploads are translated live]],
   )
   #v(1fr)
-  #text(size: 18pt, fill: muted)[A web app on your own machine and a research tool (compare, inspect, lock). Not yet a browser extension or a hosted site. Guide: Huong_dan_chay_app.pdf.]
+  #text(size: 18pt, fill: muted)[Runs on your own machine. Not yet a browser extension or a hosted site.]
 ]
 
 #slide[Backup · the app asks before a relationship changes][
@@ -398,5 +392,4 @@
       #text(size: 19pt)[Nothing changes until the reader answers. Here she seems to slap him, so _"no change"_ may be right.]
     ],
   )
-  #source[One try with DeepSeek V4.1 Flash; listeners and the starting pair set by hand. Page: Manga109, _PrismHeart_, spread 83, page 36 in the app (Aizawa et al., 2020).]
 ]
