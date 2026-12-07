@@ -129,7 +129,7 @@
 ]
 
 // ---------- 4. Two algorithms ----------
-#slide[Decide *when* first, then pick the pair][
+#slide[*When* picks the ledger, then pick the pair][
   #grid(columns: (1fr, 1fr), column-gutter: 1.2cm,
     [
       #text(size: 20pt, weight: "bold", fill: accent)[1 · Is this page a flashback?]

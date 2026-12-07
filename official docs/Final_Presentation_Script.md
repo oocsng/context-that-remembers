@@ -107,7 +107,7 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và điều 
 
 ---
 
-### Slide 4 · Hai thuật toán (*Decide when first, then pick the pair*)
+### Slide 4 · Hai thuật toán (*When picks the ledger, then pick the pair*)
 - **Mục tiêu & thời lượng:** Giải thích cách 2 thuật toán hoạt động bằng trực giác, không đọc code (~45–60 giây).
 - **Cần trình bày:**
   - **Thuật toán 1 (Bên trái — Xác định thời điểm):** Chấm điểm mỗi trang xem có vào hồi tưởng không.
