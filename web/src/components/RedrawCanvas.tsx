@@ -2,13 +2,14 @@ import type { Box, PatchData, TextRegion } from '@lt/core'
 import { LETTERING_FONT, renderTranslation, type Ctx2D, type PatchImage } from '@lt/render'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, once, sidecarDown, unwrap } from '../api'
-import { fallbackIds, hitRegion, regionTranslations, wrapLines } from '../logic'
+import { fallbackIds, hitRegion, regionTranslations, revealBoxes, wrapLines } from '../logic'
 import type { components } from '../schema'
 import { Zoomable, type ZoomView } from './Zoomable'
 
 type Page = components['schemas']['PageOut']
 type Target = { id: string; box: Box; bubble?: Box }
 type Path = { sid: string; pid: string }
+type Reveal = { at: string; w: number; h: number; boxes: (Box & { id: string; delay: number })[] }
 
 async function loadImage(src: string) {
   const img = new Image()
@@ -81,6 +82,8 @@ export function RedrawCanvas({ sid, page, ledgerOn, view, onSelect, onUnavailabl
   const [problem, setProblem] = useState<{ at: string; text: string } | null>(null)
   const [erasing, setErasing] = useState<string | null>(null) // page whose patches are still on the way
   const lines = JSON.stringify(page.lines) // the page object is replaced on every job poll; redraw only when the text changes
+  const [reveal, setReveal] = useState<Reveal | null>(null) // balloons turning from Japanese into Vietnamese
+  const [seen] = useState(() => new Set<string>()) // pages already turned; per mount, so switching back from Japanese replays
 
   useEffect(() => {
     let live = true // false once the page or its text changed: nothing late may draw or flip the view
@@ -89,6 +92,7 @@ export function RedrawCanvas({ sid, page, ledgerOn, view, onSelect, onUnavailabl
     const run = async () => {
       setProblem(null)
       setErasing(null)
+      setReveal((r) => (r?.at === at ? r : null)) // else coming back to the page would replay it
       const [image, found] = await Promise.all([
         loadImage(src).catch(() => {
           throw new Error(`Không thấy ảnh ${page.image_file}`)
@@ -124,7 +128,13 @@ export function RedrawCanvas({ sid, page, ledgerOn, view, onSelect, onUnavailabl
         on.width = off.width
         on.height = off.height
         on.getContext('2d')!.drawImage(off, 0, 0)
-        setDrawn({ at, targets: [...boxes].filter(([id]) => translations[id]).map(([id, box]) => ({ id, box })) })
+        const targets = [...boxes].filter(([id]) => translations[id]).map(([id, box]) => ({ id, box }))
+        setDrawn({ at, targets })
+        if (!seen.has(at)) {
+          const { boxes: turned, done } = revealBoxes(targets, renders, patchesTried, (id) => translations[id].seq)
+          setReveal({ at, w: off.width, h: off.height, boxes: turned })
+          if (done) seen.add(at)
+        }
         return renders
       }
 
@@ -169,6 +179,24 @@ export function RedrawCanvas({ sid, page, ledgerOn, view, onSelect, onUnavailabl
             if (id) onSelect(id)
           }}
         />
+        {reveal?.at === at && (
+          // the Japanese, cut out balloon by balloon, dissolving off the Vietnamese underneath
+          <svg className="morph" viewBox={`0 0 ${reveal.w} ${reveal.h}`} aria-hidden>
+            {reveal.boxes.map((b) => (
+              <image
+                key={b.id}
+                href={src}
+                width={reveal.w}
+                height={reveal.h}
+                style={{
+                  clipPath: `inset(${b.y}px ${reveal.w - b.x - b.w}px ${reveal.h - b.y - b.h}px ${b.x}px round ${Math.min(b.w, b.h) * 0.3}px)`,
+                  transformOrigin: `${b.x + b.w / 2}px ${b.y + b.h / 2}px`,
+                  animationDelay: `${b.delay}ms`,
+                }}
+              />
+            ))}
+          </svg>
+        )}
         {overlay}
       </Zoomable>
       <div className="notice" role="alert">{problem?.at === at && <p>{problem.text}</p>}</div>

@@ -309,3 +309,11 @@ export const canFixAddress = (l: Pick<Line, 'speaker' | 'addressee' | 'narration
 /** what replaying the read pages after a lock may cost at most: pages it does not change come back from the cache */
 export const lockCostLabel = (translatedPages: number, price: Price = READING) =>
   translatedPages ? `Dịch lại ${translatedPages} trang đã đọc, ${callsLabel(translatedPages, price).replace('≈', 'tối đa')}` : null
+
+/** the balloons that turn from Japanese into Vietnamese on this paint. One still waiting for its patch shows
+ * Japanese, so it turns on the second paint. 40 ms apart in reading order, capped so a busy page does not drag. */
+export function revealBoxes(targets: { id: string; box: Box }[], renders: Pick<RegionRender, 'id' | 'status'>[], patchesTried: boolean, seq: (id: string) => number) {
+  const waiting = new Set(patchesTried ? [] : renders.filter((r) => r.status === 'needs-inpaint').map((r) => r.id))
+  const boxes = targets.filter((t) => !waiting.has(t.id)).map(({ id, box }) => ({ ...box, id, delay: Math.min((seq(id) - 1) * 40, 320) }))
+  return { boxes, done: !waiting.size }
+}
