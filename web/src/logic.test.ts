@@ -227,12 +227,12 @@ describe('duration and tookLabel', () => {
 })
 
 describe('oneRowWidth', () => {
-  it('is 920 plus the inspector and the sidebar column; the column counts whether open or collapsed', () => {
-    expect(oneRowWidth(false, false)).toBe(920)
-    expect(oneRowWidth(true, false)).toBe(1260)
-    expect(oneRowWidth(false, true)).toBe(1140)
-    expect(oneRowWidth(true, true)).toBe(1480)
-    expect(oneRowWidth(true, true, true)).toBe(1670) // room for the language toggle and the last job's time
+  it('is 1050 plus the inspector and the sidebar column; the column counts whether open or collapsed', () => {
+    expect(oneRowWidth(false, false)).toBe(1050)
+    expect(oneRowWidth(true, false)).toBe(1390)
+    expect(oneRowWidth(false, true)).toBe(1270)
+    expect(oneRowWidth(true, true)).toBe(1610)
+    expect(oneRowWidth(true, true, true)).toBe(1800) // room for the language toggle and the last job's time
   })
 })
 
