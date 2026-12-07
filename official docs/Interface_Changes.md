@@ -3,6 +3,8 @@
 > Cập nhật 30/11: sau ghi chú này, nút **Dừng** là nút riêng, nút đang chạy chuyển xám, trang đã dịch được vẽ tiếng Việt lên tranh
 > (khung màu hiện khi bấm "Hiện chữ Nhật"), và có thêm tải trang lên / xoá bộ đã tải. Xem `README.md`.
 
+> Cập nhật 07/12: mặc định app là trình đọc. Bốn chế độ, công tắc Sổ xưng hô, khung màu, bảng Lời thoại và nút Khoá cặp… (mục 2-5) chỉ hiện khi bật công tắc **Khám phá**. Mỗi trang dịch một lần; bản không sổ chỉ có khi bật **Dịch đối chiếu**.
+
 Giao diện Streamlit (`src/app.py`) được thay bằng một ứng dụng web: React + TypeScript (`web/`, bản build ở `src/web/static/`)
 trên một API FastAPI mỏng (`src/web/`). Không đổi pipeline, prompt, cache, cách chấm điểm. `pytest` 208/208, `vitest` 31/31.
 Cùng một cache thì bản cũ và bản mới hiện **cùng bản dịch**. Chạy bằng `py -m src.web`.

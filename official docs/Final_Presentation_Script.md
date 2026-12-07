@@ -1,7 +1,7 @@
 # Kịch bản thuyết trình cuối kỳ (5–10 phút, 1–2 người nói)
 
-Slide dùng bản `official docs/Final_Presentation_Slides.pdf` (build từ `Final_Presentation_Slides.typ`, 10 slide chính + 3 slide backup B1–B3).
-Mọi con số đều khớp với `official docs/Final_Report.pdf` và được ghi rõ điều kiện đo ở slide B2.
+Slide dùng bản `official docs/Final_Presentation_Slides.pdf` (build từ `Final_Presentation_Slides.typ`, 10 slide chính + 4 slide backup B1–B4).
+Mọi con số đều khớp với `official docs/Final_Report.pdf` và điều kiện đo của các số chính ghi ở slide B2.
 
 **Tư tưởng trình bày chung:**
 - **Slide ít chữ, người nói kể chuyện.** Mỗi slide chỉ mang 1 ý (hình, sơ đồ hoặc 1 con số lớn). Trọng tâm là **xưng hô có chiều (A → B), sổ xưng hô và ngữ cảnh theo thời điểm** — OCR, xoá chữ và vẽ chữ Việt là lớp sản phẩm bọc ngoài để người dùng thấy thành quả thật.
@@ -13,7 +13,7 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
 
 ## 1. Phân bổ thời gian linh hoạt (5–10 phút, gồm Demo)
 
-- **Nhịp chuẩn (~7 phút 30 giây):** nói đủ ý chính + demo mượt trên app thật.
+- **Nhịp chuẩn (~6 phút 50 giây):** nói đủ ý chính + demo mượt trên app thật.
 - **Nếu thầy cô chỉ cho 5 phút:** bỏ toàn bộ đoạn đánh dấu `✂`, rút demo xuống 1 phút 15 giây (chỉ mở 1 trang bộ upload + tab `Tojime` So sánh/Ngữ cảnh, không bấm `Khoá cặp…` hay `Ai nói?`).
 - **Nếu có 9–10 phút:** nói thêm các đoạn `✂` và demo sâu hơn ở app (`3 chữ để nguyên`, `Ai nói?`, `Từ trang N trở đi`).
 
@@ -23,8 +23,8 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
 | Lớp xưng hô & Hai bộ nhãn | 3 | 0:35 / 0:45 / 1:00 | *(vì phần này là câu chuyện mạch liền từ bài toán → thiết kế → demo)* |
 | Hai thuật toán | 4 | 0:40 / 0:55 / 1:15 | |
 | **Demo trực tiếp** | 5 + App | 1:15 / 2:00 / 2:45 | |
-| Kết quả & Đánh giá trung thực | 6, 7, 8 | 1:05 / 1:40 / 2:15 | **Người nói B:** Slide 6–10 *(hoặc 1 người nói hết từ đầu tới cuối)* |
-| Tư duy tính toán, Hướng tiếp & Kết | 9, 10 | 0:45 / 1:15 / 1:30 | |
+| Kết quả & Đánh giá trung thực | 6, 7 | 0:45 / 1:00 / 1:20 | **Người nói B:** Slide 6–9 *(hoặc 1 người nói hết từ đầu tới cuối)* |
+| Tư duy tính toán, Hướng tiếp & Kết | 8, 9 | 0:45 / 1:15 / 1:30 | |
 
 **Lưu ý về Trailer (`video/intro.mp4`, 72 giây):** Chiếu trước khi bấm giờ nếu được phép. Con số *"0.7% → 47.0% trên 151 dòng"* trong trailer là của một lượt chạy cũ; số cuối cùng chính thức nằm trên Slide 6 (`44.3%` trên 673 dòng).
 
@@ -48,7 +48,7 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
    - Mở sẵn **trang 2** ở chế độ **Đọc**. *(Không commit ảnh Manga109 vào repo.)*
 4. **Tab 2 — Mở sẵn `Tojime no Siora`, trang 5 (dự phòng & So sánh):**
    - Vào chế độ **Đọc** trang 5 (chạy từ cache `0 s`, chữ `閉` ở bóng 16 đã sạch trên `main`).
-   - **Quan trọng (lưu ý sau bản tối ưu chi phí PR #46):** Vì bản dịch đối chiếu *không có sổ* giờ là opt-in (không tự chạy ngầm để đỡ tốn tiền người dùng), trước khi lên bục bạn hãy bấm sang tab **So sánh** và bấm nút **`Dịch đối chiếu 5 trang · ~$0.002`** một lần. Khi chạy xong, lên sân khấu chỉ việc chuyển sang **So sánh** là hiện ngay lập tức (`0 s`).
+   - **Quan trọng (lưu ý sau bản tối ưu chi phí PR #46):** Vì bản dịch đối chiếu *không có sổ* giờ là opt-in (không tự chạy ngầm để đỡ tốn tiền người dùng), trước khi lên bục bạn hãy bật công tắc **Khám phá**, bấm sang tab **So sánh** và bấm nút **`Dịch đối chiếu 5 trang · ~$0.002`** một lần. Khi chạy xong, lên sân khấu chỉ việc chuyển sang **So sánh** là hiện ngay lập tức (`0 s`).
 
 ### Các bước bấm trên sân khấu (khi tới Slide 5)
 
@@ -56,10 +56,10 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
 |---|---|---|
 | 1 | Ở Slide 5: chỉ vào 3 vòng tròn trên ảnh | Cùng 1 trang: có sổ giữ `tao – mày`, không sổ trượt thành `tôi – bạn`. |
 | 2 | Chuyển sang **Tab 1** (bộ 15 trang upload), chế độ **Đọc** | Truyện raw chưa có nhãn tay → OCR + model thị giác + chữ Việt vẽ thẳng vào bóng thoại; dải trang đánh dấu trang hồi tưởng. |
-| 3 | Bật **Hiện chữ Nhật** (hoặc bật **Khám phá** nếu còn dư giờ) | Cho thấy từng dòng có người nói, cặp xưng hô lấy từ đâu (`Theo sổ` / `Suy luận`) và nút `Ai nói?` / `3 chữ để nguyên` để người đọc sửa khi model chưa chắc. `✂` |
-| 4 | Chuyển sang **Tab 2** (`Tojime no Siora`, trang 5), bấm **So sánh** | Mở đối chiếu sống 2 bên ngay trong app: Bill nói với Siora `tao – mày` (có sổ) vs `tôi – bạn` (không sổ). |
+| 3 | Bật **Khám phá**, chọn một dòng trong bảng lời thoại (bấm **Hiện chữ Nhật** nếu muốn đối chiếu bản gốc) | Cho thấy từng dòng có người nói, cặp xưng hô lấy từ đâu (`Theo sổ` / `Suy luận`) và nút `Ai nói?` / `3 chữ để nguyên` để người đọc sửa khi model chưa chắc. `✂` |
+| 4 | Chuyển sang **Tab 2** (`Tojime no Siora`, trang 5), bật **Khám phá** (nếu chưa bật), bấm **So sánh** | Mở đối chiếu sống 2 bên ngay trong app: Bill nói với Siora `tao – mày` (có sổ) vs `tôi – bạn` (không sổ). |
 | 5 | Bấm **Ngữ cảnh**, kéo tới **Tier 3 · Sổ xưng hô và hồi tưởng** | Đồ thị sổ: mỗi cạnh là một cặp có hướng `A → B` kèm bằng chứng cụ thể. |
-| 6 | Bấm **Khoá cặp…** ở một dòng, chỉ mục **`Từ trang 5 trở đi`**, rồi bấm **Esc** (không lưu) | Khoá của người đọc thắng mọi nguồn khác, lưu lịch sử và áp dụng từ mốc trang được chọn. `✂` |
+| 6 | Chọn một dòng trong bảng lời thoại, bấm **Khoá cặp…**, chỉ mục **`Từ trang 5 trở đi`**, rồi bấm **Esc** (không lưu) | Khoá của người đọc thắng mọi nguồn khác, lưu lịch sử và áp dụng từ mốc trang được chọn. `✂` |
 
 ### Khi có sự cố (tuyệt đối không sửa code trên sân khấu)
 - **Bộ tải lên chưa dịch xong hoặc mất mạng:** Dùng toàn bộ phần demo trên **Tab 2 (`Tojime no Siora`)** — bộ này đã nằm trong cache/phiên sẵn, không cần mạng. Nói tự nhiên: *"Bộ upload đang xử lý mạng, em xin demo trực tiếp trên bộ đã dịch sẵn trong phiên."*
@@ -147,7 +147,7 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
     - Toàn bộ câu: có sổ đạt **`44.3%`**, không sổ chỉ **`9.1%`**.
     - Trên **72 câu có gọi trực tiếp người nghe**: có sổ nhảy lên **`98.6%`** (`71/72`), so với **`22.2%`**.
     - So từng câu đối đầu: bản có sổ đúng ở **`241` câu** mà bản không sổ sai, và chỉ thua **`4` câu** (`p < 0.001`).
-  - Nhấn mạnh câu chú thích dưới đáy: **Vì sao toàn tập chỉ 44.3%?** Vì đa số câu tiếng Nhật không gọi ai, và tiếng Việt tự nhiên thường lược chủ ngữ (ví dụ *"Mắt cha tôi cũng kém"* không cần nhét `tôi/bạn`), nhưng thước đo cứng nhắc của nhóm lại tính là thiếu.
+  - Nhấn mạnh câu chú thích dưới đáy: **Vì sao toàn tập chỉ 44.3%?** Vì đa số câu tiếng Nhật không gọi ai, và tiếng Việt tự nhiên thường lược chủ ngữ (ví dụ *"Bố chị cũng bị kém mắt"* chỉ tự xưng `chị`, không cần gọi người nghe), nhưng thước đo cứng nhắc của nhóm lại tính là thiếu.
   - `✂` Nhóm cũng kiểm chứng khả năng chạy không tốn phí trên laptop cá nhân (model 4B cục bộ đạt khoảng **`40.5%`** trên toàn tập).
 - **Speaker note (Lý do đằng sau):**
   - Phải giải thích chủ động cặp số **`44.3%` vs `98.6%`** ngay tại slide này, nếu không thầy cô sẽ tưởng *"44.3% là quá thấp"*. Câu chuyện đúng là: **hệ thống gần như không bao giờ sai đại từ khi câu thực sự cần gọi người nghe (98.6%)**, còn con số 44.3% bị kéo xuống bởi lỗi thiết kế metric (phạt luôn câu tỉnh lược hợp lệ).
@@ -167,24 +167,7 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
 
 ---
 
-### Slide 8 · Đối chiếu mục tiêu (*Against our own targets: honest results*)
-- **Mục tiêu & thời lượng:** Nhìn thẳng vào 4 mục tiêu tự đặt từ buổi Proposal và giải thích đúng bản chất (~35–45 giây).
-- **Cần trình bày:**
-  - Nói thẳng: **Nhóm không đạt bất kỳ ngưỡng số ban đầu nào** đã đặt trong đặc tả:
-    - Xưng hô đúng `> 90%` → đạt **`44.3%`** (`✗`).
-    - Phát hiện hồi tưởng `> 95%` → recall **`0.55`** (`✗`).
-    - Câu dịch vừa bong bóng `> 98%` → đạt **`83.7%`** (`✗`, ước lượng theo diện tích hộp thoại trên 1.586 câu).
-    - Đọc tự nhiên → **`28/30`** câu trong mẫu đọc tự nhiên (Giang kiểm tay 30 câu bỏ đại từ, bốc ngẫu nhiên từ lượt chạy DeepSeek). Nói rõ đây chỉ là **mẫu nhỏ, một người chấm**, chưa phải user study, nên không tính là đạt mục tiêu.
-  - **Tách rõ 2 ý khi giải thích phần xưng hô (tránh nhầm logic):**
-    1. Toàn tập chỉ `44.3%` là do thước đo phạt các câu dịch tự nhiên bỏ đại từ (thực tế trên câu có gọi người nghe đạt `98.6%`).
-    2. Nhìn sang khối xanh bên phải (**`658 / 673` cặp đến từ bảng nhân vật được nhóm duyệt**): con số này nhắc ta một giới hạn khác — thí nghiệm hiện tại mới chứng minh **trình dịch tuân thủ tốt cặp xưng hô khi đã có sẵn thông tin**, chứ **chưa chứng minh hệ thống tự suy ra quan hệ từ trang đầu tiên**.
-- **Speaker note (Lý do đằng sau):**
-  - Đây là slide ghi điểm học thuật cao nhất nếu nói đúng: hội đồng đánh giá rất cao sự trung thực khoa học (chỉ rõ *cái gì đã chứng minh được* vs *cái gì chưa chứng minh được* vì bảng nhân vật đã cho sẵn `658/673` dòng và người nói lấy từ nhãn).
-  - Với `83.7%` vừa bong bóng: nếu thầy cô hỏi, bạn biết ngay nguyên nhân gốc là **158/259 câu tràn chỉ lố nhẹ ≤ 25% (nhiều câu dư 1–2 ký tự)** vì prompt hiện tại chưa truyền giới hạn `max_chars` của từng bóng vào cho LLM.
-
----
-
-### Slide 9 · Tư duy tính toán & Hướng tiếp theo (*What computational thinking gave us, and what is next*)
+### Slide 8 · Tư duy tính toán & Hướng tiếp theo (*What computational thinking gave us, and what is next*)
 - **Mục tiêu & thời lượng:** Đóng khung bài toán lại đúng chuẩn 4 trụ cột môn CSC10014 và nêu hướng phát triển sản phẩm thật (~35–45 giây).
 - **Cần trình bày:**
   - **4 trụ cột Tư duy tính toán:**
@@ -192,30 +175,36 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
     - *Pattern Recognition (Nhận dạng mẫu):* viền tối, `十年前`, `お兄ちゃん`, `俺` → quy về các dấu hiệu đầu vào.
     - *Abstraction (Trừu tượng hoá):* mô hình hoá mỗi quan hệ thành một cạnh có hướng kèm bằng chứng.
     - *Algorithms (Thuật toán):* chấm điểm ngưỡng `≥ 3` + ngăn xếp hồi tưởng + quy tắc ưu tiên "gặp trước thắng trước".
-  - **3 hướng đi tiếp (giải quyết đúng 3 lỗ hổng vừa thừa nhận ở Slide 7–8):**
+  - **3 hướng đi tiếp:**
     1. *Tự học người nói trong lúc đọc* — không dùng nhãn tay; chỉ hỏi lại người đọc khi model chưa chắc (đã có mẫu `Ai nói?` trong app).
     2. *Quan hệ thay đổi theo diễn biến truyện* — ví dụ đối thủ thành người yêu: **đã làm** phần phát hiện (mô hình dịch báo dòng tỏ tình / cầu hôn, kèm cặp mới; tới trang đó app hỏi người đọc ngay trên trang, xác nhận thì áp dụng **từ trang N trở đi**, các trang trước giữ cặp cũ). Việc còn lại: đo trên một bộ truyện thật có quan hệ đổi (nhãn hiện chưa có trường hợp nào).
     3. *Đọc ngang từ chương mới* — tự tạo hồ sơ bộ truyện từ nguồn có trích dẫn, lọc chống spoiler.
   - Chốt bằng bài học kỹ thuật: **sửa thước đo trước khi chạy, mỗi lần đổi một biến, và giữ riêng một tập kiểm tra không chạm tới**.
 - **Speaker note (Lý do đằng sau):**
-  - Slide 9 nối thẳng Slide 8: không phải liệt kê ước mơ chung chung, mà mỗi ô `Next` đều là câu trả lời trực tiếp cho đúng lỗ hổng vừa chỉ ra (không phụ thuộc oracle/bảng nhân vật, xử lý chuyển đổi quan hệ, và hỗ trợ người đọc thực tế khi nhảy vào giữa bộ truyện).
+  - Ô `Next` đầu trả lời giới hạn của Slide 6 (người nói lấy từ nhãn; `658/673` cặp lấy từ bảng nhân vật, xem B2); hai ô sau là hướng sản phẩm: quan hệ thay đổi (B4) và người đọc nhảy vào giữa bộ truyện.
 
 ---
 
-### Slide 10 · Tổng kết (*Summary*)
+### Slide 9 · Tổng kết (*Summary*)
 - **Mục tiêu & thời lượng:** Chốt 1 câu đọng lại cuối bài (~10–15 giây).
 - **Cần trình bày:**
   - *"Một trình dịch nhớ ai nói với ai, vào lúc nào, và luôn cho xem bằng chứng."*
   - Chỉ nhẹ vào đồ thị sổ *Tojime no Siora* bên phải. Cảm ơn thầy cô và mời đặt câu hỏi.
 - **Speaker note (Lý do đằng sau):**
-  - Kết ngắn, gọn, đúng lúc. Chuyển sang phần Q&A (có thể bấm nhảy sang Backup B1–B3 nếu thầy cô hỏi).
+  - Kết ngắn, gọn, đúng lúc. Chuyển sang phần Q&A (có thể bấm nhảy sang Backup B1–B4 nếu thầy cô hỏi).
 
 ---
 
-### Slide Backup B1 · B2 · B3 (Chỉ mở khi thầy cô hỏi)
-- **B1 (Từ MVP 23/11 lên Final):** Mở khi thầy cô hỏi *"Từ buổi MVP tới nay nhóm làm thêm được gì?"* — cho thấy bước nhảy từ giao diện Streamlit + hộp màu giả lập sang web app đầy đủ (Đọc/So sánh/Ngữ cảnh/Số liệu), OCR + xoá vẽ chữ thật, upload ảnh raw + đoán người nói bằng vision model, hỗ trợ model local, bộ nhãn thật và CI test tự động.
+### Slide 10 · Tài liệu & giấy phép (*References and licences*)
+- Không đọc, không tính giờ. Để trên màn hình khi cần ghi nguồn, hoặc mở khi thầy cô hỏi về tài liệu tham khảo và giấy phép dữ liệu / mô hình.
+
+---
+
+### Slide Backup B1 · B2 · B3 · B4 (Chỉ mở khi thầy cô hỏi)
+- **B1 (Từ MVP 23/11 lên Final):** Mở khi thầy cô hỏi *"Từ buổi MVP tới nay nhóm làm thêm được gì?"* — cho thấy bước nhảy từ giao diện Streamlit + hộp màu sang web app đầy đủ (Đọc/So sánh/Ngữ cảnh/Số liệu), OCR + xoá vẽ chữ thật, upload ảnh raw + đoán người nói bằng vision model, hỗ trợ model local, bộ nhãn thật và CI test tự động.
 - **B2 (Nguồn gốc từng con số):** Mở khi thầy cô chất vấn *"Số này lấy ở đâu, điều kiện đo thế nào?"* — minh bạch model (`deepseek-v4.1-flash-1017`), `oracle speakers`, `1 run` hay `in-sample`/`held-out`, và `RTX 4060` cho phần OCR/xoá chữ.
 - **B3 (Tự chạy trên máy cá nhân):** Mở khi thầy cô hỏi *"Đây có phải browser extension hay web public không?"* — trả lời thẳng đây là web app chạy cục bộ (`setup.bat` → `start.bat` → `127.0.0.1:8000`), còn extension dịch trực tiếp trên web là bước tiếp theo.
+- **B4 (App hỏi trước khi đổi quan hệ):** Mở khi thầy cô hỏi *"Quan hệ trong truyện đổi thì sao?"* — mô hình dịch gắn cờ một câu rủ hẹn hò, app hỏi ngay trên trang có đổi từ `tớ – cậu` sang `anh – em` không (`Không đổi` / `Áp dụng`); người đọc chưa trả lời thì không đổi gì. Đây là một lần thử, người nghe và cặp ban đầu được đặt tay.
 
 ---
 
@@ -224,17 +213,17 @@ Mọi con số đều khớp với `official docs/Final_Report.pdf` và được
 | Thầy cô hỏi | Trả lời ngắn gọn, trúng trọng tâm |
 |---|---|
 | **"Đây có phải extension không? Chạy ở đâu?"** | Chưa phải extension hay web cloud. Đây là web app chạy cục bộ (`setup.bat` → `start.bat` mở `127.0.0.1:8000` trên Chrome/Edge/Firefox). Kiến trúc extension dịch đè trực tiếp trên web là bước sản phẩm tiếp theo. **(Slide B3)** |
-| **"44,3% xưng hô có quá thấp không?"** | Không thấp nếu xét đúng bản chất tiếng Việt: đa số câu không gọi trực tiếp ai (vd *"Mắt cha tôi cũng kém"*), dịch tự nhiên bỏ đại từ nhưng bộ chấm cứng nhắc vẫn tính sai. Trên **72 câu có gọi người nghe**, độ chính xác là **`98,6%` (`71/72`)**; nhất quán cặp đạt **`92,9%`**. **(Slide 6 & Slide 9)** |
-| **"Đọc tự nhiên đo thế nào?"** | Giang kiểm tay hai mẫu 30 câu bốc ngẫu nhiên (seed cố định) từ lượt chạy DeepSeek: **`28/30`** câu bỏ đại từ vẫn đọc tự nhiên; trong 30 câu bộ chấm tính sai, **`25/30`** tự xưng đúng và **`23/30`** không gọi người nghe. Mẫu nhỏ, một người chấm, nên chỉ cho thấy loại lỗi chứ không phải tỉ lệ chính xác. Dữ liệu ở `manual-check/`. **(Slide 8, báo cáo §7.3)** |
-| **"Người nói lấy từ đâu trong bài đo?"** | Trong benchmark Slide 6: lấy từ nhãn (`oracle`) để đo riêng phần dịch khi biết đúng người nói. Khi người dùng upload trang raw như trong Demo: model thị giác (`Claude Haiku 5.5`) tự đoán, nên người nói ban đầu hiện dạng mô tả như `(boy, glasses)` và người đọc có thể xác nhận qua nút `Ai nói?`. Phần dự đoán người nói này chưa đo F1 chính thức. **(Slide 8 & Slide 9)** |
-| **"Bảng nhân vật do ai làm? Có thiên vị không?"** | AI soạn nháp và thành viên nhóm duyệt sau khi đã xem nhãn (`658/673` câu lấy cặp từ bảng này). Nhóm thừa nhận thẳng đây là giới hạn: thí nghiệm chứng minh model dùng rất chuẩn cặp được cung cấp, chưa chứng minh hệ thống tự khám phá toàn bộ quan hệ từ đầu. **(Slide 8)** |
+| **"44,3% xưng hô có quá thấp không?"** | Không thấp nếu xét đúng bản chất tiếng Việt: đa số câu không gọi trực tiếp ai (vd *"Bố chị cũng bị kém mắt"*), dịch tự nhiên bỏ đại từ nhưng bộ chấm cứng nhắc vẫn tính sai. Trên **72 câu có gọi người nghe**, độ chính xác là **`98,6%` (`71/72`)**; nhất quán cặp đạt **`92,9%`**. **(Slide 6)** |
+| **"Đọc tự nhiên đo thế nào?"** | Giang kiểm tay hai mẫu 30 câu bốc ngẫu nhiên (seed cố định) từ lượt chạy DeepSeek: **`28/30`** câu bỏ đại từ vẫn đọc tự nhiên; trong 30 câu bộ chấm tính sai, **`25/30`** tự xưng đúng và **`23/30`** không gọi người nghe. Mẫu nhỏ, một người chấm, nên chỉ cho thấy loại lỗi chứ không phải tỉ lệ chính xác. Dữ liệu ở `manual-check/`. **(Báo cáo §7.3)** |
+| **"Người nói lấy từ đâu trong bài đo?"** | Trong benchmark Slide 6: lấy từ nhãn (`oracle`) để đo riêng phần dịch khi biết đúng người nói. Khi người dùng upload trang raw như trong Demo: model thị giác (`Claude Haiku 5.5`) tự đoán, nên người nói ban đầu hiện dạng mô tả như `(boy, glasses)` và người đọc có thể xác nhận qua nút `Ai nói?`. Phần dự đoán người nói này chưa đo F1 chính thức. **(Slide 8)** |
+| **"Bảng nhân vật do ai làm? Có thiên vị không?"** | AI soạn nháp và thành viên nhóm duyệt sau khi đã xem nhãn (`658/673` câu lấy cặp từ bảng này). Nhóm thừa nhận thẳng đây là giới hạn: thí nghiệm chứng minh model dùng rất chuẩn cặp được cung cấp, chưa chứng minh hệ thống tự khám phá toàn bộ quan hệ từ đầu. **(Slide B2)** |
 | **"F1 hồi tưởng 0,59 có đáng tin không?"** | `0,59` là kết quả *in-sample* (trên 200 trang đã dùng để tinh chỉnh). Con số trung thực hơn là **`0,50`** khi chạy *leave-one-series-out* (chỉnh 4 bộ, thử bộ thứ 5), và báo cáo cũng lưu ý vẫn có thể hơi lạc quan vì 24 bộ trọng số được thiết kế sau khi xem lỗi 5 bộ. **(Slide 7 & B2)** |
 | **"Sao không dùng VLM (model thị giác) để phát hiện hồi tưởng?"** | Nhóm đã thử `qwen/qwen3-vl-4b` chạy cục bộ trên 200 trang: nó bắt được `47/55` trang quá khứ nhưng **báo nhầm tới `90/145` trang hiện tại** (hay nhầm bối cảnh cổ trang/cảnh tối là quá khứ), làm F1 tụt từ `0,59` xuống `0,49–0,51`. Do đó nhóm không đưa vào hệ thống. **(Slide 7)** |
 | **"Nhận diện hồi tưởng 0,50 còn nâng cấp được không?"** | Có. Soi dữ liệu lỗi thấy `Hamlet` (`0/6`) bị rớt vì regex thiếu mốc năm tuyệt đối (`一八九八年`), thiếu hiragana (`ころ`), và 20/25 ca không có viền tối. Hướng đúng tiếp theo là đưa thoại của trang đặt cạnh **tóm tắt T4 trang trước** cho LLM text đánh giá ngữ cảnh liên tiếp (tránh nhầm như VLM nhìn ảnh rời), và chấm trên một tập chương liên tiếp mới hoàn toàn tách biệt. **(Slide 7)** |
-| **"Tỉ lệ vừa bong bóng 83,7% cải thiện thế nào?"** | Phân tích 259 câu tràn cho thấy **158 câu (61%) chỉ lố nhẹ ≤ 25%** (nhiều câu dư đúng 1–2 ký tự, vd `58 > 57`). Lý do là payload hiện tại chưa truyền giới hạn `max_chars` của từng bóng vào cho LLM. Truyền thêm `max_chars` từng bóng (0 thêm lượt gọi API) và đo độ vừa thực tế từ engine vẽ chữ là bước tiếp theo. **(Slide 8)** |
+| **"Tỉ lệ vừa bong bóng 83,7% cải thiện thế nào?"** | Phân tích 259 câu tràn cho thấy **158 câu (61%) chỉ lố nhẹ ≤ 25%** (nhiều câu dư đúng 1–2 ký tự, vd `58 > 57`). Lý do là payload hiện tại chưa truyền giới hạn `max_chars` của từng bóng vào cho LLM. Truyền thêm `max_chars` từng bóng (0 thêm lượt gọi API) và đo độ vừa thực tế từ engine vẽ chữ là bước tiếp theo. **(Slide B2)** |
 | **"Trailer ghi 47%, sao slide ghi 44,3%?"** | Trailer dùng lượt chạy cũ trên 151 dòng trước khi chốt bộ nhãn 717 dòng và bộ chấm cuối. Số chính thức sau cùng nằm ở Slide 6 (`44,3%` trên 673 dòng). **(Slide B2)** |
-| **"Chạy thật tốn bao nhiêu tiền và mất bao lâu?"** | Bộ demo 15 trang đôi tốn **`$0,025`** (`deepseek-v4.1-flash-1017` + `haiku-5.5`). OCR + đoán người nói mất **85 giây**, dịch + vẽ lại mất **98 giây** trên laptop GPU RTX 4060. Không muốn tốn phí có thể chạy model local 4B (đạt `40,5%` toàn tập, `94,4%` khi gọi người nghe). **(Slide 5 & Slide 6)** |
+| **"Chạy thật tốn bao nhiêu tiền và mất bao lâu?"** | Bộ demo 15 trang đôi tốn **`$0,025`** (`deepseek-v4.1-flash-1017` + `haiku-5.5`). OCR + đoán người nói mất **85 giây**, dịch + vẽ lại mất **98 giây** trên laptop GPU RTX 4060. Không muốn tốn phí có thể chạy model local 4B (đạt `40,5%` toàn tập, `94,4%` khi gọi người nghe). **(Slide B2)** |
 | **"p < 0,001 ở Slide 6 dựa trên giả định gì?"** | Kiểm định dấu chính xác (`exact sign test`, 241 thắng vs 4 thua) giả định các câu độc lập. Thực tế các câu trong cùng một bộ truyện có phụ thuộc ngữ cảnh với nhau, nhóm có ghi rõ hạn chế này ở báo cáo và B2. **(Slide B2)** |
-| **"Nhóm không rành tiếng Nhật làm sao gán nhãn chuẩn?"** | Nhóm đối chiếu bản dịch tiếng Anh chính thức, dấu hiệu trực quan trên tranh và bảng danh mục dấu hiệu JP–VI; mọi bản nháp do AI gợi ý đều được thành viên nhóm rà lại (vd 19 nhãn hồi tưởng đã được sửa tay khi duyệt). **(Slide 3 & Report §8)** |
-| **"So với MVP ngày 23/11 đã nâng cấp những gì?"** | Từ bản prototype Streamlit vẽ hộp màu trên 24 tình huống giả lập sang web app đọc hoàn chỉnh: vẽ chữ Việt thẳng vào bóng thoại, nhận upload trang raw, đoán người nói, hỗ trợ model local, thêm nút sửa xưng hô theo mốc trang (`Từ trang N trở đi`) + `Ai nói?`, và CI test tự động trên 2 bộ dữ liệu chuẩn. **(Slide B1)** |
+| **"Nhóm không rành tiếng Nhật làm sao gán nhãn chuẩn?"** | Nhóm đối chiếu bản dịch tiếng Anh chính thức, dấu hiệu trực quan trên tranh và bảng danh mục dấu hiệu JP–VI; mọi bản nháp do AI gợi ý đều được thành viên nhóm rà lại (vd 19 nhãn hồi tưởng đã được sửa tay khi duyệt). **(Slide 3 & Report §7.1)** |
+| **"So với MVP ngày 23/11 đã nâng cấp những gì?"** | Từ bản prototype Streamlit vẽ hộp màu (200 trang đôi hồi tưởng, 310 câu xưng hô đã gán nhãn, test Python chạy tay) sang web app đọc hoàn chỉnh: vẽ chữ Việt thẳng vào bóng thoại, nhận upload trang raw, đoán người nói, hỗ trợ model local, thêm nút sửa xưng hô theo mốc trang (`Từ trang N trở đi`) + `Ai nói?`, và CI chạy test trên mỗi pull request. **(Slide B1)** |
 | **"Sao một số chữ tiếng Nhật ngoài tranh không dịch?"** | Hiện app chỉ xoá và vẽ chữ nằm trong bóng thoại. Chữ hiệu ứng lớn (SFX) vẽ chồng lên nền tranh cần tách nét/inpaint phức tạp nên giữ nguyên phần tranh gốc — được ghi nhận là giới hạn phạm vi. **(Ngoài phạm vi Slide 3)** |

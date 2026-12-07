@@ -4,7 +4,7 @@ import random
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT))
 from score_address import GOLD, find_term  # noqa: E402
@@ -61,5 +61,5 @@ def write(path, sample, cols):
     print("Đã tạo", path)
 
 
-write("luot1_30dong.csv", s1, ["Tự xưng đúng? (Đ/S)", "Có gọi người nghe? (C/K)", "Nhận xét"])
-write("luot2_30dong.csv", s2, ["Đọc tự nhiên? (Đ/S)", "Lý do nếu không tự nhiên"])
+write("round1_30_lines.csv", s1, ["Tự xưng đúng? (Đ/S)", "Có gọi người nghe? (C/K)", "Nhận xét"])
+write("round2_30_lines.csv", s2, ["Đọc tự nhiên? (Đ/S)", "Lý do nếu không tự nhiên"])

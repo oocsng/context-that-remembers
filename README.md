@@ -43,30 +43,26 @@ This project addresses these challenges by designing a state-aware dynamic memor
 │
 ├── official docs/                         # Official project documents (PDF)
 │   ├── FINAL GROUP PROPOSAL.pdf           # Official 15-page project presentation slide deck
-│   ├── Huong_dan_chay_app.pdf             # Vietnamese guide to running the app (remote and local model, page upload)
+│   ├── How_to_Run_the_App.pdf             # Vietnamese guide to running the app (remote and local model, page upload)
 │   ├── JapaneseVietnameseLinguisticSpecifics.pdf # Linguistic foundation survey (Yoshimoto 1988)
-│   ├── Deep research.pdf                  # In-depth technical report on manga grammar & Yakuwarigo
+│   ├── Deep research.pdf                  # Vietnamese research and market survey on address terms and narrative breaks
 │   ├── Manga_Page_Input_Specification.pdf # Geometric specifications for Manga109 page layouts
 │   ├── Algorithm_Overview_Notes.pdf / _Slides.pdf # MVP demo-day speaking notes and slides
 │   ├── Final_Report.pdf                   # Final report: method, measurements, limits
-│   ├── Final_Presentation_Slides.pdf      # Final-term slides: 10 slides + 3 backup (demo, results, reflection)
-│   ├── Final_Presentation_Script.md       # 5-minute script for 5 speakers (Vietnamese + English), demo steps, Q&A
+│   ├── Final_Presentation_Slides.pdf      # Final-term slides: 10 slides + 4 backup (demo, results, reflection)
+│   ├── Final_Presentation_Script.md       # 5-10 minute script for 1-2 speakers (Vietnamese), demo steps, Q&A
 │   ├── Flashback_Algorithm_Changes.pdf    # What changed in Algorithm 1 after tuning on the 200 labelled pages
 │   └── mvp_finetune_log.md                # Every tuned parameter, with before/after measurements (Vietnamese)
 │
-├── problem/                               # Formal scientific problem definition (2-page PDF + Markdown)
-│   ├── problem.pdf                        # Formatted monochrome publication-ready PDF
-│   ├── problem.md                         # Synchronized Markdown documentation
-│   └── problem.typ                        # Typst layout source file
+├── problem/                               # Formal scientific problem definition (2-page PDF)
+│   └── problem.pdf                        # Formatted monochrome publication-ready PDF
 │
-├── input-output/                          # Streamlined Input / Output specifications (1-page PDF + Markdown)
-│   ├── input_output.pdf                   # Compact I/O data flow table and concrete example
-│   ├── input_output.md                    # Synchronized Markdown documentation
-│   └── input_output.typ                   # Typst layout source file
+├── input-output/                          # Streamlined Input / Output specifications (1-page PDF)
+│   └── input_output.pdf                   # Compact I/O data flow table and concrete example
 │
 ├── dataset/                               # Two hand-labelled gold sets (see section 5)
 │   ├── Manga109/                          # Everything from Manga109
-│   │   ├── images/                        # Page spreads used by flashback_gold.json (200)
+│   │   ├── images/                        # Page spreads used by flashback_gold.json (200), plus one used by annotations_mvp.json
 │   │   ├── annotations/                   # Manga109 XML annotations for the 5 series
 │   │   ├── flashback_gold.json / .csv     # Flashback set: 5 series x 40 spreads
 │   │   └── annotations_mvp.json           # Hand-built Uchi no Nyan's Diary chapter for the demo
@@ -89,11 +85,11 @@ This project addresses these challenges by designing a state-aware dynamic memor
 ├── redraw/                                # Node sidecar: bubble detection, OCR, erasing Japanese, drawing Vietnamese
 ├── scripts/                               # Gold-set builders, translate_openmantra.py, score_address.py, evaluations
 ├── tests/                                 # pytest suite (no model or network needed)
-├── results/                               # Run outputs and the model cache (not in git)
+├── results/                               # Run outputs and the model cache (not in git, except the demo caches and om_live_* results)
 │
 └── archive/                               # Archived legacy documents (early Chrome Extension / UX scope)
     ├── Persona.pdf                        # Legacy user persona study
-    ├── TAI_LIEU_THAM_KHAO.pdf             # Legacy hardware latency benchmark
+    ├── References.pdf                     # Legacy references and acceptance targets
     └── Benchmark_Data_Set_And_UX.pdf      # Legacy bilingual reading UX specification
 ```
 
@@ -170,7 +166,7 @@ Self term beats the old run in each of the six 4B runs (p < 0.0001); with vs wit
 
 Changes of 3 December 2026 (`results/om_local_ledger_v12a-c.json`, `om_local_none_v12.json`; `qwen/qwen3-vl-4b`, LM Studio context 17,152, a gateway started with `python -m src.localai --port 8002 --no-external` so no answer comes from the paid API, five series in parallel; the ledger run took 619-654 s, the comparison run 358 s). Scorer: consistency compares the address word and ignores lines with no term (so "chị Lene" = "chị"), "anh ấy" / "cô ấy" is not the term, a name inside a longer name on the same line counts once, and bare 相川 is a listed name (52 names became 58). Code: the table fallback only serves pages in the present; the Tier 4 summary is built once per page from translated lines and cut on entry boundaries; the gateway checks names (one word of the Vietnamese name is enough); the guardrail vocabulary gains cô, cháu, mẹ, bố and flags lines that mix two pairs. An offline replay of the 5 series shows no address decision changes (the timeline fix is not exercised by OpenMantra) and that only the summary block of 205 of 214 ledger prompts differs; the six 4B runs show no change beyond the spread between runs. The name check failed 152 of 1,372 gateway calls (96 on that reason alone): with the paid fallback on, those calls would go to it.
 
-The pipeline takes who speaks to whom as input, so `translate_openmantra.py` feeds the labelled speaker and listener (`--speakers gold`). Report this as an **oracle-speaker** setting: it measures the choice of Vietnamese pair once the speakers are known. The ledger also needs each series' **character table** (who is older, family, teacher/student...), the proposal's fourth input; without one it falls back to the peer pair "tớ - cậu" for almost everyone. `dataset/openmantra/characters.json` holds the tables for all five series: each character's facts plus one Vietnamese pair per speaker-to-listener pair. They were drafted by an AI from the English text and the page art, not copied from `address_gold`, and must be checked by the person who labelled the series (Khoa for tojime, Huy for tencho, Nghia for balloon_dream, boureisougi and rasetugari). The drafter and the checkers have all seen the labels, so report the table as team-written, not independent. `--address-mode none` ignores the table.
+The pipeline takes who speaks to whom as input, so `translate_openmantra.py` feeds the labelled speaker and listener (`--speakers gold`). Report this as an **oracle-speaker** setting: it measures the choice of Vietnamese pair once the speakers are known. The ledger also needs each series' **character table** (who is older, family, teacher/student...), the proposal's fourth input; without one it falls back to the peer pair "tớ - cậu" for almost everyone. `dataset/openmantra/characters.json` holds the tables for all five series: each character's facts plus one Vietnamese pair per speaker-to-listener pair. They were drafted by an AI from the English text and the page art, not copied from `address_gold`, and have been checked and approved by the person who labelled the series (Khoa for tojime, Huy for tencho, Nghia for balloon_dream, boureisougi and rasetugari). The drafter and the checkers have all seen the labels, so report the table as team-written, not independent. `--address-mode none` ignores the table.
 
 Workflow (add `--set address` for the address set):
 1. **Export to CSV:** `python tools/manage_benchmark.py --export-csv` writes `dataset/Manga109/flashback_gold.csv` (or `dataset/openmantra/address_gold.csv`). An empty cell means "not labelled yet".
@@ -333,7 +329,7 @@ cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_AP
 python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặc Local)
 ```
 
-1. Thanh bên liệt kê các bộ truyện. Cả 5 bộ OpenMantra dịch được (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) cũng dịch được; các bộ còn lại chỉ xem. Nút ở đầu thanh công cụ đóng/mở thanh bên (nhớ lại lần sau). Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`; dấu **?** cạnh các mục giải thích ngắn từng thông số.
+1. Thanh bên liệt kê các bộ truyện. Cả 5 bộ OpenMantra dịch được (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) cũng dịch được. Nút ở đầu thanh công cụ đóng/mở thanh bên (nhớ lại lần sau). Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`; dấu **?** cạnh các mục giải thích ngắn từng thông số.
 2. Bấm "Dịch cả bộ" (góc dưới trái thanh bên, hoặc mũi tên cạnh "Dịch trang") để điền cache trước khi trình bày (≈ 1 lần gọi mô hình mỗi trang, 2 khi bật Dịch đối chiếu; nút ghi cả chi phí ước tính khi nhà cung cấp báo giá; có nút "Dừng" khi đang chạy). Nút màu xanh là bấm được; đang chạy thì chuyển xám và không bấm được. Trang hoặc bộ đã dịch xong thì nút đổi thành "Dịch lại trang…" / "Dịch lại cả bộ…" và hỏi lại trước khi chạy. Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
 3. Trang đã dịch hiện **tiếng Việt vẽ thẳng lên tranh** (cần sidecar, xem "Upload và vẽ lại"). Bấm "Hiện chữ Nhật" (phím J) để xem tranh gốc; trong chế độ Khám phá mỗi bong bóng được tô màu theo người nói và gắn nhãn cặp xưng hô, cùng màu đó hiện ở danh sách lời thoại bên phải. Phóng to trang bằng nút − / % / + ở góc dưới phải, hoặc phím `+`, `-`, `0` (vừa khung); đổi Nhật/Việt vẫn giữ nguyên chỗ đang xem. Bật/tắt công tắc **Sổ xưng hô** để xem hai lần chạy (có sổ / không sổ; cần trang đã dịch đối chiếu); chế độ "So sánh" xếp hai bản cạnh nhau (C0 vs C1); "Ngữ cảnh" hiện Tier 1-4, đồ thị sổ và gói ngữ cảnh đưa vào lời nhắc.
 4. Chế độ "Số liệu" hiển thị tỷ lệ câu vừa bóng sau khi dịch: C1 trên các trang đã dịch, C0 khi đã dịch đối chiếu (cả hai trên cùng các trang đó). Bước kiểm độ dài ước lượng số ký tự vừa bóng theo diện tích. Tỷ lệ bằng số câu vừa bóng chia cho số câu có bản dịch. Câu tràn và câu trống được đếm riêng. OpenMantra có thêm số liệu xưng hô và giữ tên riêng (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra, cả hai cột trên cùng các trang đã dịch đối chiếu). Manga109 có thêm precision, recall và F1 hồi tưởng.
@@ -352,7 +348,7 @@ python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặ
 - **Xoá toàn bộ bộ nhớ đệm…** (cuối Cài đặt, có hộp xác nhận): xoá `results/cache/` và `results/redraw_cache/`; mọi bộ trở về chưa dịch ngay, lần dịch sau gọi lại mô hình từ đầu (có thể tốn phí) và vẽ lại từ đầu. Giữ khoá xưng hô và `results/cache_backup/`. Không tự dịch lại, bị khoá khi đang dịch, không hoàn tác được.
 - **Đổi `.env`** (địa chỉ, khóa hoặc tên mô hình) thì ứng dụng tự dựng lại translator ở lần chạy kế tiếp, không cần khởi động lại.
 - **Chi phí từng lượt gọi.** Mỗi lượt gọi mô hình (dịch, hỏi lại, đọc ảnh) ghi số token và số tiền bị tính (OpenRouter trả về khi được hỏi) vào `results/usage_log.jsonl` (git bỏ qua). Cài đặt hiện số lượt gọi và số tiền từ lúc mở app. `python -m scripts.cost_probe --series <mã bộ> [--ledger-only]` đo một bộ không dùng cache (tốn phí thật). Đo ngày 5/12 trên bộ tải lên 15 trang (DeepSeek V4.1 Flash 1017, 1 lượt, không cache): trước là 30 lượt gọi, $0,0111, 98 s; chỉ bản có sổ là 15 lượt, $0,0065, 83 s. Lời nhắc lớn nhất 4.249 token, rất xa mốc 100k token mà từ đó Haiku 5.5 tính gấp 5 lần.
-- **Demo từ cache, không cần mạng.** Khoá cache gồm tên mô hình, lời nhắc và cài đặt. Cache của bản demo được làm ấm bằng `MVP_API_MODEL=deepseek/deepseek-v4.1-flash-1017:floor` (OpenRouter; `:floor` chọn nhà cung cấp rẻ nhất), `MVP_TRANSLATOR` không đặt là `local` (mặc định là `live`) và cài đặt mặc định (k=12, θ=0.7, grace=2, timeline gate bật): đổi một trong số đó là trượt cache. Cache của cả 10 bộ (414 trang, 818 tệp, 5,3 MB) được commit sẵn ở `results/cache/` (thư mục `results/` bị `.gitignore`, các tệp này được thêm bằng `git add -f`), nên clone về là chạy được (cache này làm trước quy tắc 9 của lời nhắc, nên ở nhánh có quy tắc 9 phải làm ấm lại một lần); muốn dịch lại từ đầu thì bấm "Dịch cả bộ" cho từng bộ (khoảng 30–45 phút, khoảng 0,3 USD). Đã kiểm tra: đặt `MVP_API_BASE` vào một cổng không có dịch vụ rồi dịch lại cả 10 bộ vẫn xong, 0 lần gọi mô hình. Ảnh vẽ lại (`results/redraw_cache/`, 414 trang, 8 MB) cũng được commit sẵn; nó chỉ khớp khi bản dịch và ảnh trang không đổi, nếu không thì sidecar OCR/vẽ lại cục bộ dựng lại ở lần mở trang (vài giây, không cần mạng).
+- **Demo từ cache, không cần mạng.** Khoá cache gồm tên mô hình, lời nhắc và cài đặt. Cache của bản demo được làm ấm bằng `MVP_API_MODEL=deepseek/deepseek-v4.1-flash-1017:floor` (OpenRouter; `:floor` chọn nhà cung cấp rẻ nhất), `MVP_TRANSLATOR` không đặt là `local` (mặc định là `live`) và cài đặt mặc định (k=12, θ=0.7, grace=2, timeline gate bật): đổi một trong số đó là trượt cache. Cache của cả 10 bộ (414 trang, 851 tệp, 3,3 MB) được commit sẵn ở `results/cache/` (thư mục `results/` bị `.gitignore`, các tệp này được thêm bằng `git add -f`), nhưng cache này làm trước quy tắc 9 của lời nhắc (quy tắc 9 đã vào `main`) nên không còn khớp: clone về phải làm ấm lại một lần; muốn dịch lại từ đầu thì bấm "Dịch cả bộ" cho từng bộ (khoảng 30–45 phút, khoảng 0,3 USD). Đã kiểm tra ngày 5/12 (trước quy tắc 9): đặt `MVP_API_BASE` vào một cổng không có dịch vụ rồi dịch lại cả 10 bộ vẫn xong, 0 lần gọi mô hình. Ảnh vẽ lại (`results/redraw_cache/`, 414 trang, 8 MB) cũng được commit sẵn; nó chỉ khớp khi bản dịch và ảnh trang không đổi, nếu không thì sidecar OCR/vẽ lại cục bộ dựng lại ở lần mở trang (vài giây, không cần mạng).
 - **Chữ Nhật còn sót trong bản dịch**: dòng còn kana sau hai lần hỏi lại thì bị cắt kana, dòng còn kanji được giữ và guardrail báo "CÒN CHỮ NHẬT". Dấu kéo dài `ー` không tính là chữ Nhật.
 - **Bong bóng nhãn gộp**: OpenMantra gộp câu chạy qua hai bong bóng vào một nhãn; bản web tách trang 8 của tojime_no_siora (`SPLIT_BALLOONS` trong `src/web/series.py`) thành hai bong bóng. Nhãn chấm điểm không đổi. Bộ tải lên không dùng nhãn: mọi vùng bộ dò thấy đều thành bong bóng.
 
@@ -379,7 +375,7 @@ cd .. && python -m src.web                   # tự khởi động sidecar và t
 - Thiếu Node hoặc model thì web vẫn chạy và chế độ đọc tiếng Nhật có sẵn vẫn dùng được; các chức năng cần sidecar báo "Chưa cài OCR/vẽ lại: chạy npm run models trong redraw/".
 - Sidecar đang chạy sẵn thì phải khởi động lại sau `npm run models` hoặc sau khi mã trong `redraw/` thay đổi: ứng dụng dùng lại tiến trình đang nghe ở cổng 8788.
 - Đoán người nói cần `MVP_VISION_API_BASE`, `MVP_VISION_API_KEY`, `MVP_VISION_MODEL` trong `.env` (model đọc được ảnh; `setup.bat` ghi ba dòng này khi chọn model đọc ảnh cục bộ, hoặc dùng khoá OpenRouter). Thiếu thì vẫn upload được, nhưng bộ không có người nói và dòng cảnh báo hiện ở thanh bên. Điền xong thì xoá bộ đó và tải lên lại. `REDRAW_URL` (mặc định `http://127.0.0.1:8788`) là địa chỉ sidecar. Xem `.env.example`.
-- Trang đã xoá chữ Nhật được lưu ở `results/redraw_cache/` (git bỏ qua): mở lại, tải lại trang hay khởi động lại app đều không phải chờ.
+- Trang đã xoá chữ Nhật được lưu ở `results/redraw_cache/` (git bỏ qua, trừ cache demo đã commit sẵn): mở lại, tải lại trang hay khởi động lại app đều không phải chờ.
 - Xoá chữ Nhật trên card rời (Windows): chọn card đồ hoạ ở câu hỏi cuối của `setup.bat` (hoặc thêm `INPAINT_DEVICE=dml` vào `.env`) rồi khởi động lại app và sidecar. Trên RTX 3070 Laptop, mỗi trang mất 1,5-1,9 giây thay vì 8-16 giây trên CPU.
 - Đọc chữ (OCR) cũng chạy trên card khi có `INPAINT_DEVICE=dml`; chỉ cần `OCR_DEVICE` (`dml` hoặc `cpu`) khi muốn khác. Trên RTX 3070 Laptop, đọc chữ 40 trang mất 52 giây thay vì khoảng 160 giây; 540/554 câu giống hệt bản đọc bằng CPU.
 
@@ -453,7 +449,7 @@ dataset/
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py
 tests/                  # pytest (không cần model hay mạng); test giao diện ở web/src/, sidecar ở redraw/
 results/                # báo cáo chạy CLI (mvp_offline_run.json, localai_gateway_log.jsonl)
-  cache/                #   câu trả lời của mô hình, tên tệp <mã trang>__<băm>.json (git bỏ qua)
+  cache/                #   câu trả lời của mô hình, tên tệp <mã trang>__<băm>.json (git bỏ qua, trừ cache demo đã commit sẵn)
   cache_backup/<giờ>/   #   câu trả lời cũ bị thay khi bấm "Dịch lại" (git bỏ qua)
 official docs/mvp_finetune_log.md  # nhật ký chi tiết mọi finetune/tinh chỉnh từ công cụ có sẵn
 scripts/build_annotations.py  # cũ: dựng annotations_mvp.json từ nhãn trang MN109-01..10, KHÔNG chạy được trên flashback_gold.json hiện tại
@@ -477,8 +473,8 @@ Hai lệnh chính:
 
 ```bash
 # 1) Đánh giá đa trục 3 cấu hình trên 2 chương (demo & nyan)
-.venv/bin/python scripts/address_flashback_eval.py
+.venv/Scripts/python scripts/address_flashback_eval.py
 
 # 2) Chạy pipeline CLI trên chương demo (Kenta)
-.venv/bin/python -m src.cli --annotations dataset/demo_flashback/annotations.json --out results/demo_run.json
+.venv/Scripts/python -m src.cli --annotations dataset/demo_flashback/annotations.json --out results/demo_run.json
 ```
