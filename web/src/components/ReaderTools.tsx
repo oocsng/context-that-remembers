@@ -2,6 +2,7 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { answerProposal, api, forget, unwrap } from '../api'
 import { canFixAddress, dragBox, lockCostLabel, pairLabel, redoPageLabel, skippedCount, skippedReason, who, withReplay, type Price } from '../logic'
+import { balloonOutline } from '../outline'
 import type { components } from '../schema'
 import { LockForm } from './LockPopover'
 
@@ -42,6 +43,50 @@ interface State {
 
 const fresh = (at: string): State => ({ at, showSkipped: false, focus: null, picking: false, drawn: null, reading: false, found: null, fixing: false, sending: false, done: null, error: null })
 
+const outlines = new Map<string, string | null>() // per page and box: stepping back is instant
+let pixels: { src: string; data: Promise<ImageData> } | undefined // the page being read, decoded once
+
+async function pagePixels(src: string) {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = img.naturalWidth
+  canvas.height = img.naturalHeight
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(img, 0, 0)
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+/** The balloon edge of a text box as SVG points. null: there is no balloon; undefined: still looking. */
+function useOutline(src: string, box?: { x: number; y: number; w: number; h: number }): string | null | undefined {
+  const key = box ? `${src}|${box.x},${box.y},${box.w},${box.h}` : ''
+  const [, found] = useState('')
+  useEffect(() => {
+    if (!box || outlines.has(key)) return
+    let live = true
+    if (pixels?.src !== src) pixels = { src, data: pagePixels(src) }
+    pixels.data.then(
+      (data) => {
+        if (!live) return
+        const edge = balloonOutline(data, box)
+        outlines.set(key, edge && edge.join(' '))
+        found(key)
+      },
+      () => {
+        pixels = undefined // the next line on this page tries again
+        outlines.set(key, null) // no image: the box stays
+        if (live) found(key)
+      },
+    )
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return box ? outlines.get(key) : null
+}
+
 /**
  * What a reader can fix without the explore mode: words the page left untranslated (shown on request, translated on
  * request), text the detector missed (drag a box: the local OCR reads it, the reader checks it), and the address
@@ -77,6 +122,9 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
     addEventListener('keydown', esc)
     return () => removeEventListener('keydown', esc)
   })
+
+  const sel = p.on && p.selected ? page?.bubbles.find((b) => b.id === p.selected) : undefined
+  const outline = useOutline(`/api/series/${sid}/pages/${page?.page_id}/image`, sel)
 
   if (!sid || !page || !p.on) return { overlay: null, dock: null }
   const path = { params: { path: { sid, pid: page.page_id } } }
@@ -123,11 +171,10 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
     const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m)
     return { x: q.x, y: q.y }
   }
-  const sel = p.selected ? page.bubbles.find((b) => b.id === p.selected) : undefined
   const box = drag ? dragBox(drag.from, drag.to, page.width, page.height, 1) : s.drawn
   const overlay = (
     <svg className={'reader-layer' + (s.picking ? ' picking' : '')} ref={svg} viewBox={`0 0 ${page.width} ${page.height}`} aria-hidden>
-      {sel && !s.picking && <rect className="sel" x={sel.x} y={sel.y} width={sel.w} height={sel.h} rx={6} />}
+      {sel && !s.picking && (outline ? <polygon className="sel" points={outline} /> : outline === null && <rect className="sel" x={sel.x} y={sel.y} width={sel.w} height={sel.h} rx={6} />)}
       {(s.showSkipped || s.focus) && !s.picking &&
         skipped.map((k) => (
           <rect key={k.id} className={'skip' + (k.id === s.focus ? ' on' : '')} x={k.x} y={k.y} width={k.w} height={k.h} rx={6} onClick={() => set({ focus: k.id, done: null, error: null })}>
