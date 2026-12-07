@@ -752,6 +752,8 @@ export interface components {
             from_number: number;
             /** Evidence */
             evidence: string[];
+            /** Relation */
+            relation?: string | null;
         };
         /** SeriesOut */
         SeriesOut: {

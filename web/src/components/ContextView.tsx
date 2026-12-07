@@ -154,11 +154,11 @@ export function ContextView({ page, sid, locks, proposals, translated, onChanged
         {proposals.length > 0 && (
           <div className="proposals" role="region" aria-labelledby="h-proposals">
             <h3 id="h-proposals">Quan hệ có thể đã đổi</h3>
-            <p className="empty">Lời thoại ở nhiều trang gợi ý một cặp khác với sổ. Chưa áp dụng gì: bạn xác nhận thì cặp mới dùng từ trang đó, các trang trước giữ cặp cũ.</p>
+            <p className="empty">Lời thoại ở nhiều trang, hoặc mô hình dịch thấy quan hệ vừa đổi, gợi ý một cặp khác với sổ. Chưa áp dụng gì: bạn xác nhận thì cặp mới dùng từ trang đó, các trang trước giữ cặp cũ.</p>
             <ul className="plain">
               {proposals.map((q) => (
                 <li key={[q.speaker, q.addressee, q.scope, ...q.pair].join('|')}>
-                  <b>{q.speaker_name} → {q.addressee_name}</b>: đang <b>{pairText(q.current)}</b>, từ trang {q.from_number} lời thoại gợi ý <b>{pairText(q.pair)}</b>
+                  <b>{q.speaker_name} → {q.addressee_name}</b>: đang <b>{pairText(q.current)}</b>, từ trang {q.from_number} lời thoại gợi ý <b>{pairText(q.pair)}</b>{q.relation ? ` (${q.relation})` : ''}
                   <span className="empty"> · bằng chứng: {q.evidence.join(', ')}</span>
                   <div className="actions">
                     <button className="btn-primary" disabled={busy || sending} onClick={() => accept(q)}>{withReplay(`Áp dụng từ trang ${q.from_number}`, Math.max(0, translated - q.from_number + 1))}</button>

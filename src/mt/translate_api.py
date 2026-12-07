@@ -48,9 +48,14 @@ QUY TẮC BẮT BUỘC:
 8. KHÔNG giữ hậu tố gọi tên tiếng Nhật (-san, -kun, -chan, -sama, -senpai, -sensei, 〜屋さん):
    đổi thành từ gọi người nghe trong cặp "address" của bóng, kèm tên nếu có
    (相川さん, cặp "em - anh" -> "anh Aikawa"; 葬儀屋さん, cặp "tôi - anh" -> "anh").
+9. Nếu câu thoại cho thấy quan hệ giữa người nói và người nghe VỪA ĐỔI (tỏ tình / thành người yêu, làm lành,
+   phản bội, kết hôn, từ bạn thành thù...): điền "relation_change" = {"relation": quan hệ mới, "self": từ người nói
+   sẽ tự xưng, "target": từ người nói sẽ gọi người nghe} theo quan hệ MỚI (vd người yêu: anh - em hoặc em - anh;
+   thành thù: tao - mày), KHÁC cặp "address" hiện tại. Câu này vẫn dịch bằng cặp "address" đã cho.
+   Nếu cặp hợp với quan hệ mới vẫn là cặp hiện tại, hoặc không đổi gì: "relation_change" là null.
 
 ĐẦU RA BẮT BUỘC: JSON hợp lệ, dạng danh sách, viết trên MỘT dòng, không thụt lề:
-[{"bubble_id": "...", "translation_vi": "...", "chosen_pronouns": "...", "confidence_score": 0.0, "notes": "..."}]
+[{"bubble_id": "...", "translation_vi": "...", "chosen_pronouns": "...", "confidence_score": 0.0, "notes": "...", "relation_change": null}]
 "notes" là chuỗi rỗng "" trừ trường hợp ở quy tắc 6 và 7: viết thêm chữ làm câu trả lời chậm hơn."""
 
 # Ép model cục bộ trả đúng mảng mà SYSTEM_PROMPT yêu cầu (chosen_pronouns có thể null).
@@ -60,6 +65,10 @@ _ITEM_FIELDS = {
     "chosen_pronouns": {"type": ["string", "null"]},
     "confidence_score": {"type": "number"},
     "notes": {"type": "string"},
+    "relation_change": {  # rule 9
+        "type": ["object", "null"],
+        "properties": {"relation": {"type": "string"}, "self": {"type": "string"}, "target": {"type": "string"}},
+        "required": ["relation", "self", "target"], "additionalProperties": False},
 }
 RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -141,6 +150,16 @@ JSON_RETRIES = 2  # số lần hỏi lại khi câu trả lời không phải JS
 REPAIR_TEMPERATURES = (0.3, 0.6)  # one repair ask per entry, for the lines still broken
 
 
+def parse_relation_change(value) -> dict | None:
+    """Rule 9's answer: {relation, self, target} with both terms filled, else None (a model may write anything)."""
+    if not isinstance(value, dict):
+        return None
+    pair = [str(value.get(k) or "").strip().lower() for k in ("self", "target")]  # the ledger's terms are lowercase
+    if not all(pair):
+        return None
+    return {"relation": str(value.get("relation") or "").strip(), "self": pair[0], "target": pair[1]}
+
+
 def normalize_api_base(url: str) -> str:
     """Strip trailing slash or endpoint suffix so /chat/completions appends cleanly."""
     base = url.strip().rstrip("/")
@@ -189,7 +208,8 @@ class ApiTranslator:
                 vi_c1=drop_stray_kana(str(item.get("translation_vi") or "").strip()),
                 vi_c0="",  # C0 thật là lần chạy riêng với address_mode="none", không lấy từ gold
                 chosen_pronouns=item.get("chosen_pronouns"),
-                source=self.source, notes=item.get("notes") or ""))
+                source=self.source, notes=item.get("notes") or "",
+                relation_change=parse_relation_change(item.get("relation_change"))))
         # Bong bóng nào model bỏ sót thì đánh dấu lỗi.
         missing = [bid for bid in order if bid not in {r.bubble_id for r in results}]
         for bid in missing:
