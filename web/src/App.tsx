@@ -223,6 +223,19 @@ export default function App() {
     if (to !== index) setSt((s) => ({ ...s, pageIndex: new Map(s.pageIndex).set(sid, to), selected: null }))
   }
 
+  // relationship questions, only about pages the reader has reached (no spoilers)
+  const proposals = dueProposals<components['schemas']['ProposalOut']>(state.data?.id === sid ? state.data?.proposals ?? [] : [], index + 1)
+  const select = (id: string | null) => setSt((s) => ({ ...s, selected: id }))
+  const tools = useReaderTools({
+    sid, page, on: mode === 'read' && !peek, selected: st.selected, explore: st.explore, busy: running,
+    translated: state.data?.translated ?? 0, price: priceOf(status.data), proposals, onSelect: select,
+    onChanged: () => {
+      loaded.reload()
+      state.reload()
+    },
+    onLocked: jobs.refresh,
+    onRedoPage: () => act('redo-page'),
+  })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const dialogOpen = !!document.querySelector('dialog[open], :popover-open')
@@ -233,7 +246,7 @@ export default function App() {
       } else if (a?.kind === 'line' && page && mode === 'read') { // elsewhere the arrows scroll
         e.preventDefault()
         const ids = page.lines ?? inReadingOrder(page).map((b) => ({ bubble_id: b.id }))
-        setSt((s) => ({ ...s, selected: stepLine(ids, s.selected, a.delta) }))
+        setSt((s) => ({ ...s, selected: stepLine(ids, s.selected, a.delta, tools.group) }))
       } else if (a?.kind === 'translate' && pid && !pageTranslated && !running) {
         e.preventDefault()
         act('page')
@@ -252,19 +265,6 @@ export default function App() {
     return () => removeEventListener('keydown', onKey)
   })
 
-  // relationship questions, only about pages the reader has reached (no spoilers)
-  const proposals = dueProposals<components['schemas']['ProposalOut']>(state.data?.id === sid ? state.data?.proposals ?? [] : [], index + 1)
-  const select = (id: string | null) => setSt((s) => ({ ...s, selected: id }))
-  const tools = useReaderTools({
-    sid, page, on: mode === 'read' && !peek, selected: st.selected, explore: st.explore, busy: running,
-    translated: state.data?.translated ?? 0, price: priceOf(status.data), proposals, onSelect: select,
-    onChanged: () => {
-      loaded.reload()
-      state.reload()
-    },
-    onLocked: jobs.refresh,
-    onRedoPage: () => act('redo-page'),
-  })
   return (
     <div className={'app' + (inspectorOpen ? '' : ' no-inspector') + (wide && collapsed ? ' side-off' : '') + (oneRow ? '' : ' two-row')}>
       <Sidebar
@@ -375,12 +375,12 @@ export default function App() {
               dock={tools.dock}
             />
           ) : (
-            <PageCanvas sid={sid} page={page} hues={hues} selected={st.selected} view={view} onSelect={select} plain={!st.explore} overlay={tools.overlay} dock={tools.dock} />
+            <PageCanvas sid={sid} page={page} hues={hues} selected={tools.group} view={view} onSelect={select} plain={!st.explore} overlay={tools.overlay} dock={tools.dock} />
           ))}
           {sid && mode === 'read' && strip && <PageStrip strip={strip} index={index} labels={st.explore && !!info?.flashback_labels} onJump={goto} />}
         </main>
       </div>
-      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={showLedger} selected={st.selected} sid={sid} translated={state.data?.translated ?? 0} people={state.data?.id === sid ? state.data.people ?? [] : []} onSelect={select} onLocked={jobs.refresh} busy={running} />
+      <Inspector page={page} hues={hues} error={loaded.error ?? state.error} ledgerOn={showLedger} selected={st.selected} group={tools.group} sid={sid} translated={state.data?.translated ?? 0} people={state.data?.id === sid ? state.data.people ?? [] : []} onSelect={select} onLocked={jobs.refresh} busy={running} />
       <ConfirmDialog ref={deleteDialog} title="Xoá bộ đã tải lên?" ok="Xoá" danger onOk={() => doomed && remove(doomed.id)}>
         Xoá "{doomed?.title}" cùng các ảnh đã tải lên khỏi máy này. Không hoàn tác được.
       </ConfirmDialog>

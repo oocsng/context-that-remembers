@@ -448,6 +448,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dock .card.err { color: var(--c-rev); }
 .dock .found { display: grid; width: 340px; }
 .dock .found textarea { margin-top: 4px; padding: 6px 8px; border: 1px solid var(--sep); border-radius: 6px; background: var(--win); color: var(--ink); font: 15px var(--font-ja); resize: vertical; }
+.line-card .one > * + * { margin-top: 8px; }
+.line-card .one + .one { padding-top: 8px; border-top: 1px solid var(--sep); }
+.dock .line-card { max-height: 50vh; overflow-y: auto; }
 .dock .line-card { width: 320px; }
 .dock .tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 1px solid var(--sep); border-radius: 13px; background: var(--win); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); font-size: var(--fs-sm); transition: transform 100ms ease-out; }

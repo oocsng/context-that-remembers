@@ -2,7 +2,7 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { answerProposal, api, forget, unwrap } from '../api'
 import { canFixAddress, dragBox, lockCostLabel, pairLabel, redoPageLabel, skippedCount, skippedReason, who, withReplay, type Price } from '../logic'
-import { balloonOutline } from '../outline'
+import { balloonOutline, inOutline, type Point } from '../outline'
 import type { components } from '../schema'
 import { LockForm } from './LockPopover'
 
@@ -35,15 +35,15 @@ interface State {
   drawn: Box | null
   reading: boolean
   found: (Found & { draft: string }) | null // read, waiting for the reader to check the text
-  fixing: boolean // the line card's address form is open
+  fixing: string | null // the line whose address form is open in the line card
   sending: boolean
   done: string | null // what the last edit did
   error: string | null
 }
 
-const fresh = (at: string): State => ({ at, showSkipped: false, focus: null, picking: false, drawn: null, reading: false, found: null, fixing: false, sending: false, done: null, error: null })
+const fresh = (at: string): State => ({ at, showSkipped: false, focus: null, picking: false, drawn: null, reading: false, found: null, fixing: null, sending: false, done: null, error: null })
 
-const outlines = new Map<string, string | null>() // per page and box: stepping back is instant
+const outlines = new Map<string, Point[] | null>() // per page and box: stepping back is instant
 let pixels: { src: string; data: Promise<ImageData> } | undefined // the page being read, decoded once
 
 async function pagePixels(src: string) {
@@ -58,8 +58,8 @@ async function pagePixels(src: string) {
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }
 
-/** The balloon edge of a text box as SVG points. null: there is no balloon; undefined: still looking. */
-function useOutline(src: string, box?: { x: number; y: number; w: number; h: number }): string | null | undefined {
+/** The balloon edge of a text box. null: there is no balloon; undefined: still looking. */
+function useOutline(src: string, box?: { x: number; y: number; w: number; h: number }): Point[] | null | undefined {
   const key = box ? `${src}|${box.x},${box.y},${box.w},${box.h}` : ''
   const [, found] = useState('')
   useEffect(() => {
@@ -69,8 +69,7 @@ function useOutline(src: string, box?: { x: number; y: number; w: number; h: num
     pixels.data.then(
       (data) => {
         if (!live) return
-        const edge = balloonOutline(data, box)
-        outlines.set(key, edge && edge.join(' '))
+        outlines.set(key, balloonOutline(data, box))
         found(key)
       },
       () => {
@@ -93,7 +92,7 @@ function useOutline(src: string, box?: { x: number; y: number; w: number; h: num
  * terms of a line (tap it: who speaks to whom, the pair, "Sửa xưng hô"). Nothing here calls the model: translating
  * the page again is offered with its cost. `overlay` goes over the page in image pixels; `dock` floats on the stage.
  */
-export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode } {
+export function useReaderTools(p: Props): { group: string[]; overlay: ReactNode; dock: ReactNode } {
   const at = p.sid && p.page ? `${p.sid}/${p.page.page_id}` : ''
   const [st, setSt] = useState<State>(() => fresh(at))
   if (st.at !== at) setSt(fresh(at))
@@ -102,13 +101,18 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
   const svg = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<{ from: Pt; to: Pt } | null>(null) // the box follows the pointer
   const { page, sid } = p
-  const line = page?.lines?.find((l) => l.bubble_id === p.selected)
-  const lineCard = p.on && !p.explore && !!line
+  const sel = p.on && p.selected ? page?.bubbles.find((b) => b.id === p.selected) : undefined
+  const outline = useOutline(`/api/series/${sid}/pages/${page?.page_id}/image`, sel)
+  // a balloon holding several lines is selected as one: every line inside its outline
+  const group = !p.selected ? [] : sel && outline ? page!.bubbles.filter((b) => b.id === sel.id || inOutline(outline, b)).map((b) => b.id) : [p.selected]
+  const lines = page?.lines?.filter((l) => group.includes(l.bubble_id)) ?? [] // in reading order
+  const lineCard = p.on && !p.explore && lines.length > 0
+  const fixing = lines.some((l) => l.bubble_id === s.fixing) ? s.fixing : null // stepping away closes the form
   const editable = p.on && !!page?.editable
   const skipped = editable ? page!.skipped ?? [] : []
 
   // Escape closes the top card, one at a time
-  const open = s.picking || !!s.found || !!s.focus || s.fixing || lineCard
+  const open = s.picking || !!s.found || !!s.focus || !!fixing || lineCard
   useEffect(() => {
     if (!open) return
     const esc = (e: KeyboardEvent) => {
@@ -116,17 +120,14 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
       e.preventDefault()
       if (s.picking || s.found) set({ picking: false, found: null, drawn: null, error: null })
       else if (s.focus) set({ focus: null })
-      else if (s.fixing) set({ fixing: false })
+      else if (fixing) set({ fixing: null })
       else p.onSelect(null)
     }
     addEventListener('keydown', esc)
     return () => removeEventListener('keydown', esc)
   })
 
-  const sel = p.on && p.selected ? page?.bubbles.find((b) => b.id === p.selected) : undefined
-  const outline = useOutline(`/api/series/${sid}/pages/${page?.page_id}/image`, sel)
-
-  if (!sid || !page || !p.on) return { overlay: null, dock: null }
+  if (!sid || !page || !p.on) return { group, overlay: null, dock: null }
   const path = { params: { path: { sid, pid: page.page_id } } }
 
   const changed = (done: string) => {
@@ -174,7 +175,7 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
   const box = drag ? dragBox(drag.from, drag.to, page.width, page.height, 1) : s.drawn
   const overlay = (
     <svg className={'reader-layer' + (s.picking ? ' picking' : '')} ref={svg} viewBox={`0 0 ${page.width} ${page.height}`} aria-hidden>
-      {sel && !s.picking && (outline ? <polygon className="sel" points={outline} /> : outline === null && <rect className="sel" x={sel.x} y={sel.y} width={sel.w} height={sel.h} rx={6} />)}
+      {sel && !s.picking && (outline ? <polygon className="sel" points={outline.join(' ')} /> : outline === null && <rect className="sel" x={sel.x} y={sel.y} width={sel.w} height={sel.h} rx={6} />)}
       {(s.showSkipped || s.focus) && !s.picking &&
         skipped.map((k) => (
           <rect key={k.id} className={'skip' + (k.id === s.focus ? ' on' : '')} x={k.x} y={k.y} width={k.w} height={k.h} rx={6} onClick={() => set({ focus: k.id, done: null, error: null })}>
@@ -218,7 +219,6 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
       failed(e)
     }
   }
-  const pair = line && pairLabel(line)
   const close = (label: string, fn: () => void) => (
     <button type="button" className="icon-btn" aria-label={label} title={label} onClick={fn}><X size={14} strokeWidth={1.8} aria-hidden /></button>
   )
@@ -260,32 +260,39 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
       )}
       {lineCard && !s.found && !focus && (
         <div className="card line-card" role="dialog" aria-label="Câu đang chọn">
-          <div className="row-h">
-            <p className="who">{who(line!)}</p>
-            {close('Bỏ chọn câu', () => { set({ fixing: false }); p.onSelect(null) })}
-          </div>
-          {s.fixing ? (
-            <LockForm key={line!.bubble_id} sid={sid} line={line!} scene={page.scene} pageId={page.page_id} pageIndex={page.index} translated={p.translated} busy={p.busy} heading={false}
-              note={lockCostLabel(p.translated, p.price)}
-              onCancel={() => set({ fixing: false })}
-              onLocked={() => {
-                set({ fixing: false, done: 'Đã khoá cặp xưng hô. Các trang đã đọc đang được dịch lại.' })
-                p.onLocked()
-              }}
-            />
-          ) : (
-            <>
-              {pair && <p className="pair">Xưng hô: {pair}</p>}
-              <p className="ja" lang="ja">{line!.ja}</p>
-              {canFixAddress(line!) ? (
-                <div className="actions">
-                  <button type="button" className="btn-quiet" disabled={p.busy} title={p.busy ? 'Đang có một tác vụ chạy' : undefined} onClick={() => set({ fixing: true, done: null })}>Sửa xưng hô</button>
+          {lines.map((line, i) => {
+            const pair = pairLabel(line)
+            return (
+              <div className="one" key={line.bubble_id}>
+                <div className="row-h">
+                  <p className="who">{who(line)}</p>
+                  {i === 0 && close('Bỏ chọn câu', () => { set({ fixing: null }); p.onSelect(null) })}
                 </div>
-              ) : (
-                <p className="note">{line!.narration ? 'Lời dẫn chuyện không có cặp xưng hô.' : 'Chưa rõ ai nói với ai ở câu này, nên chưa sửa được xưng hô.'}</p>
-              )}
-            </>
-          )}
+                {fixing === line.bubble_id ? (
+                  <LockForm sid={sid} line={line} scene={page.scene} pageId={page.page_id} pageIndex={page.index} translated={p.translated} busy={p.busy} heading={false}
+                    note={lockCostLabel(p.translated, p.price)}
+                    onCancel={() => set({ fixing: null })}
+                    onLocked={() => {
+                      set({ fixing: null, done: 'Đã khoá cặp xưng hô. Các trang đã đọc đang được dịch lại.' })
+                      p.onLocked()
+                    }}
+                  />
+                ) : (
+                  <>
+                    {pair && <p className="pair">Xưng hô: {pair}</p>}
+                    <p className="ja" lang="ja">{line.ja}</p>
+                    {canFixAddress(line) ? (
+                      <div className="actions">
+                        <button type="button" className="btn-quiet" disabled={p.busy} title={p.busy ? 'Đang có một tác vụ chạy' : undefined} onClick={() => set({ fixing: line.bubble_id, done: null })}>Sửa xưng hô</button>
+                      </div>
+                    ) : (
+                      <p className="note">{line.narration ? 'Lời dẫn chuyện không có cặp xưng hô.' : 'Chưa rõ ai nói với ai ở câu này, nên chưa sửa được xưng hô.'}</p>
+                    )}
+                  </>
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
       {!!page.lines && (page.untranslated ?? 0) > 0 && !s.found && (
@@ -326,5 +333,5 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
       )}
     </div>
   )
-  return { overlay, dock }
+  return { group, overlay, dock }
 }

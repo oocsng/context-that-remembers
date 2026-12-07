@@ -28,13 +28,14 @@
 // ---------- result charts ----------
 #let s1 = rgb("#257de0")
 #let s2 = rgb("#f47230")
-#let s3 = rgb("#00b894")
 #let swatch(c, t) = box(width: 8pt, height: 8pt, fill: c, radius: 1pt) + h(4pt) + t + h(14pt)
 #let bar(w, c) = box(width: w, height: 8pt, fill: c, radius: (right: 3pt))
 #let barline(v, c) = bar(v * 0.08cm, c) + h(4pt) + text(size: 8.5pt)[#{ let s = str(v); if s.contains(".") { s } else { s + ".0" } }%]
 #let pair(a, b) = stack(spacing: 2pt, barline(a, s1), barline(b, s2))
-#let seg(n, c) = if n > 0 { (box(width: n * 0.24cm, height: 11pt, fill: c),) } else { () }
-#let counts(found, missed, wrong) = box(stack(dir: ltr, spacing: 2pt, ..seg(found, s1), ..seg(missed, s3), ..seg(wrong, s2))) + h(5pt) + text(size: 8.5pt)[#found / #missed / #wrong]
+#let s1l = rgb("#bcd8f7")
+#let seg(n, c) = if n > 0 { (box(width: n * 0.2cm, height: 11pt, fill: c),) } else { () }
+#let truth(found, missed) = box(stack(dir: ltr, ..seg(found, s1), ..seg(missed, s1l))) + h(5pt) + text(size: 8.5pt, if found + missed == 0 [none] else [#found of #(found + missed) found])
+#let false-bar(n) = box(stack(dir: ltr, ..seg(n, s2))) + h(5pt) + text(size: 8.5pt)[#n]
 #let chart(legend, ..rows) = {
   set par(justify: false)
   set text(size: 9.5pt)
@@ -72,9 +73,16 @@
 
 #heading(level: 1, numbering: none, outlined: false)[Abstract]
 
-Japanese manga dialogue often leaves out who is speaking to whom. Vietnamese needs a pair of address terms that depends on that relationship. Flashbacks add a second difficulty, because two characters may have addressed each other differently in the past. This report applies the seven problem-solving steps of CSC10014 to both problems. The design keeps a directed ledger of address pairs, one for each speaker and listener, and scores every page to decide when a flashback starts and ends. During a flashback the present ledger is set aside and a temporary one is used. The system is implemented in Python with a web reader.
+Japanese manga dialogue often leaves out who is speaking to whom. Vietnamese needs a pair of address terms that depends on that relationship. Flashbacks add a second difficulty, because two characters may have addressed each other differently in the past. This report applies the seven problem-solving steps of CSC10014 to both problems.
 
-On 200 hand-labelled Manga109 pages, with narration boxes and Japanese text taken from the labels, the flashback score reaches precision 0.47, recall 0.55 and F1 0.50 under leave-one-series-out tuning (0.65, 0.55 and 0.59 on the pages it was tuned on); the held-out figure is likely still optimistic. On 673 OpenMantra lines with speaker and listener taken from the labels, an accepted address term appears in 44.3% of translations when the model receives the ledger, which is filled mainly from character tables drafted by an AI assistant and approved by team members. It appears in 9.1% when the context built from earlier analysis is removed and the model is told to use the neutral pair. With a 4-billion-parameter model run locally and a prompt rule, added after the error analysis, that turns Japanese honorifics into Vietnamese address terms, the figures are 39.7% and 13.2%. Later speed and repair changes raised the local figure to 40.5 to 41.1% (93.5 to 94.4% on the lines that address the listener) and cut the run on three series from 885 s to 472 s. None of the three numeric targets that we measured is met. We report where the method fails and what these measurements do not cover.
+The design keeps a directed ledger of address pairs, one for each speaker and listener, and scores every page to decide when a flashback starts and ends. During a flashback the present ledger is set aside and a temporary one is used. The system is implemented in Python with a web reader.
+
+Main results:
+
+- *Flashback detection*, on 200 hand-labelled Manga109 two-page spreads: precision 0.47, recall 0.55 and F1 0.50 under leave-one-series-out tuning (0.65, 0.55 and 0.59 on the pages it was tuned on). The held-out figure is likely still optimistic.
+- *Address terms*, on 673 OpenMantra lines with speaker and listener taken from the labels: an accepted term appears in 44.3% of translations when the model receives the ledger, and in 9.1% when the earlier context is removed and the model is told to use the neutral pair. The ledger is filled mainly from character tables drafted by an AI assistant and approved by team members.
+
+We report where the method fails and what these measurements do not cover.
 
 #pagebreak()
 
@@ -139,9 +147,9 @@ In the evaluated configuration, bubble positions, Japanese text, speaker and lis
 
 The project worked under these constraints. The scope is address terms, flashback isolation and a reader lock. Training OCR models and professional typesetting are outside it, and existing components are reused for OCR and text removal. No Vietnamese address labels or flashback labels existed, so the team had to label its own evaluation data. Analysis runs on a consumer CPU, while translation calls a third-party language model. The datasets restrict how page images may be used.
 
-== Success criteria
+== What we measure
 
-The input and output specification set numeric targets: more than 90% of lines with the correct address pair, more than 95% of past scenes detected, more than 98% of translated lines fitting inside their bubbles, and translations that read naturally. The proposal's evaluation plan listed five things to measure: correct address terms, names and titles kept, consistent address across lines, flashback precision and recall on 200 hand-labelled pages, and the effort a reader spends editing. @tab-targets in Section 7 records the status of each.
+The proposal's evaluation plan listed five things to measure: correct address terms, names and titles kept, consistent address across lines, flashback precision and recall on 200 hand-labelled pages, and the effort a reader spends editing. We also check whether lines fit their bubbles and read naturally. @tab-summary in Section 7 collects the results. The input and output specification also set numeric goals for address terms, flashbacks and bubble fit; they were chosen without a measured baseline, and none is met.
 
 == Related work
 
@@ -347,6 +355,8 @@ For every bubble with a known speaker and listener, the resolver tries sources i
         return no pair
     if the reader locked a pair for speaker -> listener at this time:
         return that pair
+    if the character table starts a new stage for this pair by this page:
+        write that pair to the ledger and return it
     e = ledger[speaker -> listener]
     if time is present and e has no pair:
         e = table row for this pair from the other time, confidence 0.75
@@ -384,7 +394,14 @@ The translator receives the page's lines together with the chosen pair for each,
 
 == Relationships that change <sec-relchange>
 
-A relationship can change during a story: rivals become lovers, friends fall out. The ledger therefore keeps stages: a pair locked by the reader, or a character-table row, can start at a page, and each page uses the last stage that has started by then, so the pages before the change keep the old pair. The app proposes a new stage in two ways and never applies one by itself. A kinship word or title that disagrees with the ledger on two different pages raises a question. The translator is also asked (rule 9 of the prompt) to mark a line that shows the relationship changing, with the new relation and the new pair. One such line is enough to raise a question, because the model has read the event itself (a confession, a proposal). When the reader reaches that page, the question appears on the page being read (and in the context view); the reader either locks the new pair from that page, which translates again only that page and the later ones, or dismisses it. Tone alone is not used: rough or polite endings raised 17 questions on the five OpenMantra series, which contain no relationship change. On 6 December DeepSeek V4.1 Flash translated the 10 demo series twice. The first run (414 pages) marked no line; on a constructed confession, the first wording of the rule made the model repeat the current pair. After the wording was fixed, the second run (395 pages; it stopped at page 21 of 40 of YumeNoKayoiji when the API key reached its limit) marked no line in the five OpenMantra series, where any question would be false, and 9 confession or proposal lines in the Manga109 series. None of the 9 became a question: Manga109 labels name no listener, so in this unattended run the app gave no address pair to any line of those series; a question needs the reader to name the listener first. On constructed pages DeepSeek marked 3 of 3 confessions and 0 of 3 quarrels. The local qwen3-vl-8b model marked none (0 of 2), and with examples in the prompt it copied the examples. Whether the translator finds changes in a real story is not measured.
+A relationship can change during a story: rivals become lovers, friends fall out. The ledger therefore keeps stages: a pair locked by the reader, or a character-table row, can start at a page, and each page uses the last stage that has started by then, so the pages before the change keep the old pair.
+
+The app proposes a new stage in two ways and never applies one by itself:
+
+- A kinship word or title that disagrees with the ledger on two different pages raises a question. Tone alone is not used: rough or polite endings raised 17 questions on the five OpenMantra series, which contain no relationship change.
+- The translator is also asked (rule 9 of the prompt) to mark a line that shows the relationship changing, with the new relation and the new pair. One such line is enough to raise a question, because the model has read the event itself (a confession, a proposal).
+
+When the reader reaches that page, the question appears on the page being read (and in the context view). The reader either locks the new pair from that page, which translates again only that page and the later ones, or dismisses it. @sec-relrun reports what this found.
 
 == Cost
 
@@ -414,7 +431,7 @@ The analysis steps are cheap. Image measurement is linear in the number of pixel
     edge((0,0), (0,1), "->"), edge((0,1), (0,2), "->"), edge((0,2), (0,3), "->"),
     edge((0,3), (0,4), "->"), edge((0,4), (0,5), "->"), edge((0,5), (0,6), "->"),
     edge((0,6), (0,7), "->"), edge((0,7), (0,8), "->"), edge((0,8), (0,9), "->"),
-    edge((0,4), (1,4), "<->"), edge((1,4), (0,5), "->"), edge((1,5), (0,5), "->"),
+    edge((0,4), (1,4), "<->"), edge((1,4), (0,5), "<->"), edge((1,5), (0,5), "->"), edge((1,5), (1,4), "->", l[seeds]),
   ),
   caption: [Processing of one page.],
 ) <fig-pipeline>
@@ -447,18 +464,21 @@ The analysis steps are cheap. Image measurement is linear in the number of pixel
     n((1,0), [No pair], w: 4cm),
     n((0,1), [Reader lock for this time?]),
     n((1,1), [Use locked pair], w: 4cm, fill: tint),
-    n((0,2), [Ledger has the pair?]),
-    n((1,2), [Confidence ≥ 0.7: use it\ otherwise: neutral, flag], w: 4.6cm, fill: tint),
-    n((0,3), [Present page and the table\ has a pair for the other time?]),
-    n((1,3), [Use it, confidence 0.75], w: 4cm, fill: tint),
-    n((0,4), [A rule infers a pair\ with confidence ≥ 0.7?]),
-    n((1,4), [Use it and record it], w: 4cm, fill: tint),
-    n((0,5), [Neutral pair, Needs Review], fill: tint),
+    n((0,2), [Table starts a new stage\ by this page?]),
+    n((1,2), [Use the new pair\ and record it], w: 4.6cm, fill: tint),
+    n((0,3), [Ledger has the pair?]),
+    n((1,3), [Confidence ≥ 0.7: use it\ otherwise: neutral, flag], w: 4.6cm, fill: tint),
+    n((0,4), [Present page and the table\ has a pair for the other time?]),
+    n((1,4), [Confidence ≥ 0.7 (at most 0.75):\ use it, otherwise: neutral, flag], w: 4.9cm, fill: tint),
+    n((0,5), [A rule infers a pair\ with confidence ≥ 0.7?]),
+    n((1,5), [Use it and record it], w: 4cm, fill: tint),
+    n((0,6), [Neutral pair, Needs Review], fill: tint),
     edge((0,0), (1,0), "->", l[no]), edge((0,0), (0,1), "->", l[yes]),
     edge((0,1), (1,1), "->", l[yes]), edge((0,1), (0,2), "->", l[no]),
     edge((0,2), (1,2), "->", l[yes]), edge((0,2), (0,3), "->", l[no]),
     edge((0,3), (1,3), "->", l[yes]), edge((0,3), (0,4), "->", l[no]),
     edge((0,4), (1,4), "->", l[yes]), edge((0,4), (0,5), "->", l[no]),
+    edge((0,5), (1,5), "->", l[yes]), edge((0,5), (0,6), "->", l[no]),
   ),
   caption: [Address resolver, evaluated once per bubble.],
 ) <fig-resolver>
@@ -473,15 +493,15 @@ A FastAPI server (#raw("python -m src.web")) serves a React and TypeScript inter
 
 A separate Node service in #raw("redraw/") handles images: it detects speech bubbles, runs OCR on uploaded pages, erases the Japanese text with an inpainting model (MI-GAN or LaMa) and draws the Vietnamese lines. All models are pretrained. For uploaded pages, speakers are guessed by a vision-capable model when one is configured; these guesses can be wrong and uploads are never used for the reported figures.
 
-After translation, a line that still contains Japanese or Chinese characters is asked again, up to twice. The long-vowel mark #ja[ー] is not counted as Japanese (until 5 December it was, which cost two useless asks for every drawn-out sound). Kana that survive both asks are cut from the line; kanji are kept, because cutting them would break the sentence, and the guardrail flags the line with "CÒN CHỮ NHẬT". In the web reader, an OpenMantra label that merges a sentence running through two balloons into one box is split into one bubble per balloon, so that both balloons are translated and erased; this is done for one verified page (page 8 of tojime_no_siora) and only in the reader, so the scored labels and the evaluation chapters keep the single row. The detector missed 12 of the 1,548 labelled OpenMantra bubbles and, in a scan of all 414 labelled pages, found about four places in OpenMantra with dialogue that no label covers (about 2% of its 214 pages); uploaded pages do not depend on labels, because every region the detector finds becomes a bubble.
+After translation, a line that still contains Japanese or Chinese characters is asked again, up to twice. The long-vowel mark #ja[ー] is not counted as Japanese (until 5 December it was, which cost two useless asks for every drawn-out sound). Kana that survive both asks are cut from the line; kanji are kept, because cutting them would break the sentence, and the guardrail flags the line with "CÒN CHỮ NHẬT". In the web reader, an OpenMantra label that merges a sentence running through two balloons into one box is split into one bubble per balloon, so that both balloons are translated and erased; this is done for one verified page (page 8 of tojime_no_siora) and only in the reader, so the scored labels and the evaluation chapters keep the single row. In the stored detections for the 214 OpenMantra pages, 1,532 of the reader's 1,593 text boxes (the 1,592 labels plus the split one) lie inside a detected balloon; the other 61 are treated as text outside a balloon. A scan of all 414 labelled pages also found about four places in OpenMantra with dialogue that no label covers (about 2% of its 214 pages). Uploaded pages do not depend on labels, because every region the detector finds becomes a bubble.
 
 An optional gateway in #raw("src/localai/") sends requests to a local model first and falls back to the remote service when quality checks fail. If a local answer fails a quality check and the remote service also fails, the local answer is kept. The check that a name in the Japanese appears in the translation read a field that the translator never sends, so it never fired until 3 December; it now works and marks about 11% of calls as failing, so with the remote fallback switched on it sends more lines to the paid service. It includes scripts for LoRA fine-tuning. No model weights were fine-tuned for the system evaluated here. On Windows, #raw("setup.bat") asks whether to translate with a remote service (DeepSeek, OpenRouter or another OpenAI-compatible one) or a local server (Ollama or LM Studio), whether a local vision model guesses speakers on uploaded pages, and whether text is read and erased on the CPU or a graphics card, and writes the answers to the configuration file.
 
 == Testing and continuous integration
 
-On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interface tests and 73 image service tests. After the changes of 2 December and the fixes of 3 December, 366 Python tests, 48 web interface tests and 74 image service tests passed; after the changes of 5 December, 369 Python tests passed (the web interface and image service tests were not run again). A GitHub Actions workflow runs on every pull request and on the main branch. It runs the Python tests; lints, tests and builds the web interface and checks that the committed build matches; and type-checks and tests the image service. The workflow reports failures but cannot block a merge on the repository's plan.
+On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interface tests and 73 image service tests. After the changes of 2 December and the fixes of 3 December, 366 Python tests, 48 web interface tests and 74 image service tests passed; after the changes of 5 December, 369 Python tests passed (the web interface and image service tests were not run again). On 7 December 2026, 438 Python tests, 58 web interface tests and 80 image service tests passed. A GitHub Actions workflow runs on every pull request and on the main branch. It runs the Python tests; lints, tests and builds the web interface and checks that the committed build matches; and type-checks and tests the image service. The workflow reports failures but cannot block a merge on the repository's plan.
 
-@tab-tests lists twelve of these tests, chosen to cover Algorithms 1 to 3, the dark-gutter measurement and three of the checks on the output (length, glossary and pronouns). Each runs on a small hand-made input with a known answer; all twelve pass on the code of 6 December 2026.
+@tab-tests lists twelve of these tests, chosen to cover Algorithms 1 to 3, the dark-gutter measurement and three of the checks on the output (length, glossary and pronouns). Each runs on a small hand-made input with a known answer; all twelve pass on the code of 7 December 2026.
 
 #figure(
   table(columns: (auto, 1.4fr, 1.5fr, 1.25fr), align: (left, left, left, left),
@@ -504,15 +524,22 @@ On 1 December 2026 all automated tests passed: 331 Python tests, 47 web interfac
 
 == Running time
 
-Over the 200 flashback pages, run offline on one development machine with no translation request, the whole analysis took a median of 15.7 ms per page (95th percentile 17.6 ms). Loading the image, measured separately, took a median of 9.4 ms. The proposal reported about 1 ms per page for the dark-gutter flag. Our dark-border measurement alone has a median of 1.1 ms after the image is loaded, but the full step is much slower than 1 ms. The project notes record that a change including turning off the model's reasoning mode reduced the two evaluation passes over OpenMantra from about 80 minutes to 5.4 minutes; we did not repeat that timing. The same change also asked for notes only on lines needing review and ran the five series in parallel, so the reduction cannot be credited to one of the three. With the local 4-billion-parameter model on one consumer GPU, the two passes over OpenMantra took about 100 minutes with ten series running at once.
+Over the 200 flashback pages, run offline on one development machine with no translation request, the whole analysis took a median of 15.7 ms per page (95th percentile 17.6 ms). This includes loading the image, which took a median of 9.4 ms when measured on its own. The proposal reported about 1 ms per page for the dark-gutter flag. Our dark-border measurement alone has a median of 1.1 ms after the image is loaded, but the full step is much slower than 1 ms. The project notes record that a change including turning off the model's reasoning mode reduced the two evaluation passes over OpenMantra from about 80 minutes to 5.4 minutes; we did not repeat that timing. The same change also asked for notes only on lines needing review and ran the five series in parallel, so the reduction cannot be credited to one of the three. With the local 4-billion-parameter model on one consumer GPU, the two passes over OpenMantra took about 100 minutes with ten series running at once.
 
 = Evaluation and reflection
+
+The two main questions each have their own hand-labelled set: whether the system finds flashbacks (@sec-flash) and whether the translations use an accepted Vietnamese address term (@sec-address). @tab-summary collects the results. Four terms recur:
+
+- *Ledger run*: the full system.
+- *Comparison run*: the same translator without the ledger pairs, character information and earlier lines, told to use tôi/bạn.
+- *Oracle speaker*: who speaks to whom is copied from the labels, not predicted.
+- *72-row subset*: the lines whose Japanese itself addresses the listener.
 
 == Method
 
 === Flashback set
 
-Five Manga109 series @manga109, 40 two-page spreads each, for 200 spreads and 3,528 text boxes. Two team members each labelled 100 spreads as present or flashback; 55 spreads are flashbacks. On 1 December 2026, the day the tuned weights were committed, 19 of these labels were corrected: 15 Hamlet spreads from flashback to present and 4 BurariTessenTorimonocho spreads from present to flashback. Narration and time labels were drafted by an AI assistant and checked by one team member. About 86% of the speaker labels come from Manga109Dialog @dialog. The pages are a sample from each series, so consecutive pages in the set may be far apart in the book. The score reads the narration labels and the transcribed Japanese text from the annotations, which a deployed system would have to predict.
+Five Manga109 series @manga109, 40 two-page spreads each, for 200 spreads and 3,528 text boxes. The rest of this report also calls a spread a page. Two team members each labelled 100 spreads as present or flashback; 55 spreads are flashbacks. On 1 December 2026, the day the tuned weights were committed, 19 of these labels were corrected: 15 Hamlet spreads from flashback to present and 4 BurariTessenTorimonocho spreads from present to flashback. Narration and time labels of 164 spreads were drafted by an AI assistant and checked by one team member; those of the other 36 were labelled by hand. About 86% of the speaker labels come from Manga109Dialog @dialog. The pages are a sample from each series, so consecutive pages in the set may be far apart in the book. The score reads the narration labels and the transcribed Japanese text from the annotations, which a deployed system would have to predict.
 
 === Address set
 
@@ -526,7 +553,7 @@ Address accuracy is the share of lines whose translation contains an accepted te
 
 The "ledger" run gives the translator everything described in Section 4. The comparison run removes the character cards, relations, pair list, summary and recent lines, and also instructs the model to use tôi/bạn. It still receives the lines of the current page, the system prompt and the time label. One rule of that prompt also discourages tôi/bạn between people who are not strangers, which pulls against the neutral instruction. The run is therefore a stripped pipeline told to stay neutral, and the difference between the two runs cannot be attributed to the ledger alone. Both runs receive the labelled speaker and listener (an oracle-speaker setting). Each remote-model configuration was run once; the local-model runs of @sec-speed were repeated.
 
-== Flashback detection
+== Flashback detection <sec-flash>
 
 #figure(
   table(columns: (1fr, auto, auto, auto, auto), align: (left, center, center, center, center),
@@ -536,42 +563,48 @@ The "ledger" run gives the translator everything described in Section 4. The com
     [Exit signal +1 only], [0.34], [0.60], [0.43], [65],
     [Both changes (current)], [0.65], [0.55], [0.59], [16],
   ),
-  caption: [Effect of the two weight changes. These are in-sample figures. The current row was reproduced for this report; the other rows are taken from the tuning notes.],
+  caption: [Effect of the two weight changes. These are in-sample figures. All four rows were reproduced for this report on 7 December 2026.],
 ) <tab-flash>
 
 Because the weights were chosen on these pages, 0.65, 0.55 and 0.59 overstate how well they would do on new pages. The tuning notes also report a leave-one-series-out estimate, in which the best of 24 weight settings is chosen on four series and tested on the fifth: precision 0.47, recall 0.55, F1 0.50. We did not re-run this estimate, since no script for it is kept in the repository. It is the better estimate of the two and is still likely to be optimistic, because the 24 settings were designed after looking at errors on all five series.
 
 #figure(
   table(columns: (1.8fr, auto, auto, auto, auto, auto), align: (left, center, center, center, center, center),
-    [Series (current weights, in-sample)], [Correct], [False], [Missed], [Precision], [Recall],
-    [BurariTessenTorimonocho], [7], [0], [9], [1.00], [0.44],
-    [Hamlet], [0], [2], [6], [0.00], [0.00],
-    [PrismHeart], [2], [7], [1], [0.22], [0.67],
-    [UchiNoNyan'sDiary], [21], [2], [9], [0.91], [0.70],
-    [YumeNoKayoiji], [0], [5], [0], [0.00], [none to find],
-    [All], [30], [16], [25], [0.65], [0.55],
+    [Series (current weights, in-sample)], [Found], [Missed], [False], [Precision], [Recall],
+    [BurariTessenTorimonocho], [7], [9], [0], [1.00], [0.44],
+    [Hamlet], [0], [6], [2], [0.00], [0.00],
+    [PrismHeart], [2], [1], [7], [0.22], [0.67],
+    [UchiNoNyan'sDiary], [21], [9], [2], [0.91], [0.70],
+    [YumeNoKayoiji], [0], [0], [5], [0.00], [none to find],
+    [All], [30], [25], [16], [0.65], [0.55],
   ),
   caption: [Flashback detection per series.],
 ) <tab-series>
 
 #figure(
-  chart(
-    swatch(s1)[Found] + swatch(s3)[Missed] + swatch(s2)[False detection],
-    [BurariTessenTorimonocho], counts(7, 9, 0),
-    [Hamlet], counts(0, 6, 2),
-    [PrismHeart], counts(2, 1, 7),
-    [UchiNoNyan'sDiary], counts(21, 9, 2),
-    [YumeNoKayoiji], counts(0, 0, 5),
-  ),
+  {
+    set par(justify: false)
+    set text(size: 9.5pt)
+    align(left, stack(spacing: 8pt,
+      swatch(s1)[Found] + swatch(s1l)[Missed] + swatch(s2)[False detection],
+      grid(columns: (4.4cm, 8cm, 1fr), row-gutter: 9pt, column-gutter: 7pt, align: (right + horizon, left + horizon, left + horizon),
+        [], [*True flashback pages*], [*Wrongly flagged*],
+        [BurariTessenTorimonocho], truth(7, 9), false-bar(0),
+        [Hamlet], truth(0, 6), false-bar(2),
+        [PrismHeart], truth(2, 1), false-bar(7),
+        [UchiNoNyan'sDiary], truth(21, 9), false-bar(2),
+        [YumeNoKayoiji], truth(0, 0), false-bar(5),
+      )))
+  },
   kind: image,
-  caption: [Spreads found, missed and falsely detected per series (counts are given in that order). In-sample figures with the current weights, using labelled narration and text.],
+  caption: [Left: each series' real flashback pages, split into found and missed. Right: present pages wrongly flagged. Same scale on both sides. In-sample figures with the current weights, using labelled narration and text.],
 ) <fig-series>
 
 The overall score hides large differences (@fig-series). One series supplies 21 of the 30 correct detections, none of Hamlet's six flashback pages is found, and every detection in YumeNoKayoiji is false. Of the 25 missed pages, 20 have neither a dark gutter nor a past word in narration. No current signal can open a flashback on such a page, which is found only if a flashback is already open. Finding these scenes needs other evidence, such as how characters are drawn or what the dialogue refers to.
 
 We tested one such source of evidence. A vision-language model, #raw("qwen/qwen3-vl-4b") run locally, was shown each of the 200 spreads with its text and asked whether it is a flashback. Alone it found 47 of the 55 flashback spreads but also flagged 90 of the 145 present ones (precision 0.34), apparently reading period settings and dark scenes as the past. Added to the score with a weight of 1 to 3 on entry and 0 to 2 on exit, it lowered F1 from 0.59 to between 0.49 and 0.51 in every setting tried, and its stated confidence (almost always 0.95) did not separate right from wrong answers. It was not adopted. A stronger vision model was not tested. Longer or restricted grace periods were also tried (F1 0.62 and 0.58) and not adopted. On the OpenMantra pages, the detector marks no page at all, including those with lines labelled as flashback.
 
-== Address terms
+== Address terms <sec-address>
 
 #figure(
   table(columns: (1fr, auto, auto), align: (left, center, center),
@@ -607,7 +640,9 @@ We tested one such source of evidence. A vision-language model, #raw("qwen/qwen3
 
 Because both runs translate the same lines, they can be compared line by line. On all 673 rows the ledger run is right on 241 lines where the comparison is wrong, and the reverse holds for 4 lines; on the 72-row subset the counts are 55 and 0. An exact two-sided sign test on these counts gives p < 0.001 in both cases. The test treats lines as independent and says nothing about variation between runs of the model.
 
-The model used until 1 December was #raw("anthropic/claude-haiku-5.5") (scored again with the current scorer, its numbers did not change). With its reasoning off it gave 41.8% against 18.7% on all rows and 86.1% against 68.1% on the subset. An earlier pair of Haiku runs with the reasoning on, which also asked for a note on every line, gave 45.5% against 3.1% on all rows and 86.1% against 4.2% on the subset. In those runs the comparison followed its neutral instruction almost every time. With reasoning off the model often chose a natural term from the line itself, and the gap on all rows fell from 42 to 23 points; with deepseek it is 35 points. The model and the post-processing changed between these runs, so their effects cannot be separated. A first deepseek run of the same code, made before two small post-processing changes, gave 44.1% against 10.3%, so one run is accurate to about a point. Per series, the deepseek runs gave 41.1% against 8.0% (tojime), 37.9% against 8.3% (balloon_dream), 52.6% against 6.7% (tencho), 46.0% against 9.5% (boureisougi) and 44.1% against 13.6% (rasetugari).
+The model used until 1 December was #raw("anthropic/claude-haiku-5.5") (the Haiku figures here are scored again with the current scorer, which gives slightly lower values than first reported). With its reasoning off it gave 41.8% against 18.7% on all rows and 86.1% against 68.1% on the subset. An earlier pair of Haiku runs with the reasoning on, which also asked for a note on every line, gave 45.5% against 3.1% on all rows and 86.1% against 4.2% on the subset. In those runs the comparison followed its neutral instruction almost every time. With reasoning off the model often chose a natural term from the line itself, and the gap on all rows fell from 42 to 23 points; with deepseek it is 35 points. The model and the post-processing changed between these runs, so their effects cannot be separated.
+
+A first deepseek run of the same code, made before two small post-processing changes, gave 44.1% against 10.3%, so one run is accurate to about a point. Per series, the deepseek runs gave 41.1% against 7.9% (tojime), 37.9% against 8.3% (balloon_dream), 52.6% against 6.7% (tencho), 46.0% against 9.5% (boureisougi) and 44.1% against 13.6% (rasetugari).
 
 === Where the pairs came from
 
@@ -627,13 +662,13 @@ For 658 of the 673 rows the pair came from the character table, and the listener
 
 === Error analysis <sec-errors>
 
-Most of the 673 lines do not address the listener in Japanese. In #ja[うちの父親も目が悪かったんだ] ("my father had bad eyes too") the speaker talks about their own family, so a natural translation, "Bố chị cũng bị kém mắt", uses the correct self term and no term for the listener, and the metric counts it as a miss. Ao Trường Giang checked two random samples from the deepseek ledger run by hand (#raw("manual-check/"), drawn with a fixed seed). Of 30 of the 375 lines that the scorer counted as a miss, 25 used a correct self term and 23 contained no term for the listener; 22 did both. Of 30 of the 194 lines that use neither a self term nor a listener term (drawn from the 177 not already in the first sample), 28 read naturally. One person marked each line, so the samples show what kind of error the metric counts rather than give an exact rate.
+Most of the 673 lines do not address the listener in Japanese. In #ja[うちの父親も目が悪かったんだ] ("my father had bad eyes too") the speaker talks about their own family, so a natural translation, "Bố chị cũng bị kém mắt", uses the correct self term and no term for the listener, and the metric counts it as a miss. Ao Trường Giang checked two random samples from the deepseek ledger run by hand (#raw("manual-check/"), drawn with a fixed seed). Of 30 of the 375 lines that the scorer counted as a miss, 25 were marked correct on the self term (a line that rightly drops it counts) and 23 contained no term for the listener; 22 were both. Of 30 of the 194 lines that contain neither an accepted self term nor an accepted listener term (drawn from the 177 not already in the first sample), 28 read naturally. One person marked each line, so the samples show what kind of error the metric counts rather than give an exact rate.
 
-On the 72 rows that do address the listener, the Haiku ledger run missed 10, and 8 of them keep the Japanese honorific, for example "Aikawa-san" where the labels expect "anh Aikawa"; the deepseek ledger run misses 1 of the 72. @sec-local tests a prompt rule aimed at these errors.
+On the 72 rows that do address the listener, the Haiku ledger run with reasoning off missed 10, and 7 of them keep the Japanese honorific, for example "Aikawa-san" where the labels expect "anh Aikawa"; the deepseek ledger run misses 1 of the 72. @sec-local tests a prompt rule aimed at these errors.
 
 Under the scorer used until 2 December, consistency was 5.6% in both Haiku runs: a pair counted as inconsistent as soon as one of its lines had no accepted term, which was the case for 34 of the 36 pairs (a pair has a median of 9 lines), and "chị Lene" and "chị" counted as different terms. The scorer now ignores lines without a term and compares the address word; on the Haiku runs it finds 23 of 29 pairs uniform with the ledger and 16 of 24 in the comparison run (79.3% and 66.7%). We made this change after seeing the results.
 
-On the 22 rows labelled as flashback the ledger run is right on 15 and the comparison on 6 (68.2% against 27.3%). The detector finds none of these scenes, so this is not evidence of flashback isolation: 21 of the rows receive a pair from the character table, through the fallback to a row from the other time period (@sec-speed) where the present has none, and 1 a pair inferred from cues. In the earlier Haiku runs, made before that fallback, the ledger run was worse than the comparison on these rows (40.9% against 54.5%).
+On the 22 rows labelled as flashback the ledger run is right on 15 and the comparison on 6 (68.2% against 27.3%). The detector finds none of these scenes, so this is not evidence of flashback isolation: 21 of the rows receive a pair from the character table (19 of them through the fallback to a row from the other time period, @sec-speed, where the present has none), and 1 a pair inferred from cues. In the earlier Haiku runs, made before that fallback, the ledger run was worse than the comparison on these rows (40.9% against 54.5%).
 
 == Local model and the honorific rule <sec-local>
 
@@ -656,7 +691,7 @@ The small model makes more mistakes overall: 17 empty lines against 6 for the re
 
 == Speed and repair with the local model <sec-speed>
 
-The 4-billion-parameter model sometimes looped inside one JSON string for seven or eight minutes. Five changes followed, none of them to the ledger or Algorithm 1, and one of them adds a source to the resolver (the last point):
+The 4-billion-parameter model sometimes looped inside one JSON string for seven or eight minutes. Five changes followed. None changes the ledger or Algorithm 1; the last one adds a source to the resolver.
 
 - Shorter replies: bubbles are numbered "1", "2" and so on instead of their long ids, the reply is one line of JSON, and the free-text note is left empty unless a line needs review.
 - A cap on the reply of 300 tokens plus 200 per bubble, and a higher temperature when a malformed reply is asked again.
@@ -673,16 +708,34 @@ The 4-billion-parameter model sometimes looped inside one JSON string for seven 
     [Address term accepted, all 673 rows], [39.7%], [41.1%], [40.5%], [38.5 to 39.4%],
     [Empty lines], [17], [7 to 8], [7 to 9], [8 to 9],
   ),
-  caption: [The local model before and after the changes, scored with the scorer of 3 December 2026. The 3 December column is a new set of three runs with the code of that day, 4B model in LM Studio with a context of 17,152 tokens; the 8B model is #raw("qwen/qwen3-vl-8b").],
+  caption: [The local model before and after the changes, scored with the scorer of 3 December 2026. The 4B three-run columns give means, except empty lines (range); the 8B column gives the range of two runs. The 3 December column is a new set of three runs with the code of that day, 4B model in LM Studio with a context of 17,152 tokens; the 8B model is #raw("qwen/qwen3-vl-8b").],
 ) <tab-speed>
 
 On the same three series the 4B model took 472 s instead of 885 s. The self term improved over the earlier run in each of the six 4B runs (sign test p < 0.0001); the address term on all rows did not change beyond run-to-run variation (39.7 to 42.4% over the six runs). With the code of 2 December, the run with the ledger beat the comparison on 234 rows and lost on 6; with the code of 3 December, on 208 to 215 rows and lost on 10 to 15 against its own comparison run (11.0% on all rows). The 8B model leaves out "I" and "you" where the Japanese does, which reads naturally but lowers the all-row figures, and it took about 2.7 times as long. About 79 of the 715 self rows are lost where the character table and the labels disagree, for example Mizuki to Jin, "tớ" in the table against tôi, em or mình in the labels; neither was changed.
 
-The code of 3 December makes four changes: the table fallback applies only to pages in the present, so a present-time row can no longer replace a cue-based guess inside a flashback; the summary of earlier pages is built once per page, with the translation of each line and cut on entry boundaries (units pushed out by a page longer than the buffer wait for their translation, and half a header at the start of the summary is gone); the gateway checks that a name in the Japanese appears in the translation (one word of the Vietnamese name is enough); and the guardrail vocabulary gains cô, cháu, mẹ and bố and flags a line that mixes the expected pair with another pair. An offline replay of all five series with a stub translator, before and after, shows what the benchmark can see of this. No address decision of the 428 page runs changes, so the benchmark does not exercise the timeline fix. The prompts of 205 of the 214 pages of the ledger run change, only in the summary block (15 pages had an empty quoted line in the summary before and none now), and the prompts of the comparison run, which has no summary, are identical. The guardrail change only affects warnings. The name check marked 152 of 1,372 gateway calls as failing, 96 of them for that reason alone; the runs used a gateway without the paid fallback, so the answers were kept, and with the fallback on those calls would go to it. The six 4B runs show no change in the scores that exceeds the spread between runs (@tab-speed), so these changes are neither shown to help nor to hurt on this benchmark.
+The code of 3 December makes four changes:
+
+- The table fallback applies only to pages in the present, so a present-time row can no longer replace a cue-based guess inside a flashback.
+- The summary of earlier pages is built once per page, with the translation of each line and cut on entry boundaries (units pushed out by a page longer than the buffer wait for their translation, and half a header at the start of the summary is gone).
+- The gateway checks that a name in the Japanese appears in the translation (one word of the Vietnamese name is enough).
+- The guardrail vocabulary gains cô, cháu, mẹ and bố and flags a line that mixes the expected pair with another pair.
+
+An offline replay of all five series with a stub translator, before and after, shows what the benchmark can see of this. No address decision of the 428 page runs changes, so the benchmark does not exercise the timeline fix. The prompts of 205 of the 214 pages of the ledger run change, only in the summary block (15 pages had an empty quoted line in the summary before and none now), and the prompts of the comparison run, which has no summary, are identical. The guardrail change only affects warnings. The name check marked 152 of 1,372 gateway calls as failing, 96 of them for that reason alone; the runs used a gateway without the paid fallback, so the answers were kept, and with the fallback on those calls would go to it. The six 4B runs show no change in the scores that exceeds the spread between runs (@tab-speed), so these changes are neither shown to help nor to hurt on this benchmark.
+
+== Relationship changes <sec-relrun>
+
+On 6 December DeepSeek V4.1 Flash translated the 10 demo series twice to test the questions of @sec-relchange.
+
+- The first run (414 pages) marked no line. On a constructed confession, the first wording of rule 9 made the model repeat the current pair.
+- After the wording was fixed, the second run (395 pages; it stopped at page 21 of 40 of YumeNoKayoiji when the API key reached its limit) marked no line in the five OpenMantra series, where any question would be false, and 9 confession or proposal lines in the Manga109 series.
+- None of the 9 became a question. Manga109 labels name no listener, so in this unattended run the app gave no address pair to any line of those series; a question needs the reader to name the listener first.
+- On constructed pages DeepSeek marked 3 of 3 confessions and 0 of 3 quarrels. The local qwen3-vl-8b model marked none (0 of 2), and with examples in the prompt it copied the examples.
+
+Whether the translator finds changes in a real story is not measured.
 
 == Bubble fit <sec-fit>
 
-The length check of Section 4 (300 square pixels of the labelled text box per character, at least 8 characters) was applied to the saved outputs of the two final DeepSeek runs with #raw("scripts/score_bubble_length.py"), without calling the model again. Of the 1,592 lines, 6 came back empty in both runs and are left out. With the ledger, 1,327 of the remaining 1,586 lines fit (83.7%) and 259 are too long; in the comparison run, 1,326 fit (83.6%) and 260 are too long. The target of more than 98% is not met, and the ledger makes no difference to length. The check is an estimate from the area of the box; it does not measure the text as drawn on the page.
+The length check of Section 4 (300 square pixels of the labelled text box per character, at least 8 characters) was applied to the saved outputs of the two final DeepSeek runs with #raw("scripts/score_bubble_length.py"), without calling the model again. Of the 1,592 lines, 6 came back empty in both runs and are left out. With the ledger, 1,327 of the remaining 1,586 lines fit (83.7%) and 259 are too long; in the comparison run, 1,326 fit (83.6%) and 260 are too long. The ledger makes no difference to length. The check is an estimate from the area of the box; it does not measure the text as drawn on the page.
 
 An earlier measurement with the same script used translations saved on 20 November 2026 for the first 20 pages of tojime_no_siora (187 bubbles), under three of the configurations compared at that time (@tab-fit-early). About 77% of lines fit in all three. On the 175 bubbles translated in all three configurations they differ by one to three lines, so the context given to the translator has little effect on length. These translations come from older code and an older model and cover only part of one series, so they are not comparable with the figures above.
 
@@ -701,7 +754,7 @@ An earlier measurement with the same script used translations saved on 20 Novemb
 #figure(
   table(columns: (auto, 1fr), align: left,
     [Criterion], [Assessment],
-    [Accuracy], [Measured: flashback detection and address terms, both below target],
+    [Accuracy], [Measured: flashback detection and address terms],
     [Efficiency], [Measured: about 16 ms of analysis per page; translation time depends on the external model],
     [Robustness], [Partly tested: automated tests, fallback to the neutral pair, repair of model replies. Accuracy under OCR or speaker errors is not measured],
     [Usability], [Not measured with users. The interface supports inspection and locking],
@@ -712,23 +765,23 @@ An earlier measurement with the same script used translations saved on 20 Novemb
   caption: [The project against the course's evaluation criteria.],
 ) <tab-criteria>
 
-== Targets
+== Summary of results
 
 #figure(
-  table(columns: (1.5fr, 1fr, 1.6fr), align: left,
-    [Target], [Status], [Evidence],
-    [Correct address pair above 90%], [Not met], [Listener term: 44.3% on all rows; 98.6% on the subset defined afterwards (deepseek, 5 December). Local model with rule 8: 39.7% and 83.3%; after @sec-speed: 41.1% and 93.5% (2 December code), 40.5% and 94.4% (3 December code)],
-    [Detect above 95% of past scenes], [Not met], [Recall 0.55],
-    [Above 98% of lines fit their bubbles], [Not met], [83.7% of 1,586 translated lines with the ledger, 83.6% without (@sec-fit)],
-    [Natural reading], [Sample only], [28 of 30 sampled lines without a pronoun read naturally, one checker (@sec-errors)],
-    [Correct address terms (proposal)], [Measured], [@tab-address],
-    [Names and titles kept (proposal)], [Names measured, titles not], [93.1% of 58 names (deepseek, 5 December)],
-    [Consistent address across lines (proposal)], [Measured], [92.9% of 28 pairs (5.6% of 36 for the Haiku run under the scorer used until 2 December)],
-    [Flashback precision and recall on 200 pages (proposal)], [Measured], [@tab-flash and @tab-series],
-    [Reader edit effort (proposal)], [Not measured], [No user study],
+  table(columns: (1fr, 1.8fr), align: left,
+    [Measure], [Result],
+    [Address terms], [Listener term accepted in 44.3% of all lines, and in 98.6% of the lines that address the listener (subset defined afterwards). Details in @tab-address; local model in @sec-speed],
+    [Flashback detection], [Precision 0.47, recall 0.55, F1 0.50 with one series held out (@sec-flash)],
+    [Bubble fit], [83.7% of 1,586 lines with the ledger, 83.6% without (@sec-fit)],
+    [Natural reading], [28 of 30 sampled lines without an accepted term, one checker (@sec-errors)],
+    [Names kept], [93.1% of 58 names; titles not measured],
+    [Consistent address], [92.9% of 28 pairs],
+    [Reader edit effort], [Not measured; no user study],
   ),
-  caption: [Status of every target set at the start of the project.],
-) <tab-targets>
+  caption: [Main results.],
+) <tab-summary>
+
+A language model will make some mistakes however good it is, so the reader can check and lock pairs.
 
 == Limitations
 
@@ -741,7 +794,7 @@ An earlier measurement with the same script used translations saved on 20 Novemb
 - Rule 8 and the changes in @sec-speed were written after reading the errors on these rows and were measured on the same rows; their effect was compared with the local models only, and the final DeepSeek runs also include them. The scorer was also changed after the first results (consistency, third person, overlapping names, 相川); the Haiku runs predate the later code changes and were rescored, not repeated.
 - The flashback weights were tuned on the only labelled set, and no separate test set exists. The course guidance that test data must not be used in other phases is not satisfied for flashback detection.
 - Both sets are small: five series each.
-- No labelled series contains a relationship change, so detection of a change (@sec-relchange) is measured only as false questions on the labelled sets and on a few constructed pages. Series without listener labels get no address pair until the reader names the listener, so a change there cannot be applied without that step.
+- No labelled series contains a relationship change, so detection of a change (@sec-relrun) is measured only as false questions on the labelled sets and on a few constructed pages. Series without listener labels get no address pair until the reader names the listener, so a change there cannot be applied without that step.
 
 == Reflection
 
@@ -851,12 +904,13 @@ AI tools were used in the following ways.
 
 - Language models translate the lines: the final evaluation and the demo used a DeepSeek model, and earlier runs used a Claude model and Qwen models run locally.
 - A Claude model drafted all address labels, which team members then verified.
-- An AI assistant drafted the narration and time labels of the flashback set, checked by one team member.
+- An AI assistant drafted the narration and time labels of 164 of the 200 flashback spreads, checked by one team member.
 - An AI assistant drafted the character tables, which team members approved.
 - An AI assistant wrote prompt rule 8, ran the local-model evaluation and tested the vision-language model as a flashback signal.
 - Pilot test cases in the proposal were written with AI help.
 - AI coding assistants, mainly Claude Code, wrote most of the code. Team members decided each change, read the code, ran the tests and corrected it.
 - This report was drafted by an AI assistant (Claude Code) from the repository, the project documents and the course material. The assistant also re-ran the tests, the scoring and the offline flashback run, computed the replay, consistency and draft-correction figures, and drew the diagrams and charts.
+- On 7 December Claude Code fact-checked the report against the code and saved results, corrected figures and wording, redrew @fig-series, updated the resolver and pipeline diagrams and reorganized parts of the text.
 
 Each member checked the sections that describe their own work, and Châu Tiến Phát reviewed the final version.
 

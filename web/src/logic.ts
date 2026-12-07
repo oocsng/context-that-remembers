@@ -54,12 +54,15 @@ export const ZOOMS = [1, 1.5, 2, 3, 4] // of the page fitted to the window
 export const stepZoom = (zoom: number, delta: -1 | 0 | 1) =>
   delta ? ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(zoom) + delta))] : 1
 
-/** Clamped, no wrap; from no selection (or one not on this page) goes to the first line. */
-export function stepLine(lines: { bubble_id: string }[], selected: string | null, delta: -1 | 1): string | null {
+/** Clamped, no wrap; from no selection (or one not on this page) goes to the first line. `group`: the lines of the
+ * selected balloon, stepped over as one. */
+export function stepLine(lines: { bubble_id: string }[], selected: string | null, delta: -1 | 1, group: string[] = []): string | null {
   if (!lines.length) return null
-  const i = lines.findIndex((l) => l.bubble_id === selected)
+  let i = lines.findIndex((l) => l.bubble_id === selected)
   if (i < 0) return lines[0].bubble_id
-  return lines[Math.min(lines.length - 1, Math.max(0, i + delta))].bubble_id
+  do i += delta
+  while (lines[i] && group.includes(lines[i].bubble_id))
+  return lines[i]?.bubble_id ?? selected
 }
 
 export const sourceLabel = (source: NonNullable<Line['source']>) =>
