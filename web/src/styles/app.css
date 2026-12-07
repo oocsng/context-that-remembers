@@ -415,8 +415,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* reader tools: an overlay over the page in image pixels, and a dock of cards floating on the stage (ReaderTools) */
 .stage svg.reader-layer { pointer-events: none; }
-.reader-layer rect { fill: none; vector-effect: non-scaling-stroke; }
+.reader-layer rect, .reader-layer polygon { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .reader-layer .sel { stroke: var(--ac); stroke-width: 2.5; fill: color-mix(in srgb, var(--ac) 10%, transparent); }
+/* the outline replaces the selected line's box in the explore mode */
+.stage:has(.reader-layer polygon.sel) .bub.sel > rect { fill: none; stroke: none; }
 .reader-layer .skip { stroke: var(--d-infer); stroke-width: 2; stroke-dasharray: 6 4; fill: color-mix(in srgb, var(--d-infer) 12%, transparent); pointer-events: all; cursor: pointer; }
 .reader-layer .skip.on { stroke-width: 3; stroke-dasharray: none; }
 .reader-layer .pick { fill: transparent; pointer-events: all; cursor: crosshair; touch-action: none; }
