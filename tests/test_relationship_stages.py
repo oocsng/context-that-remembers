@@ -130,3 +130,60 @@ def test_a_start_page_outside_the_chapter_is_never_applied(tmp_path):
     runner = _chapter_with(tmp_path, [{"speaker": "kenta", "addressee": "haru", "self": "anh", "target": "em",
                                        "from_page": "a-later-chapter-p1"}])
     assert runner.drpg.table_stages == {}
+
+
+def test_model_flag_raises_a_question_on_one_page():
+    g = DRPG()
+    g.note_change("Ken", "Aya", "present", ("anh", "em"), "người yêu", "p2", "b3")
+    [p] = g.proposals(["p1", "p2"])
+    assert (p["pair"], p["from_page"], p["relation"]) == (["anh", "em"], "p2", "người yêu")
+
+
+def test_model_flags_on_several_pages_make_one_question_from_the_first():
+    g = DRPG()
+    for pid in ("p3", "p2"):
+        g.note_change("Ken", "Aya", "present", ("anh", "em"), "người yêu", pid, "b1")
+    [p] = g.proposals(["p1", "p2", "p3"])
+    assert p["from_page"] == "p2" and p["evidence"] == ["p2/b1", "p3/b1"]
+
+
+def test_cue_proposals_have_no_relation():
+    g = DRPG()
+    for pid in ("p1", "p2"):
+        g.note_contradiction("Ken", "Aya", "present", ("em", "anh"), pid, "b1")
+    [p] = g.proposals(["p1", "p2"])
+    assert p["relation"] is None
+
+
+class _Flagging:
+    """The chapter's own translator, plus rule 9's answer on chosen bubbles."""
+    def __init__(self, inner, flags):
+        self.inner, self.flags = inner, flags
+
+    def translate_page(self, page, *args, **kwargs):
+        out = self.inner.translate_page(page, *args, **kwargs)
+        for t in out:
+            t.relation_change = self.flags.get((page.page_id, t.bubble_id))
+        return out
+
+
+def test_the_chapter_turns_a_flag_into_a_question_only_when_it_says_something_new():
+    free = ChapterRunner(DEMO, "dataset")
+    for pid in free.sequence:
+        free.process_page(pid)
+    talk = [(pid, d) for pid in free.sequence for d in free.results[pid].decisions
+            if d.pair and d.speaker not in (None, "narrator") and d.addressee]
+    silent = [(pid, d) for pid in free.sequence for d in free.results[pid].decisions if not d.addressee]
+    assert len(talk) >= 2 and silent
+    (p1, new), (p2, same), (p3, none) = talk[0], talk[1], silent[0]
+    other = ("ta", "ngươi") if new.pair != ("ta", "ngươi") else ("anh", "em")
+    flags = {(p1, new.bubble_id): {"relation": "người yêu", "self": other[0], "target": other[1]},
+             (p2, same.bubble_id): {"relation": "bạn", "self": same.pair[0], "target": same.pair[1]},
+             (p3, none.bubble_id): {"relation": "thù", "self": "tao", "target": "mày"}}
+    runner = ChapterRunner(DEMO, "dataset")
+    runner.translator = _Flagging(runner.translator, flags)
+    for pid in runner.sequence:
+        runner.process_page(pid)
+    model = [p for p in runner.proposals() if p["relation"]]
+    assert [(p["speaker"], p["addressee"], p["pair"], p["from_page"]) for p in model] == \
+        [(new.speaker, new.addressee, list(other), p1)]

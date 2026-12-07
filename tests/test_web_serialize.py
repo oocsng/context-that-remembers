@@ -139,6 +139,16 @@ def test_relationship_questions_until_answered(session):
     assert series_state_out(session, TOJ).proposals == []  # "no": nothing translated, the question goes away
 
 
+def test_a_translator_flag_on_one_page_is_a_question_with_its_relation(session):
+    ids = page_ids(session, TOJ)
+    translate(session, TOJ, ids[3])
+    session.runners(TOJ)[0].drpg.note_change("Lene", "Siora", "present", ("em", "anh"), "người yêu", ids[2], "b1")
+    [q] = series_state_out(session, TOJ).proposals
+    assert (q.pair, q.from_page, q.relation) == (["em", "anh"], ids[2], "người yêu")
+    session.dismiss_proposal(TOJ, "Lene", "Siora", "present", ["em", "anh"])
+    assert series_state_out(session, TOJ).proposals == []
+
+
 def test_a_lock_from_the_first_page_of_a_question_answers_it(session):
     ids = page_ids(session, TOJ)
     translate(session, TOJ, ids[3])
