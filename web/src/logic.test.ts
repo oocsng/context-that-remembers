@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueProposals, canFixAddress, dragBox, lockCostLabel, redoPageLabel, skippedCount, skippedReason, stepZoom, allButton, byPageNumber, compareLabel, duration, priceOf, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
+import { revealBoxes, dueProposals, canFixAddress, dragBox, lockCostLabel, redoPageLabel, skippedCount, skippedReason, stepZoom, allButton, byPageNumber, compareLabel, duration, priceOf, tookLabel, openUpload, fallbackIds, hitRegion, readSurface, regionTranslations, uploadLabel, wrapLines, HUES, applyLabel, lineHues, pairLabel, speakerSourceLabel, callsLabel, compareStats, gainLabel, ledgerLayout, lockLabel, keyAction, mainLabel, oneRowWidth, progressFraction, progressLabel, ratePct, sceneLabel, signed, sourceLabel, stepLine, unlockLabel } from './logic'
 import type { components } from './schema'
 
 const key = (k: string, extra: object = {}, target: object | null = null) =>
@@ -403,4 +403,17 @@ describe('dueProposals', () => {
     expect(dueProposals(qs, 3)).toEqual([{ from_number: 3 }])
     expect(dueProposals(qs, 4)).toEqual([{ from_number: 3 }])
   })
+})
+
+it('revealBoxes holds back balloons waiting for a patch, and caps the stagger', () => {
+  const box = { x: 0, y: 0, w: 1, h: 1 }
+  const targets = [{ id: 'a', box }, { id: 'b', box }]
+  const renders = [{ id: 'a', status: 'drawn' as never }, { id: 'b', status: 'needs-inpaint' as const }]
+  const seq = (id: string) => (id === 'a' ? 1 : 30)
+  const first = revealBoxes(targets, renders, false, seq)
+  expect(first.boxes.map((x) => [x.id, x.delay])).toEqual([['a', 0]])
+  expect(first.done).toBe(false)
+  const second = revealBoxes(targets, renders, true, seq)
+  expect(second.boxes.map((x) => [x.id, x.delay])).toEqual([['a', 0], ['b', 320]])
+  expect(second.done).toBe(true)
 })
