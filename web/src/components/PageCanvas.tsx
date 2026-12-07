@@ -7,7 +7,7 @@ type Page = components['schemas']['PageOut']
 
 /** The page image with an SVG overlay in the image's own coordinates. Image and overlay letterbox identically.
  * plain: the original page as published, no boxes (the reader's "show the Japanese"). */
-export function PageCanvas({ sid, page, hues, selected, view, onSelect, plain = false, overlay, dock }: { sid: string; page: Page; hues: Map<string, number>; selected: string | null; view: ZoomView; onSelect(id: string): void; plain?: boolean; overlay?: ReactNode; dock?: ReactNode }) {
+export function PageCanvas({ sid, page, hues, selected, view, onSelect, plain = false, overlay, dock }: { sid: string; page: Page; hues: Map<string, number>; selected: string[]; view: ZoomView; onSelect(id: string): void; plain?: boolean; overlay?: ReactNode; dock?: ReactNode }) {
   const sheet = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1) // screen px per image px, so badges and strokes keep their size
   const [failed, setFailed] = useState<string | null>(null)
@@ -24,18 +24,19 @@ export function PageCanvas({ sid, page, hues, selected, view, onSelect, plain = 
     return () => ro.disconnect()
   }, [page.width, page.height])
   // stepping lines while zoomed brings the line into view; not on mount, so switching languages stays put
-  const was = useRef(selected)
+  const key = selected.join()
+  const was = useRef(key)
   useEffect(() => {
-    if (was.current === selected) return
-    was.current = selected
+    if (was.current === key) return
+    was.current = key
     if (view.zoom > 1) sheet.current!.querySelector('.bub.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [selected, view.zoom])
+  }, [key, view.zoom])
 
   const src = `/api/series/${sid}/pages/${page.page_id}/image`
   const fade = shown === src ? '' : ready === src ? ' fade-in' : ' wait'
   const line = new Map(page.lines?.map((l) => [l.bubble_id, l]))
   const r = 9 / scale
-  const bubbles = [...page.bubbles.filter((b) => b.id !== selected), ...page.bubbles.filter((b) => b.id === selected)] // selected on top
+  const bubbles = [...page.bubbles.filter((b) => !selected.includes(b.id)), ...page.bubbles.filter((b) => selected.includes(b.id))] // selected on top
   return (
     <div className={'stage' + fade}>
       <Zoomable view={view} at={`${sid}/${page.page_id}`} page={page} sheet={sheet}>
@@ -50,11 +51,11 @@ export function PageCanvas({ sid, page, hues, selected, view, onSelect, plain = 
             const hue = hues.get(b.id)
             const pair = l && pairLabel(l)
             // the pair chip sits on the page above the box, right of the number badge, so it stays off the text; below the box when there is no room above
-            const th = 18 / scale, tw = ((pair?.length ?? 0) * (b.id === selected ? 7.1 : 6.4) + 14) / scale // the selected chip is bold, so wider
+            const th = 18 / scale, tw = ((pair?.length ?? 0) * (selected.includes(b.id) ? 7.1 : 6.4) + 14) / scale // the selected chip is bold, so wider
             const tx = Math.max(0, Math.min(cx + r + 3 / scale, page.width - tw))
             const ty = b.y - th - 2 / scale >= 0 ? b.y - th - 2 / scale : Math.min(b.y + b.h + 2 / scale, page.height - th)
             return (
-              <g key={b.id} className={'bub' + (b.id === selected ? ' sel' : '') + (hue === undefined ? '' : ' hue')} style={hue === undefined ? undefined : ({ '--h': `var(--h${hue})` } as React.CSSProperties)} onClick={() => onSelect(b.id)}>
+              <g key={b.id} className={'bub' + (selected.includes(b.id) ? ' sel' : '') + (hue === undefined ? '' : ' hue')} style={hue === undefined ? undefined : ({ '--h': `var(--h${hue})` } as React.CSSProperties)} onClick={() => onSelect(b.id)}>
                 {l && <title>{who(l) + (pair ? ` · ${pair}` : '')}</title>}
                 {hue !== undefined && <rect className="halo" x={b.x} y={b.y} width={b.w} height={b.h} rx={3 / scale} />}
                 <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={3 / scale} />

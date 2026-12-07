@@ -62,6 +62,11 @@ describe('stepLine', () => {
     expect(stepLine(lines, 'gone', 1)).toBe('a')
     expect(stepLine([], null, 1)).toBeNull()
   })
+  it('steps over the other lines of the selected balloon', () => {
+    expect(stepLine(lines, 'a', 1, ['a', 'b'])).toBe('c')
+    expect(stepLine(lines, 'c', -1, ['b', 'c'])).toBe('a')
+    expect(stepLine(lines, 'b', 1, ['b', 'c'])).toBe('b')
+  })
 })
 
 describe('labels', () => {
