@@ -141,7 +141,7 @@ export const progressFraction = (job: { done: number; total: number }) => (job.t
  * Window width from which the toolbar (job running, the widest case) fits one row. `wide`: the sidebar is a column (>= 1200px).
  * The column is counted open or collapsed alike, so collapsing it never changes the rows (the toolbar would be squeezed while it slides).
  */
-export const oneRowWidth = (inspector: boolean, wide: boolean, lang = false) => 920 + (inspector ? 340 : 0) + (wide ? 220 : 0) + (lang ? 190 : 0) // lang: the toggle, and the time of the last job
+export const oneRowWidth = (inspector: boolean, wide: boolean, lang = false) => 1050 + (inspector ? 340 : 0) + (wide ? 220 : 0) + (lang ? 190 : 0) // lang: the toggle, and the time of the last job
 
 /** the pipeline makes two model calls per page (ledger run and no-ledger run) */
 /** What translating costs: model calls a page (2 while the comparison run is on), and the measured mean dollar
