@@ -92,6 +92,9 @@ export function lineHues(lines: Line[] | null | undefined, speakers: readonly st
 /** "tớ – cậu": the address pair of a line, on the page, in the inspector and in the tooltip */
 export const pairLabel = (l: Pick<Line, 'pair'>) => (l.pair ? `${l.pair[0]} – ${l.pair[1]}` : null)
 
+/** relationship questions the reader may see on this page (1-based): never one about a page not reached yet */
+export const dueProposals = <T extends { from_number: number }>(qs: T[], page: number) => qs.filter((q) => q.from_number >= 1 && q.from_number <= page)
+
 export const inReadingOrder = (p: Page) => [...p.bubbles].sort((a, b) => a.n - b.n)
 
 /** "A → B", or why there is none */

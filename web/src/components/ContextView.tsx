@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Hint } from './Hint'
 import { LedgerGraph } from './LedgerGraph'
-import { api, unwrap } from '../api'
+import { answerProposal, api, unwrap } from '../api'
 import { UNTRANSLATED, sourceLabel, speakerSourceLabel, unlockLabel, withReplay } from '../logic'
 import type { components } from '../schema'
 
@@ -85,14 +85,6 @@ export function ContextView({ page, sid, locks, proposals, translated, onChanged
   const unlock = (l: Lock) => send(() => unwrap(api.POST('/api/series/{sid}/locks/remove', {
     params: { path: { sid } }, body: { speaker: l.speaker, addressee: l.addressee, scope: scopeOf(l.scope), from_page: l.from_page ?? null },
   })))
-  // "yes": a reader lock of the suggested pair from the question's first page; the pages before keep theirs
-  const accept = (q: Proposal) => send(() => unwrap(api.POST('/api/series/{sid}/locks', {
-    params: { path: { sid } },
-    body: { speaker: q.speaker, addressee: q.addressee, self_term: q.pair[0], target_term: q.pair[1], scope: scopeOf(q.scope), from_page: q.from_page },
-  })))
-  const dismiss = (q: Proposal) => send(() => unwrap(api.POST('/api/series/{sid}/proposals/dismiss', {
-    params: { path: { sid } }, body: { speaker: q.speaker, addressee: q.addressee, scope: scopeOf(q.scope), pair: q.pair },
-  })))
   const stages = (t.stages ?? []) as Stage[]
   return (
     <div className="pane ctx">
@@ -161,8 +153,8 @@ export function ContextView({ page, sid, locks, proposals, translated, onChanged
                   <b>{q.speaker_name} → {q.addressee_name}</b>: đang <b>{pairText(q.current)}</b>, từ trang {q.from_number} lời thoại gợi ý <b>{pairText(q.pair)}</b>{q.relation ? ` (${q.relation})` : ''}
                   <span className="empty"> · bằng chứng: {q.evidence.join(', ')}</span>
                   <div className="actions">
-                    <button className="btn-primary" disabled={busy || sending} onClick={() => accept(q)}>{withReplay(`Áp dụng từ trang ${q.from_number}`, Math.max(0, translated - q.from_number + 1))}</button>
-                    <button className="btn-quiet" disabled={busy || sending} onClick={() => dismiss(q)}>Không đổi</button>
+                    <button className="btn-primary" disabled={busy || sending} onClick={() => send(() => answerProposal(sid, q, true))}>{withReplay(`Áp dụng từ trang ${q.from_number}`, Math.max(0, translated - q.from_number + 1))}</button>
+                    <button className="btn-quiet" disabled={busy || sending} onClick={() => send(() => answerProposal(sid, q, false))}>Không đổi</button>
                   </div>
                 </li>
               ))}

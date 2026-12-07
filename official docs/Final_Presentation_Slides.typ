@@ -386,3 +386,17 @@
   #v(1fr)
   #text(size: 18pt, fill: muted)[A web app on your own machine and a research tool (compare, inspect, lock). Not yet a browser extension or a hosted site. Guide: Huong_dan_chay_app.pdf.]
 ]
+
+#slide[Backup · the app asks before a relationship changes][
+  #grid(columns: (1.25fr, 1fr), column-gutter: 0.8cm,
+    block(stroke: 0.6pt + grey, image("assets/final/relationship-popup-page.png", width: 100%)),
+    [
+      #image("assets/final/relationship-popup.png", width: 100%)
+      #v(0.4em)
+      #text(size: 19pt)[The translator flagged _"shall we date too?"_: switch from #strong[tớ – cậu] to #strong[anh – em]?]
+      #v(0.3em)
+      #text(size: 19pt)[Nothing changes until the reader answers. Here she seems to slap him, so _"no change"_ may be right.]
+    ],
+  )
+  #source[One try with DeepSeek V4.1 Flash; listeners and the starting pair set by hand. Page: Manga109, _PrismHeart_, spread 83, page 36 in the app (Aizawa et al., 2020).]
+]

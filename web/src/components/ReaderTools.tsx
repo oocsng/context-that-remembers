@@ -1,7 +1,7 @@
 import { Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, forget, unwrap } from '../api'
-import { canFixAddress, dragBox, lockCostLabel, pairLabel, redoPageLabel, skippedCount, skippedReason, who, type Price } from '../logic'
+import { answerProposal, api, forget, unwrap } from '../api'
+import { canFixAddress, dragBox, lockCostLabel, pairLabel, redoPageLabel, skippedCount, skippedReason, who, withReplay, type Price } from '../logic'
 import type { components } from '../schema'
 import { LockForm } from './LockPopover'
 
@@ -19,6 +19,7 @@ interface Props {
   busy: boolean // a job runs: the server refuses edits and locks
   translated: number // pages a lock replays
   price: Price
+  proposals: components['schemas']['ProposalOut'][] // already limited to the pages reached
   onSelect(id: string | null): void
   onChanged(): void // the page's lines changed: load it again
   onLocked(): void // a lock started a replay
@@ -158,6 +159,18 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
   )
 
   const focus = skipped.find((k) => k.id === s.focus)
+  const ask = p.proposals[0] // one question at a time
+  const answer = async (yes: boolean) => {
+    set({ sending: true, error: null })
+    try {
+      await answerProposal(sid, ask, yes)
+      set({ sending: false })
+      if (yes) p.onLocked() // a replay job started
+      else p.onChanged()
+    } catch (e) {
+      failed(e)
+    }
+  }
   const pair = line && pairLabel(line)
   const close = (label: string, fn: () => void) => (
     <button type="button" className="icon-btn" aria-label={label} title={label} onClick={fn}><X size={14} strokeWidth={1.8} aria-hidden /></button>
@@ -233,6 +246,18 @@ export function useReaderTools(p: Props): { overlay: ReactNode; dock: ReactNode 
           <p>{page.untranslated} chữ mới trên trang này chưa dịch. Dịch lại trang này thì các trang sau nó cũng cần dịch lại.</p>
           <div className="actions">
             <button type="button" className="btn-primary" disabled={p.busy} onClick={p.onRedoPage}>{redoPageLabel(p.price)}</button>
+          </div>
+        </div>
+      )}
+      {ask && !s.picking && !s.found && !focus && !lineCard && (
+        <div className="card" role="region" aria-label="Quan hệ có thể đã đổi">
+          <p className="who">{ask.speaker_name} → {ask.addressee_name}: quan hệ có thể đã đổi{ask.relation ? ` (${ask.relation})` : ''}</p>
+          <p>Từ trang {ask.from_number} đổi sang <b>{ask.pair.join(' – ')}</b>{ask.current ? ` (đang ${ask.current.join(' – ')})` : ''}?</p>
+          <div className="actions">
+            <button type="button" className="btn-quiet" disabled={s.sending || p.busy} onClick={() => answer(false)}>Không đổi</button>
+            <button type="button" className="btn-primary" disabled={s.sending || p.busy} title={p.busy ? 'Đang có một tác vụ chạy' : undefined} onClick={() => answer(true)}>
+              {withReplay('Áp dụng', Math.max(0, p.translated - ask.from_number + 1))}
+            </button>
           </div>
         </div>
       )}
