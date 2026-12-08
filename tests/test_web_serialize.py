@@ -1,11 +1,13 @@
 """JSON views: what the UI reads from the session. A stub translator stands in for the model."""
 import json
 
+import pytest
+
 from scripts.score_address import GOLD, NAMES, score as score_address
 from src.chapter import ChapterRunner
 from src.web.serialize import metrics_out, page_out, series_state_out, status_out
 from src.web.series import IMG_DIR
-from tests.conftest import StubTranslator
+from tests.conftest import MANGA109, StubTranslator
 
 TOJ = "tojime_no_siora"
 UCHI = "UchiNoNyan'sDiary"
@@ -62,6 +64,7 @@ def test_missing_answer_is_flagged(make_session):
     assert scores.c0.blank == scores.c1.blank == 1
 
 
+@pytest.mark.manga109
 def test_manga109_names_fall_back_to_ids(session):
     ids = page_ids(session, UCHI)
     translate(session, UCHI, ids[4])
@@ -198,6 +201,8 @@ def test_metrics_for_address_and_flashback_series(make_session, stub):
         "Tự xưng đúng — tất cả", "Nhất quán theo cặp người nói→người nghe", "Giữ đúng tên riêng"]
     assert [r["with"] for r in m.address["metrics"]] == [rate(x) for x in want[0]]
     assert [r["without"] for r in m.address["metrics"]] == [rate(x) for x in want[1]]
+    if not MANGA109:
+        return
     translate(session, UCHI)
     m = metrics_out(session, UCHI)
     assert m.flashback["tp"] >= 0 and m.address is None

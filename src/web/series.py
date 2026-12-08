@@ -54,8 +54,10 @@ def build_registry(out_root: Path, uploads_root: Path | None = None) -> dict[str
     books = list(dict.fromkeys(p["book_title"] for p in gold))  # first-seen order
     openmantra = export_chapters(Path(out_root) / "openmantra", books=books)
     _split_balloons(openmantra)
-    found = [("OpenMantra", openmantra),
-             ("Manga109", export_series(ROOT / "dataset/Manga109/flashback_gold.json", Path(out_root) / "manga109"))]
+    found = [("OpenMantra", openmantra)]
+    manga109 = ROOT / "dataset/Manga109/flashback_gold.json"
+    if manga109.exists():  # local only: Manga109 forbids redistribution
+        found.append(("Manga109", export_series(manga109, Path(out_root) / "manga109")))
     reg: dict[str, Series] = {}
     for group, paths in found:
         group_series = []

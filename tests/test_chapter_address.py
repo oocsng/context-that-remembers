@@ -1,4 +1,5 @@
 """Kiểm thử tích hợp xưng hô và cổng thời gian theo chương."""
+import pytest
 from src.chapter import ChapterRunner
 from src.metrics import address_metrics, summarize_run
 
@@ -12,6 +13,7 @@ def run_demo(**kwargs):
     return runner
 
 
+@pytest.mark.manga109
 def test_nyan_flashback():
     runner = ChapterRunner("dataset/Manga109/annotations_mvp.json", "dataset")
     for pid in runner.sequence:

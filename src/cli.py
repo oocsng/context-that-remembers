@@ -21,6 +21,8 @@ from .tiers.address_mapper import THETA_DEFAULT
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ANN = ROOT / "dataset" / "Manga109" / "annotations_mvp.json"
+if not DEFAULT_ANN.exists():  # local only: Manga109 forbids redistribution
+    DEFAULT_ANN = ROOT / "dataset" / "demo_flashback" / "annotations.json"
 DEFAULT_IMG = ROOT / "dataset"
 DEFAULT_OUT = ROOT / "results"
 

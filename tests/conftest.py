@@ -12,6 +12,21 @@ from src.data_model import TranslationResult
 from src.web.series import build_registry
 from src.web.session import Session, Settings
 
+# Manga109 forbids redistribution, so its files exist only on machines that put them there
+MANGA109 = (REPO_ROOT / "dataset" / "Manga109" / "flashback_gold.json").exists()
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "manga109: needs the local Manga109 files")
+
+
+def pytest_collection_modifyitems(items):
+    if MANGA109:
+        return
+    for item in items:
+        if item.get_closest_marker("manga109"):
+            item.add_marker(pytest.mark.skip(reason="needs the local Manga109 files"))
+
 
 class StubTranslator:
     """Writes the chosen address pair into the line, so a test sees what each run decided."""

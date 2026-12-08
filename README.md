@@ -85,7 +85,7 @@ python -m pytest -q
 | `redraw/` | Node service: bubble detection, OCR, text removal, lettering |
 | `tests/` | Python test suite |
 | `scripts/`, `tools/` | Gold-set builders, scoring, evaluation runs, annotation tool |
-| `dataset/` | Two gold sets and their source data |
+| `dataset/` | Gold sets and their source data (Manga109 files stay local) |
 | `results/` | Saved evaluation outputs and the redraw cache |
 | `manual-check/` | Hand checks of 30-line samples |
 | `official docs/` | Report, slides, scripts, proposal, specifications |
@@ -95,7 +95,7 @@ python -m pytest -q
 
 ## Data and licences
 
-**This repository must stay private** while it contains Manga109 page images.
+Manga109 page images, annotations and page crops are **not in this repository**, because its terms forbid redistribution. A fresh clone has the five OpenMantra series. On a machine that holds the Manga109 files under `dataset/Manga109/`, the app also lists the five Manga109 series and their tests run. Our page-level flashback labels are in [flashback_labels.csv](dataset/Manga109/flashback_labels.csv).
 
 - [Manga109](http://www.manga109.org/): academic use only, no public redistribution ([citation](dataset/Manga109/CITATION.md)).
 - [Manga109Dialog](dataset/Manga109/manga109dialog/CITATION.md): speaker annotations, CC BY 4.0.

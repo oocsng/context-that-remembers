@@ -1,10 +1,12 @@
-# Manga109 (third-party images and annotations)
+# Manga109 (third-party data, not included in this repository)
 
 Source: http://www.manga109.org/ (Aizawa Yamakata Matsui Lab, University of Tokyo)
-The page images in `images/` and the XML files in `annotations/` are copied from the Manga109 release for the 5 series used in
-`flashback_gold.json`. `images/AisazuNihaIrarenai/003.jpg` is one extra page used by `annotations_mvp.json`.
-The images are copyrighted by their authors. Manga109 allows them for academic research only and
-does not allow public redistribution: keep this repository private, or remove `images/` before publishing it.
+The project uses 40 spreads from each of 5 series, plus one page of AisazuNihaIrarenai. The images are copyrighted
+by their authors and Manga109 does not allow public redistribution, so `images/`, `annotations/`,
+`flashback_gold.json`, `flashback_gold.csv`, `annotations_mvp.json` the page crops under `results/redraw_cache/`,
+`official docs/assets/alg1_page.jpg` and the `relationship-popup*.png` screenshots are ignored by git and kept only
+on team machines (the two slide decks need them to rebuild; their committed PDFs show the pages with credit). Get the dataset from the Manga109 site under its terms.
+`flashback_labels.csv` holds the team's page-level flashback labels, without dataset text or images.
 Do not use the images commercially.
 
 Terms (checked 8 December 2026, http://www.manga109.org/en/#license): redistribution of the dataset is

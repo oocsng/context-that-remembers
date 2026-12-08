@@ -1,9 +1,12 @@
 """Mỗi bộ truyện trong flashback_gold.json phải thành một chương chạy hết được."""
+import pytest
 import json
 from pathlib import Path
 
 from src.benchmark_chapters import export_series
 from src.chapter import ChapterRunner
+
+pytestmark = pytest.mark.manga109
 
 ROOT = Path(__file__).resolve().parent.parent
 GT = ROOT / "dataset" / "Manga109" / "flashback_gold.json"

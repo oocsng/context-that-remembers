@@ -82,7 +82,7 @@ cp .env.example .env       # Remote: điền MVP_API_BASE / MVP_API_KEY / MVP_AP
 python -m src.web         # chọn mô hình trong Cài đặt (Remote API hoặc Local)
 ```
 
-1. Thanh bên liệt kê các bộ truyện. Cả 5 bộ OpenMantra dịch được (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) cũng dịch được. Nút ở đầu thanh công cụ đóng/mở thanh bên (nhớ lại lần sau). Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`; dấu **?** cạnh các mục giải thích ngắn từng thông số.
+1. Thanh bên liệt kê các bộ truyện. Cả 5 bộ OpenMantra dịch được (đo xưng hô, có bảng nhân vật); 5 bộ Manga109 (đo hồi tưởng) chỉ hiện trên máy có sẵn tệp Manga109 (repo không kèm vì giấy phép cấm phân phối lại), và cũng dịch được. Nút ở đầu thanh công cụ đóng/mở thanh bên (nhớ lại lần sau). Cài đặt (mô hình, cache, θ, k, số trang làm mượt, timeline gate, giao diện sáng/tối) mở bằng nút bánh răng hoặc `Ctrl+,`; dấu **?** cạnh các mục giải thích ngắn từng thông số.
 2. Bấm "Dịch cả bộ" (góc dưới trái thanh bên, hoặc mũi tên cạnh "Dịch trang") để điền cache trước khi trình bày (≈ 1 lần gọi mô hình mỗi trang, 2 khi bật Dịch đối chiếu; nút ghi cả chi phí ước tính khi nhà cung cấp báo giá; có nút "Dừng" khi đang chạy). Nút màu xanh là bấm được; đang chạy thì chuyển xám và không bấm được. Trang hoặc bộ đã dịch xong thì nút đổi thành "Dịch lại trang…" / "Dịch lại cả bộ…" và hỏi lại trước khi chạy. Câu trả lời lưu ở `results/cache/`; cùng một yêu cầu thì không gọi lại, đổi k, θ, khóa xưng hô hay ngữ cảnh thì tự gọi lại.
 3. Trang đã dịch hiện **tiếng Việt vẽ thẳng lên tranh** (cần sidecar, xem "Upload và vẽ lại"). Bấm "Hiện chữ Nhật" (phím J) để xem tranh gốc; trong chế độ Khám phá mỗi bong bóng được tô màu theo người nói và gắn nhãn cặp xưng hô, cùng màu đó hiện ở danh sách lời thoại bên phải. Phóng to trang bằng nút − / % / + ở góc dưới phải, hoặc phím `+`, `-`, `0` (vừa khung); đổi Nhật/Việt vẫn giữ nguyên chỗ đang xem. Bật/tắt công tắc **Sổ xưng hô** để xem hai lần chạy (có sổ / không sổ; cần trang đã dịch đối chiếu); chế độ "So sánh" xếp hai bản cạnh nhau (C0 vs C1); "Ngữ cảnh" hiện Tier 1-4, đồ thị sổ và gói ngữ cảnh đưa vào lời nhắc.
 4. Chế độ "Số liệu" hiển thị tỷ lệ câu vừa bóng sau khi dịch: C1 trên các trang đã dịch, C0 khi đã dịch đối chiếu (cả hai trên cùng các trang đó). Bước kiểm độ dài ước lượng số ký tự vừa bóng theo diện tích. Tỷ lệ bằng số câu vừa bóng chia cho số câu có bản dịch. Câu tràn và câu trống được đếm riêng. OpenMantra có thêm số liệu xưng hô và giữ tên riêng (chấm bằng `scripts/score_address.py` trên nhãn đã kiểm tra, cả hai cột trên cùng các trang đã dịch đối chiếu). Manga109 có thêm precision, recall và F1 hồi tưởng.
@@ -164,7 +164,7 @@ LM Studio: nạp model với context length ít nhất 16384. Các luồng chạ
 | `redraw` | typecheck, test (không cần model) |
 
 - Sửa gì trong `web/` hoặc `redraw/packages/` thì chạy `cd web && npm run build` rồi commit luôn `src/web/static/`, nếu không job `web` báo đỏ.
-- CI chỉ báo xanh hay đỏ, **không chặn được nút Merge** (repo private gói miễn phí không đặt được required checks). Đừng gộp khi còn đỏ.
+- `main` được bảo vệ: PR chỉ gộp được khi cả ba job CI đều xanh.
 
 ### Cấu trúc
 
@@ -197,7 +197,7 @@ web/                    # mã giao diện React + TypeScript (Vite)
 redraw/                 # sidecar Node: tìm bong bóng, OCR, xoá chữ Nhật, vẽ chữ Việt
 .github/workflows/      # CI
 dataset/
-  Manga109/             # images/, annotations/, flashback_gold.json, annotations_mvp.json (chương Nyan gán tay)
+  Manga109/             # flashback_labels.csv; images/, annotations/, flashback_gold.json, annotations_mvp.json chỉ có trên máy của nhóm (không commit)
   openmantra/           # ảnh + annotation OpenMantra, address_gold.json, address_names.json
   lora/                 # dữ liệu huấn luyện sinh từ build_dataset.py (không có trong git)
 tests/                  # pytest (không cần model hay mạng); test giao diện ở web/src/, sidecar ở redraw/

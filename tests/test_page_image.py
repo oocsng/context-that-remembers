@@ -13,7 +13,7 @@ MVP = ROOT / "dataset" / "Manga109" / "annotations_mvp.json"
 DEMO = ROOT / "dataset" / "demo_flashback" / "annotations.json"
 
 
-@pytest.mark.parametrize("ann", [MVP, DEMO], ids=["manga109", "demo"])
+@pytest.mark.parametrize("ann", [pytest.param(MVP, marks=pytest.mark.manga109), DEMO], ids=["manga109", "demo"])
 def test_page_images_exist_and_contain_bubbles(ann):
     _, pages = load_annotations(ann)
     for page in pages:
@@ -22,6 +22,7 @@ def test_page_images_exist_and_contain_bubbles(ann):
             assert b.x + b.w <= im.width and b.y + b.h <= im.height, (page.page_id, b.bubble_id)
 
 
+@pytest.mark.manga109
 def test_manga109_pages_come_from_dataset_images():
     _, pages = load_annotations(MVP)
     assert all(p.image_file.startswith("Manga109/images/") for p in pages)
