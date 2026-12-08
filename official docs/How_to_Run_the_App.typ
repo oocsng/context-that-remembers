@@ -131,4 +131,4 @@ py scripts/score_address.py results/om_ledger.json
 ```
 Thay `--mode live` bằng `--mode local` để dùng Local model (gateway phải đang chạy).
 
-#text(size: 8.3pt, fill: muted)[Chi tiết hơn: `README.md` trong repo. Muốn sửa giao diện: `cd web; npm install; npm run dev` (mở cổng Vite, tự chuyển `/api` sang cổng 8000). Tên model gợi ý dựa trên hiểu biết lúc viết; nên thử với model rồi so điểm bằng `score_address.py`.]
+#text(size: 8.3pt, fill: muted)[Chi tiết hơn: `docs/guide.vi.md` trong repo. Muốn sửa giao diện: `cd web; npm install; npm run dev` (mở cổng Vite, tự chuyển `/api` sang cổng 8000). Tên model gợi ý dựa trên hiểu biết lúc viết; nên thử với model rồi so điểm bằng `score_address.py`.]
