@@ -30,9 +30,8 @@ docs/superpowers/
 .fast/
 .impeccable/
 .superpowers/
-motion/**/.om/history/
-motion/**/.om/history.jsonl
-motion/**/.om/music/
+# Trailer production files stay local; the rendered trailer is video/intro.mp4
+motion/
 
 # Redraw sidecar: fetched models and dependencies
 redraw/models/
