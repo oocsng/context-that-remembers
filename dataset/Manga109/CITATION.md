@@ -7,6 +7,16 @@ The images are copyrighted by their authors. Manga109 allows them for academic r
 does not allow public redistribution: keep this repository private, or remove `images/` before publishing it.
 Do not use the images commercially.
 
+Terms (checked 8 December 2026, http://www.manga109.org/en/#license): redistribution of the dataset is
+forbidden. Showing pages in academic papers and demo videos is allowed with "courtesy of [author]" or
+"© [author]" and a note that they come from the dataset. All series here are also in Manga109-s, whose
+terms also cover other digital media (at most 20% of a volume's whole pages), but apply only to a copy
+obtained as Manga109-s. Neither set of terms allows the images, annotation XML or page crops to be
+downloadable from a public repository.
+
+Authors: AisazuNihaIrarenai よし まさこ; BurariTessenTorimonocho 佐佐木 あつし; Hamlet みなもと 太郎;
+PrismHeart 浅月 舞; UchiNoNyan'sDiary がぁさん; YumeNoKayoiji 大野 安之.
+
 Cite when reporting results:
 
 Kiyoharu Aizawa, Azuma Fujimoto, Atsushi Otsubo, Toru Ogawa, Yusuke Matsui, Koki Tsubota, Hikaru Ikuta.

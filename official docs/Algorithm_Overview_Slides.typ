@@ -176,7 +176,7 @@
         #place(top + left, dx: 20%, dy: 6.5%, line(length: 1.05cm, stroke: 3pt + warn))
         #place(top + left, dx: 20% + 1.05cm, dy: 6.5% - 7pt, polygon(fill: warn, (0pt, 0pt), (12pt, 7pt), (0pt, 14pt)))
       ]
-      #text(size: 18pt, fill: muted)[Manga109, _BurariTessenTorimonocho_, p. 91 (Aizawa et al., 2020)]
+      #text(size: 18pt, fill: muted)[_BurariTessenTorimonocho_ p. 91 © 佐佐木あつし, Manga109 (Aizawa et al., 2020)]
       #v(0.2em)
       #text(size: 20pt)[Dark alone (+2) never enters.]
     ],
