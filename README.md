@@ -98,6 +98,12 @@ python -m pytest -q
 - [Manga109](http://www.manga109.org/): academic use only, no public redistribution ([citation](dataset/Manga109/CITATION.md)).
 - [Manga109Dialog](dataset/Manga109/manga109dialog/CITATION.md): speaker annotations, CC BY 4.0.
 - [OpenMantra](dataset/openmantra/CITATION.md): CC BY-NC 4.0, non-commercial use only.
+- Trailer (`video/intro.mp4`): pages from the OpenMantra series *Tojime no Siora* (© 朽鷹みつき) and *Balloon Dream*, CC BY-NC 4.0.
+- Fonts: Inter and Patrick Hand, SIL Open Font License 1.1 ([licence texts](web/public/fonts/)).
+- Libraries bundled in the built web app: [third-party notices](web/public/third-party-notices.txt).
+- Models used by `redraw/` are downloaded at setup, not stored here; their terms, including GPL-3.0 for comic-text-detector, are listed in [licenses.ts](redraw/server/src/licenses.ts).
+
+The team has not chosen a licence for its own code and documents yet, so no reuse rights are granted for them.
 - Models: Baberu OCR (Apache-2.0; trained with the Manga109-s dataset, courtesy of the authors), comic text and bubble detector by ogkalu (Apache-2.0), MI-GAN by Picsart (MIT). Font: Patrick Hand (OFL).
 
 ## Team
