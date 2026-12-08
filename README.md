@@ -89,7 +89,7 @@ python -m pytest -q
 | `official docs/` | Report, slides, scripts, proposal, specifications |
 | `docs/` | Vietnamese guide and evaluation notes |
 | `problem/`, `input-output/` | Problem statement and input/output specification |
-| `motion/`, `video/` | Trailer sources and the rendered trailer |
+| `video/` | Project trailer |
 | `archive/` | Documents from an earlier scope |
 
 ## Data and licences
