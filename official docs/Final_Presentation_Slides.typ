@@ -314,7 +314,7 @@
       #head[Data and images]
 
       - *OpenMantra* (github.com/mantra-inc/open-mantra-dataset), CC BY-NC 4.0 (creativecommons.org/licenses/by-nc/4.0). _Tojime no Siora_ © 朽鷹みつき: pages translated and redrawn by our app.
-      - *Manga109*, academic use only; pages courtesy of the authors (manga109.org): _BurariTessenTorimonocho_, _PrismHeart_.
+      - *Manga109*, academic use only; cited from the dataset (manga109.org): _BurariTessenTorimonocho_ © 佐佐木あつし, _PrismHeart_ © 浅月舞.
       - *Manga109Dialog* speaker annotations, CC BY 4.0 (creativecommons.org/licenses/by/4.0).
 
       #v(0.5em)
