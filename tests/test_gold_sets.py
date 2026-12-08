@@ -1,4 +1,5 @@
 """The two gold sets: shape, images, candidate filter, label-safe rebuilds and CSV round trips."""
+import pytest
 import importlib.util
 import json
 from pathlib import Path
@@ -19,6 +20,7 @@ gold = _load("build_gold_sets", ROOT / "scripts" / "build_gold_sets.py")
 tool = _load("manage_benchmark", ROOT / "tools" / "manage_benchmark.py")
 
 
+@pytest.mark.manga109
 def test_flashback_set_is_5_series_by_40_pages_with_images():
     pages = json.loads(FLASHBACK.read_text(encoding="utf-8"))
     per_series = {}
@@ -56,6 +58,7 @@ def test_rebuilding_address_set_keeps_labels(tmp_path, monkeypatch):
     assert again[0]["bubbles"][0]["human_verified"] is True
 
 
+@pytest.mark.manga109
 def test_flashback_csv_round_trip_keeps_unlabelled_pages_empty(tmp_path):
     js, cs = tmp_path / "f.json", tmp_path / "f.csv"
     pages = json.loads(FLASHBACK.read_text(encoding="utf-8"))
@@ -77,6 +80,7 @@ def test_address_csv_round_trip_parses_lists(tmp_path):
     assert g["address_terms"] == ["chị", "chị ơi"] and g["needs_context"] is True
 
 
+@pytest.mark.manga109
 def test_manga109dialog_speakers_are_sourced_and_cover_most_bubbles():
     bubbles = [b for p in json.loads(FLASHBACK.read_text(encoding="utf-8")) for b in p["bubbles"]]
     filled = [b for b in bubbles if b.get("speaker_source") == "manga109dialog"]
@@ -98,6 +102,7 @@ def test_drafts_are_marked_and_unverified():
     assert all(b["candidate"] and b["gold"]["speaker"] for b in drafted)
 
 
+@pytest.mark.manga109
 def test_every_flashback_bubble_has_the_label_fields():
     for p in json.loads(FLASHBACK.read_text(encoding="utf-8")):
         for b in p["bubbles"]:

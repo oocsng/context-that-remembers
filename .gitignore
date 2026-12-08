@@ -30,6 +30,18 @@ docs/superpowers/
 .fast/
 .impeccable/
 .superpowers/
+# Manga109 pages, annotations and page crops: its terms forbid redistribution, keep them local
+dataset/Manga109/images/
+dataset/Manga109/annotations/
+dataset/Manga109/flashback_gold.json
+dataset/Manga109/flashback_gold.csv
+dataset/Manga109/annotations_mvp.json
+results/redraw_cache/BurariTessenTorimonocho/
+results/redraw_cache/Hamlet/
+results/redraw_cache/PrismHeart/
+results/redraw_cache/UchiNoNyan_sDiary/
+results/redraw_cache/YumeNoKayoiji/
+official docs/assets/alg1_page.jpg
 # Trailer production files stay local; the rendered trailer is video/intro.mp4
 motion/
 

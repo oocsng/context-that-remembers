@@ -18,7 +18,7 @@ from src.web import uploads
 from src.web.redraw_client import INSTALL_MSG, RedrawUnavailable
 from src.web.series import build_registry
 from src.web.session import JobBusy, Session
-from tests.conftest import StubTranslator
+from tests.conftest import MANGA109, StubTranslator
 from tests.test_web_api import wait_job
 
 
@@ -356,7 +356,7 @@ def test_uploads_reload_at_startup(client, session, updir, tmp_path):
     (updir / "up-broken" / "series.json").write_text('{"pages": [', encoding="utf-8")
     reg = build_registry(tmp_path / "chapters", updir)
     assert reg[sid] == session.registry[sid]
-    assert list(reg)[-1] == sid and len(reg) == 11
+    assert list(reg)[-1] == sid and len(reg) == (11 if MANGA109 else 6)
 
 
 def test_upload_refuses_a_foreign_origin(client, updir):

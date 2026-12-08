@@ -68,6 +68,7 @@ def test_regions_route_dataset_page(client, session, monkeypatch):
     assert [route for route, _ in calls] == ["/detect"]  # cached
 
 
+@pytest.mark.manga109
 def test_regions_route_half_spread_uses_cropped_image(client, session, monkeypatch):
     calls = fake_sidecar(monkeypatch)
     # no registry series has half-spread pages today; the MVP annotation does

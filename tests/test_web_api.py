@@ -2,6 +2,7 @@
 import threading
 import time
 
+from tests.conftest import MANGA109
 from tests.test_web_session import TOJ, BlockingStub, seq_of
 
 BUSY = "Đang có một tác vụ chạy. Bấm Dừng trước."
@@ -16,7 +17,7 @@ def wait_job(client, timeout=30):
 
 def test_series_and_status(client):
     series = client.get("/api/series").json()
-    assert len(series) == 10
+    assert len(series) == (10 if MANGA109 else 5)
     assert {"id", "title", "group", "pages", "translatable", "speakers"} <= series[0].keys()
     by_id = {s["id"]: s for s in series}
     assert by_id[TOJ]["speakers"] == ["Bill", "Don", "Lene", "Siora"]

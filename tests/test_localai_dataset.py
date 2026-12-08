@@ -7,6 +7,8 @@ import pytest
 from src.localai.train.build_dataset import build
 from src.mt.translate_api import SYSTEM_PROMPT
 
+pytestmark = pytest.mark.manga109
+
 ROOT = Path(__file__).resolve().parent.parent
 ANN = ROOT / "dataset" / "Manga109" / "annotations_mvp.json"
 
