@@ -18,14 +18,14 @@ Japanese dialogue often leaves out the subject and the listener. Vietnamese need
 
 ## How it works
 
-The system keeps a directed **address ledger** with one entry per speaker and listener. Each page is scored for flashback signals (dark gutters, time words). During a flashback the present ledger is set aside and a temporary one is used. The translator receives the chosen pair for every line, and a reader can correct and lock any pair.
+The system keeps a directed **address ledger** with one entry per speaker and listener. Each page is scored for flashback signals (dark gutters, time words). During a flashback the present ledger is set aside and a temporary one is used. The translator receives the chosen pair for every line, and a reader can correct and lock any pair. The report's sections 2 to 5 map this onto the four pillars of computational thinking: decomposition, pattern recognition and abstraction, and algorithm design.
 
 ```mermaid
 flowchart LR
     A[Page and text] --> B[Reading order]
     B --> C[Speaker and listener]
     C --> D{Flashback?}
-    D -- push / pop --> E[(Address ledger)]
+    D -- present or flashback --> E[(Address ledger)]
     E --> F[Choose address pair]
     F --> G[Translate with a language model]
     G --> H[Checks]
@@ -44,7 +44,7 @@ flowchart LR
 
 Read these with their conditions:
 
-- Speaker and listener come from the dataset labels, not from a model. Each address configuration was run once.
+- Speaker and listener come from the dataset labels, not from a model. The DeepSeek figures come from one run each.
 - Most address pairs come from character tables drafted by an AI assistant and approved by team members who had seen the labels. The comparison run removes more than the ledger.
 - The 72-line subset was defined after seeing the results.
 - The flashback figures are a leave-one-series-out estimate recorded in the tuning notes and likely optimistic.
