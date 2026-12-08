@@ -79,7 +79,7 @@ Cần hai cửa sổ PowerShell chạy song song. (Nếu đã chọn Local trong
 #note(c: rgb("#B7791F"))[#strong[Qwen3 và chế độ "thinking":] Qwen3 mặc định viết suy luận dài trước khi trả lời, làm chậm và có thể làm hỏng JSON. Nếu thấy chậm hoặc lỗi JSON, chuyển sang `qwen2.5:7b-instruct`.]
 
 = 4. Dùng app
-- #strong[Chọn bộ truyện] ở thanh bên (nút ở góc trái thanh công cụ để đóng/mở): năm bộ OpenMantra có bảng nhân vật (đo xưng hô), năm bộ Manga109 (đo hồi tưởng); các bộ còn lại chỉ xem.
+- #strong[Chọn bộ truyện] ở thanh bên (nút ở góc trái thanh công cụ để đóng/mở): năm bộ OpenMantra có bảng nhân vật (đo xưng hô), năm bộ Manga109 (đo hồi tưởng) chỉ hiện trên máy có sẵn tệp Manga109 (repo không kèm vì giấy phép cấm phân phối lại); các bộ còn lại chỉ xem.
 - #strong[Dịch trang] (hoặc `Enter`): trang đầu tiên của mỗi bộ cần chờ mô hình; các trang trước trang đang xem cũng được dịch theo thứ tự để giữ ngữ cảnh, các lần sau lấy từ cache. `←` `→` đổi trang, `↑` `↓` chọn dòng thoại.
 - #strong[Dịch cả bộ] (nút ở góc dưới trái, hoặc trong menu cạnh nút Dịch trang): điền cache trước khi trình bày, ≈ 1 lần gọi mô hình mỗi trang (2 khi bật #strong[Dịch đối chiếu]), có nút #strong[Dừng] khi đang chạy. Nút xanh là bấm được; đang chạy thì chuyển xám.
 - #strong[Cache bản dịch]: khoá theo tên mô hình, lời nhắc và cài đặt; đổi một trong số đó là trượt cache. Repo không kèm cache bản dịch: bản clone mới phải gọi mô hình. Muốn làm ấm cả mười bộ trước khi trình bày thì bấm #strong[Dịch cả bộ] cho từng bộ (khoảng 30–45 phút, khoảng 0,3 USD). Ảnh vẽ lại (`results/redraw_cache`, 8 MB) được commit sẵn; trang nào không khớp thì sidecar cục bộ dựng lại khi mở trang (vài giây, không cần mạng).
