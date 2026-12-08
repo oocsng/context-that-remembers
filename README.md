@@ -53,7 +53,7 @@ Method, error analysis and limits are in the [final report](official%20docs/Fina
 
 ## Quick start
 
-Needs [Python](https://www.python.org/downloads/) 3.10 or later, [Node.js](https://nodejs.org/) 24, and a translation model: a remote OpenAI-compatible API or a local server (Ollama or LM Studio). The cached translations in the repository predate the current prompt, so a fresh clone calls the model.
+Needs [Python](https://www.python.org/downloads/) 3.10 or later, [Node.js](https://nodejs.org/) 24, and a translation model: a remote OpenAI-compatible API or a local server (Ollama or LM Studio). The repository ships no cached translations, so a fresh clone calls the model.
 
 **Windows:** run `setup.bat` once, then `start.bat`.
 
@@ -84,7 +84,7 @@ python -m pytest -q
 | `tests/` | Python test suite |
 | `scripts/`, `tools/` | Gold-set builders, scoring, evaluation runs, annotation tool |
 | `dataset/` | Two gold sets and their source data |
-| `results/` | Saved evaluation outputs and demo caches |
+| `results/` | Saved evaluation outputs and the redraw cache |
 | `manual-check/` | Hand checks of 30-line samples |
 | `official docs/` | Report, slides, scripts, proposal, specifications |
 | `docs/` | Vietnamese guide and evaluation notes |
