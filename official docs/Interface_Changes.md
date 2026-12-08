@@ -33,5 +33,5 @@ bố cục và chuyển động ở `web/src/styles/app.css`. Sửa xong chạy 
 
 ## Muốn quay lại bản Streamlit cũ
 
-`git checkout 46b14e3 -- src/app.py .streamlit/config.toml tests/test_app_smoke.py` rồi `pip install streamlit` và chạy `streamlit run src/app.py`.
-(`46b14e3` là commit cuối trước khi thay giao diện.)
+`git checkout 37eb4be -- src/app.py .streamlit/config.toml tests/test_app_smoke.py` rồi `pip install streamlit` và chạy `streamlit run src/app.py`.
+(`37eb4be` là commit cuối trước khi thay giao diện.)
