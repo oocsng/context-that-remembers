@@ -4,13 +4,15 @@ Japanese-to-Vietnamese manga translation that keeps track of who is speaking to 
 
 [![CI](https://github.com/oocsng/context-that-remembers/actions/workflows/ci.yml/badge.svg)](https://github.com/oocsng/context-that-remembers/actions/workflows/ci.yml)
 
-[Final report](official%20docs/Final_Report.pdf) | [Slides](official%20docs/Final_Presentation_Slides.pdf) | [Hướng dẫn tiếng Việt](docs/guide.vi.md) | [Evaluation](docs/evaluation.md)
+[Final report](official%20docs/Final_Report.pdf) | [Slides](official%20docs/Final_Presentation_Slides.pdf) | [Trailer](video/intro.mp4) | [Hướng dẫn tiếng Việt](docs/guide.vi.md) | [Evaluation](docs/evaluation.md)
 
-| With the address ledger | Without it |
+A mafia confrontation. Without the ledger the threats come out with *tôi* and *bạn*, the neutral pair you might use with a stranger. With it they come out with *tao* and *mày*, the rough pair the scene calls for. The address words are circled in red.
+
+| Without the address ledger | With it |
 |:---:|:---:|
-| <img src="official%20docs/assets/final/p5-with.jpg" width="380" alt="Manga page translated with the ledger: the gangster speaks with the rough pair tao/mày"> | <img src="official%20docs/assets/final/p5-without.jpg" width="380" alt="The same page translated without the ledger, using the neutral pair tôi/bạn"> |
+| <img src="docs/assets/p5-without-marked.jpg" width="400" alt="Manga page translated without the ledger; circled address words: tôi, bạn, tôi, Bạn"> | <img src="docs/assets/p5-with-marked.jpg" width="400" alt="The same page translated with the ledger; circled address words: tao, mày, tao, Mày"> |
 
-<sub>Page from <i>Tojime no Siora</i> © 朽鷹みつき, from the <a href="https://github.com/mantra-inc/open-mantra-dataset">OpenMantra dataset</a> (CC BY-NC 4.0). Translated and redrawn by this app.</sub>
+<sub>Page from <i>Tojime no Siora</i> © 朽鷹みつき, from the <a href="https://github.com/mantra-inc/open-mantra-dataset">OpenMantra dataset</a> (CC BY-NC 4.0). Translated and redrawn by this app; red circles added.</sub>
 
 ## The problem
 
@@ -101,10 +103,11 @@ python -m pytest -q
 - Trailer (`video/intro.mp4`): pages from the OpenMantra series *Tojime no Siora* (© 朽鷹みつき) and *Balloon Dream*, CC BY-NC 4.0.
 - Fonts: Inter and Patrick Hand, SIL Open Font License 1.1 ([licence texts](web/public/fonts/)).
 - Libraries bundled in the built web app: [third-party notices](web/public/third-party-notices.txt).
-- Models used by `redraw/` are downloaded at setup, not stored here; their terms, including GPL-3.0 for comic-text-detector, are listed in [licenses.ts](redraw/server/src/licenses.ts).
+- Models used by `redraw/` are downloaded at setup, not stored here: Baberu OCR (Apache-2.0; trained with the Manga109-s dataset, courtesy of the authors), comic text and bubble detector by ogkalu (Apache-2.0), MI-GAN by Picsart (MIT). All terms, including GPL-3.0 for comic-text-detector, are in [licenses.ts](redraw/server/src/licenses.ts).
+
+### Source code licence
 
 The team's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and share for noncommercial purposes. Commercial use needs written permission from the team; ask by opening an issue in this repository. The licence does not cover the datasets, manga pages (including pages shown in documents and the video), fonts, models or third-party libraries, which keep their own terms, or the team's documents.
-- Models: Baberu OCR (Apache-2.0; trained with the Manga109-s dataset, courtesy of the authors), comic text and bubble detector by ogkalu (Apache-2.0), MI-GAN by Picsart (MIT). Font: Patrick Hand (OFL).
 
 ## Team
 
