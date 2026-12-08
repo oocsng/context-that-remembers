@@ -90,7 +90,6 @@ python -m pytest -q
 | `docs/` | Vietnamese guide and evaluation notes |
 | `problem/`, `input-output/` | Problem statement and input/output specification |
 | `video/` | Project trailer |
-| `archive/` | Documents from an earlier scope |
 
 ## Data and licences
 
