@@ -3,3 +3,6 @@
 *.bat text eol=crlf
 web/index.html text eol=lf
 src/web/static/index.html text eol=lf
+# GitHub language bar: count the project's own code, not trailer sources or the built bundle
+motion/** linguist-vendored
+src/web/static/** linguist-generated
