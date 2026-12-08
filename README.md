@@ -103,7 +103,7 @@ python -m pytest -q
 - Libraries bundled in the built web app: [third-party notices](web/public/third-party-notices.txt).
 - Models used by `redraw/` are downloaded at setup, not stored here; their terms, including GPL-3.0 for comic-text-detector, are listed in [licenses.ts](redraw/server/src/licenses.ts).
 
-The team has not chosen a licence for its own code and documents yet, so no reuse rights are granted for them.
+The team's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and share for noncommercial purposes. Commercial use needs written permission from the team; ask by opening an issue in this repository. The licence does not cover the datasets, manga pages (including pages shown in documents and the video), fonts, models or third-party libraries, which keep their own terms, or the team's documents.
 - Models: Baberu OCR (Apache-2.0; trained with the Manga109-s dataset, courtesy of the authors), comic text and bubble detector by ogkalu (Apache-2.0), MI-GAN by Picsart (MIT). Font: Patrick Hand (OFL).
 
 ## Team
