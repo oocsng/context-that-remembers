@@ -111,8 +111,8 @@ The team's own source code is under the [PolyForm Noncommercial License 1.0.0](L
 
 ## Team
 
-Group 2, "Generation of Miracles": Châu Tiến Phát, Ao Trường Giang, Hồ Anh Khoa, Lê Nhật Huy, Nguyễn Minh Nghĩa.
-Computational Thinking (CSC10014), December 2026. Instructor: Le Trung Hoang, PhD.
+Group 2, "Generation of Miracles": Tien Phat Chau, Truong Giang Ao, Anh Khoa Ho, Nhat Huy Le, Minh Nghia Nguyen.
+Computational Thinking (CSC10014), December 2026. Instructor: Trung Hoang Le, PhD.
 
 ## Key references
 
